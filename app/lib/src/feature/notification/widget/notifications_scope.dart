@@ -1,6 +1,7 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -30,14 +31,19 @@ class NotificationsScope extends StatefulWidget {
       _InheritedNotifications.maybeOf(context, listen: listen)?.notificationSettings ??
       Dependencies.of(context).notificationSettingsController.state.notificationSettings;
 
-  /// Show Notification
-  static void showNotification(BuildContext context, {required String title, required String body}) {
+  /// Show Notification in the given [channel].
+  static void showNotification(
+    BuildContext context, {
+    required String title,
+    required String body,
+    NotificationChannel channel = NotificationChannel.general,
+  }) {
     final state = context.getInheritedWidgetOfExactType<_InheritedNotifications>();
     state?.flutterLocalNotificationsPlugin.show(
       id: const Uuid().v4().hashCode,
       title: title,
       body: body,
-      notificationDetails: state.notificationDetails,
+      notificationDetails: channel.details,
     );
   }
 
@@ -57,7 +63,6 @@ class NotificationsScope extends StatefulWidget {
 /// State for widget NotificationsScope.
 class _NotificationsScopeState extends State<NotificationsScope> {
   late final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin;
-  late final NotificationDetails _notificationDetails;
   late final NotificationSettingsController _notificationSettingsController;
 
   /* #region Lifecycle */
@@ -65,7 +70,6 @@ class _NotificationsScopeState extends State<NotificationsScope> {
   void initState() {
     super.initState();
     _flutterLocalNotificationsPlugin = Dependencies.of(context).flutterLocalNotificationsPlugin;
-    _setUpNotificationDetails();
     _notificationSettingsController = Dependencies.of(context).notificationSettingsController
       ..checkNotificationPermissions();
   }
@@ -83,27 +87,7 @@ class _NotificationsScopeState extends State<NotificationsScope> {
     // Also called after initState but before build
   }
 
-  @override
-  void dispose() {
-    _notificationSettingsController.dispose();
-    super.dispose();
-  }
   /* #endregion */
-
-  void _setUpNotificationDetails() {
-    final androidNotificationDetails = _setUpAndroidNotificationDetails();
-    _notificationDetails = NotificationDetails(android: androidNotificationDetails);
-  }
-
-  // TODO: Add channel details
-  AndroidNotificationDetails _setUpAndroidNotificationDetails() => const AndroidNotificationDetails(
-    'your channel id',
-    'your channel name',
-    channelDescription: 'your channel description',
-    importance: Importance.max,
-    priority: Priority.high,
-    ticker: 'ticker',
-  );
 
   @override
   Widget build(BuildContext context) => StateConsumer<NotificationSettingsController, NotificationSettingsState>(
@@ -116,7 +100,6 @@ class _NotificationsScopeState extends State<NotificationsScope> {
     },
     builder: (context, state, child) => _InheritedNotifications(
       flutterLocalNotificationsPlugin: _flutterLocalNotificationsPlugin,
-      notificationDetails: _notificationDetails,
       controller: _notificationSettingsController,
       notificationSettings: state.notificationSettings,
       child: widget.child,
@@ -131,7 +114,6 @@ class _InheritedNotifications extends InheritedWidget {
   /// {@macro notifications_scope}
   const _InheritedNotifications({
     required this.flutterLocalNotificationsPlugin,
-    required this.notificationDetails,
     required this.controller,
     required this.notificationSettings,
     required super.child,
@@ -139,7 +121,6 @@ class _InheritedNotifications extends InheritedWidget {
   });
 
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
-  final NotificationDetails notificationDetails;
   final NotificationSettingsController controller;
   final NotificationSettings notificationSettings;
 
@@ -149,5 +130,5 @@ class _InheritedNotifications extends InheritedWidget {
 
   @override
   bool updateShouldNotify(covariant _InheritedNotifications oldWidget) =>
-      !identical(oldWidget.notificationDetails, notificationDetails);
+      !identical(oldWidget.notificationSettings, notificationSettings);
 }

@@ -17,6 +17,7 @@ import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_se
 import 'package:daily_tasks/src/feature/initialization/platform/platform_initialization.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
@@ -179,6 +180,11 @@ final Map<String, _InitializationStep> _initializationSteps = <String, _Initiali
       // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
       // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
     );
+    final androidImplementation = dependencies.flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (androidImplementation != null)
+      for (final channel in NotificationChannel.values)
+        await androidImplementation.createNotificationChannel(channel.androidChannel);
   },
   'Prepare notification settings controller': (dependencies) async =>
       dependencies.notificationSettingsController = NotificationSettingsController(

@@ -8,9 +8,17 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 ### Added
 
-- 
+- `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
+- Convention: enums live in the `enum/` folder of the owning feature.
 
 ### Changed
+
+- `NotificationsScope.showNotification` accepts a `NotificationChannel` (defaults to `general`); placeholder channel details removed from the scope.
+
+### Fixed
+
+- `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
+- `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
 
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
 

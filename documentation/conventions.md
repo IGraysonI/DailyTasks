@@ -248,7 +248,7 @@ Import order:
 ```dart
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:tasks/src/common/util/error_util.dart';
 import 'package:tasks/src/feature/tasks/model/task.dart';

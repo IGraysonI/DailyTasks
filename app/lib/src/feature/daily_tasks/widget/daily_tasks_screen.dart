@@ -6,7 +6,7 @@ import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_contr
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_task_dialog.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_scope.dart';
 import 'package:database/database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
 /// {@template daily_tasks_screen}

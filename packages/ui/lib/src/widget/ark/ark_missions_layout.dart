@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// Height of the rewards strip in portrait layout.

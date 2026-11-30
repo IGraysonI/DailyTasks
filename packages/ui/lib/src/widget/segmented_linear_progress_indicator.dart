@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template segmented_linear_progress_indicator}
 /// A linear progress indicator that is segmented into multiple parts for easier visualization.

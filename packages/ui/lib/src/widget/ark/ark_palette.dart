@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template ark_palette}
 /// Color palette of the Arknights-styled UI. Registered as a [ThemeExtension].

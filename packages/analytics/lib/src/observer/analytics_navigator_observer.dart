@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template analytics_navigator_observer}
 /// Interface for pass navigator observer to Widget layer

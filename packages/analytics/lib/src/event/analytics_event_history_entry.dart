@@ -1,5 +1,5 @@
 import 'package:analytics/src/event/analytics_event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template analytics_event_history_entry}
 /// Represents a single entry in the analytics event history.

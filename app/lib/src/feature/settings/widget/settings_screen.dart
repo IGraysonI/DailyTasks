@@ -5,8 +5,8 @@ import 'package:daily_tasks/src/feature/notification/controller/notification_set
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
-import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
 /// {@template settings_screen}

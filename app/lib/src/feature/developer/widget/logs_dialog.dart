@@ -3,9 +3,9 @@
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/date_util.dart';
 import 'package:database/database.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:l/l.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
 

@@ -5,7 +5,7 @@ import 'package:daily_tasks/src/feature/weekly_tasks/controller/weekly_tasks_con
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_task_dialog.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_scope.dart';
 import 'package:database/database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
 /// {@template weekly_tasks_screen}

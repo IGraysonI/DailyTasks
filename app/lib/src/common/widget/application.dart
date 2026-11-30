@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:daily_tasks/src/common/router/router_state_mixin.dart';
 import 'package:daily_tasks/src/common/widget/window_scope.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_scope.dart';
@@ -6,8 +7,8 @@ import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_rewards_scope.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_scope.dart';
-import 'package:flutter/material.dart';
-import 'package:localization/localization.dart';
+import 'package:localization/localization.dart' hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 
 /// {@template app}

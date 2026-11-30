@@ -5,8 +5,8 @@ import 'package:daily_tasks/src/feature/settings/widget/settings_button.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_rewards_panel.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_screen.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:l/l.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
 /// {@template home_screen}

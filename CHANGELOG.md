@@ -12,7 +12,7 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 ### Changed
 
-- 
+- Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
 
 # Example use
 ## [Unreleased]

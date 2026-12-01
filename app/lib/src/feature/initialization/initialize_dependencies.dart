@@ -86,16 +86,8 @@ final Map<String, _InitializationStep> _initializationSteps = <String, _Initiali
   'Restore settings': (_) {},
   'Initialize shared preferences': (dependencies) async =>
       dependencies.sharedPreferences = await SharedPreferences.getInstance(),
-  'Connect to database': (dependencies) async =>
-      // (dependencies.database = Config.inMemoryDatabase ? Database.memory() : Database.lazy()).refresh(),
-      dependencies.database = SqlDatabase.defaults(),
-  'Shrink database': (dependencies) async {
-    // await dependencies.database.customStatement('VACUUM;');\
-    await SqlDatabaseSource(dependencies.database).dao<LogsDao>().deleteOldLogs();
-    // TODO: Implement database shrinking in SqlDatabase core file
-    // if (DateTime.now().second % 10 == 0) await dependencies.database.customStatement('VACUUM;');
-  },
-
+  'Connect to database': (dependencies) async => dependencies.database = SqlDatabase.defaults(),
+  'Delete old logs': (dependencies) async => SqlDatabaseSource(dependencies.database).dao<LogsDao>().deleteOldLogs(),
   // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
   'Initialize daily tasks reset service': (dependencies) async =>
       dependencies.dailyTasksResetService = DailyTasksResetService(

@@ -16,6 +16,7 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.
+- Initialization step "Shrink database" renamed to "Delete old logs"; unused `VACUUM` stubs removed.
 
 ### Fixed
 

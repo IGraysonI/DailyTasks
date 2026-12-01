@@ -16,14 +16,19 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.
-- Initialization step "Shrink database" renamed to "Delete old logs"; unused `VACUUM` stubs removed.
+- Unused `VACUUM` stubs removed from initialization.
+- Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
+- Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
+
+### Removed
+
+- `LogBuffer`: it had no readers.
 
 ### Fixed
 
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
-
-- Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
+- Logs written during initialization after the database connection are now persisted.
 
 # Example use
 ## [Unreleased]

@@ -33,7 +33,7 @@ Each feature in `app/lib/src/feature/{feature_name}` has the following structure
 
 ### Enums
 
-Each enum lives in its own file inside the `enum/` folder of the feature that owns it: `app/lib/src/feature/{feature_name}/enum/{enum_name}.dart`. Enums are not declared inside model, controller or widget files. An enum used by several features stays in the feature that defines its meaning; it is moved to a shared location only when it becomes a stable application-wide contract.
+Each enum lives in its own file inside the `enum/` folder of the feature that owns it: `app/lib/src/feature/{feature_name}/enum/{enum_name}.dart`. Enums of shared modules in `app/lib/src/common/{module}` follow the same rule: `common/{module}/enum/{enum_name}.dart`. Enums are not declared inside model, controller or widget files. An enum used by several features stays in the feature that defines its meaning; it is moved to a shared location only when it becomes a stable application-wide contract.
 
 ### Repository
 

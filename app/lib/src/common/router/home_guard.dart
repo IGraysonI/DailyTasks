@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:daily_tasks/src/common/router/routes.dart';
+import 'package:daily_tasks/src/common/router/enum/routes.dart';
 import 'package:octopus/octopus.dart';
 
 /// {@template home_guard}

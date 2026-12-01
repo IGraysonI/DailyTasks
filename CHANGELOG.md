@@ -13,7 +13,9 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 ### Changed
 
-- `NotificationsScope.showNotification` accepts a `NotificationChannel` (defaults to `general`); placeholder channel details removed from the scope.
+- Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
+- Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
+- `Routes` enum moved to `common/router/enum/routes.dart`.
 
 ### Fixed
 

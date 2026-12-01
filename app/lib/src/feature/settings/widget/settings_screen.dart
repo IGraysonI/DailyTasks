@@ -260,8 +260,7 @@ class _NotificationTest extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: ElevatedButton(
-          onPressed: () async => NotificationsScope.showNotification(
-            context,
+          onPressed: () => NotificationsScope.controllerOf(context, listen: false).showNotification(
             title: 'Test Notification',
             body: 'This is a test notification from the Daily Tasks app.',
           ),

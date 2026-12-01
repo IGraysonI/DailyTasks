@@ -1,12 +1,9 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
-import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
 /// {@template notifications_scope}
 /// NotificationsScope widget for managing notifications within the application.
@@ -31,45 +28,18 @@ class NotificationsScope extends StatefulWidget {
       _InheritedNotifications.maybeOf(context, listen: listen)?.notificationSettings ??
       Dependencies.of(context).notificationSettingsController.state.notificationSettings;
 
-  /// Show Notification in the given [channel].
-  static void showNotification(
-    BuildContext context, {
-    required String title,
-    required String body,
-    NotificationChannel channel = NotificationChannel.general,
-  }) {
-    final state = context.getInheritedWidgetOfExactType<_InheritedNotifications>();
-    state?.flutterLocalNotificationsPlugin.show(
-      id: const Uuid().v4().hashCode,
-      title: title,
-      body: body,
-      notificationDetails: channel.details,
-    );
-  }
-
-  /// Request notification permissions
-  static Future<bool> requestNotificationPermissions(BuildContext context) async {
-    final state = context.getInheritedWidgetOfExactType<_InheritedNotifications>();
-    return await state?.flutterLocalNotificationsPlugin
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission() ??
-        false;
-  }
-
   @override
   State<NotificationsScope> createState() => _NotificationsScopeState();
 }
 
 /// State for widget NotificationsScope.
 class _NotificationsScopeState extends State<NotificationsScope> {
-  late final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin;
   late final NotificationSettingsController _notificationSettingsController;
 
   /* #region Lifecycle */
   @override
   void initState() {
     super.initState();
-    _flutterLocalNotificationsPlugin = Dependencies.of(context).flutterLocalNotificationsPlugin;
     _notificationSettingsController = Dependencies.of(context).notificationSettingsController
       ..checkNotificationPermissions();
   }
@@ -99,7 +69,6 @@ class _NotificationsScopeState extends State<NotificationsScope> {
         NotificationRequestDialog.show(this.context);
     },
     builder: (context, state, child) => _InheritedNotifications(
-      flutterLocalNotificationsPlugin: _flutterLocalNotificationsPlugin,
       controller: _notificationSettingsController,
       notificationSettings: state.notificationSettings,
       child: widget.child,
@@ -113,14 +82,12 @@ class _NotificationsScopeState extends State<NotificationsScope> {
 class _InheritedNotifications extends InheritedWidget {
   /// {@macro notifications_scope}
   const _InheritedNotifications({
-    required this.flutterLocalNotificationsPlugin,
     required this.controller,
     required this.notificationSettings,
     required super.child,
     super.key, // ignore: unused_element_parameter
   });
 
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
   final NotificationSettingsController controller;
   final NotificationSettings notificationSettings;
 

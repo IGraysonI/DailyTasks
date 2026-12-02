@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+// TODO: Добавить LayoutBuilder для адаптивности
 /// {@template no_data_widget}
 /// Universal no data widget for the application
 /// {@endtemplate}

@@ -39,7 +39,6 @@ final class ApplicationSettingsDatasourceImpl implements ApplicationSettingsData
       _applicationSettings.set(applicationSettings);
 }
 
-// TODO: Migrate to KVKey from database?
 /// Persisted entry for [ApplicationSettings]
 class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettings> {
   /// Create [AppSettingsPersistedEntry]

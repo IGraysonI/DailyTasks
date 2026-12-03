@@ -29,6 +29,7 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
 - Logs written during initialization after the database connection are now persisted.
+- `NoDataWidget` sizes its picture from the available space instead of the screen size, so it no longer overflows on desktop, in landscape or inside dialogs.
 
 # Example use
 ## [Unreleased]

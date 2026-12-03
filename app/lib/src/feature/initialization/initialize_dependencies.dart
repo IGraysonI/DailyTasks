@@ -174,7 +174,7 @@ final Map<String, _InitializationStep> _initializationSteps = <String, _Initiali
     );
     await dependencies.flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
-      // TODO: Add notification tap handling
+      // TODO: Handle notification taps (route by payload) when task reminders are implemented
       // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
       // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
     );

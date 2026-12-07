@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// Height of [ArkRewardCard] including its label.
 const arkRewardCardHeight = 108.0;
@@ -58,9 +57,9 @@ class ArkRewardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     final isActive = status == ArkRewardStatus.active;
-    final foreground = isActive ? palette.onEmphasis : palette.text;
+    final foreground = isActive ? colors.onSecondary : colors.onSurface;
     final description = this.description;
     return SizedBox(
       height: arkRewardCardHeight,
@@ -71,17 +70,17 @@ class ArkRewardCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(color: palette.textMuted, fontSize: 11, letterSpacing: 1.5),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.arrow_drop_down, size: 16, color: palette.accent),
+              Icon(Icons.arrow_drop_down, size: 16, color: colors.primary),
             ],
           ),
           const SizedBox(height: 2),
           Expanded(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: isActive ? palette.emphasis : palette.disabled,
+                color: isActive ? colors.secondary : colors.surfaceContainerHighest,
                 boxShadow: isActive
                     ? const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 2))]
                     : null,
@@ -89,7 +88,7 @@ class ArkRewardCard extends StatelessWidget {
               child: Stack(
                 children: [
                   if (status == ArkRewardStatus.unreachable)
-                    Positioned.fill(child: CustomPaint(painter: _HatchPainter(palette.danger.withValues(alpha: .25)))),
+                    Positioned.fill(child: CustomPaint(painter: _HatchPainter(colors.error.withValues(alpha: .25)))),
                   Row(
                     children: [
                       Expanded(
@@ -127,7 +126,7 @@ class ArkRewardCard extends StatelessWidget {
                                       Text(
                                         '${progress.clamp(0, goal)} / $goal',
                                         style: TextStyle(
-                                          color: isActive ? palette.accent : foreground,
+                                          color: isActive ? colors.primary : foreground,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 1,
@@ -156,8 +155,8 @@ class ArkRewardCard extends StatelessWidget {
                       child: Center(
                         child: _Stamp(
                           text: status == ArkRewardStatus.completed ? 'Completed' : 'Unreachable',
-                          color: status == ArkRewardStatus.completed ? palette.emphasis : palette.danger,
-                          textColor: palette.onEmphasis,
+                          color: status == ArkRewardStatus.completed ? colors.secondary : colors.error,
+                          textColor: colors.onSecondary,
                         ),
                       ),
                     ),
@@ -179,14 +178,14 @@ class _GoalBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: 52,
       height: 52,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isActive ? palette.card : palette.cardBorder,
-        border: Border.all(color: isActive ? palette.accent : palette.textMuted, width: 3),
+        color: isActive ? colors.surfaceContainerLow : colors.outlineVariant,
+        border: Border.all(color: isActive ? colors.primary : colors.onSurfaceVariant, width: 3),
       ),
       alignment: Alignment.center,
       child: Column(
@@ -194,11 +193,11 @@ class _GoalBadge extends StatelessWidget {
         children: [
           Text(
             '$goal',
-            style: TextStyle(color: palette.text, fontSize: 18, fontWeight: FontWeight.w700, height: 1),
+            style: TextStyle(color: colors.onSurface, fontSize: 18, fontWeight: FontWeight.w700, height: 1),
           ),
           Text(
             'WT',
-            style: TextStyle(color: palette.textMuted, fontSize: 9, letterSpacing: 1, height: 1.2),
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 9, letterSpacing: 1, height: 1.2),
           ),
         ],
       ),

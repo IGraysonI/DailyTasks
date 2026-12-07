@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// Height of the rewards strip in portrait layout.
 const arkRewardsStripHeight = 184.0;
@@ -77,7 +76,7 @@ class ArkPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: ArkPalette.from(context).panel,
+    color: Theme.of(context).colorScheme.surfaceContainer,
     child: Padding(
       padding: const EdgeInsets.all(10),
       child: Column(
@@ -104,14 +103,14 @@ class ArkEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Text(
           text.toUpperCase(),
           textAlign: TextAlign.center,
-          style: TextStyle(color: palette.textMuted, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600),
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600),
         ),
       ),
     );

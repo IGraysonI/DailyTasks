@@ -8,9 +8,9 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
   const SegmentedLinearProgressIndicator({
     required this.maxValue,
     required this.currentValue,
-    this.filledColor = Colors.blue,
-    this.emptyColor = Colors.grey,
-    this.rewardColor = Colors.blue,
+    this.filledColor,
+    this.emptyColor,
+    this.rewardColor,
     this.rewardSegments,
     super.key,
   }) : assert(maxValue <= 15, 'maxValue cannot be greater than 15');
@@ -21,14 +21,14 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
   /// The current value of the progress indicator.
   final int currentValue;
 
-  /// The color of the filled segments.
-  final Color filledColor;
+  /// The color of the filled segments. Defaults to [ColorScheme.primary].
+  final Color? filledColor;
 
-  /// The color of the empty segments.
-  final Color emptyColor;
+  /// The color of the empty segments. Defaults to [ColorScheme.surfaceContainerHighest].
+  final Color? emptyColor;
 
-  /// The color of the reward segment borders.
-  final Color rewardColor;
+  /// The color of the reward segment borders. Defaults to [ColorScheme.tertiary].
+  final Color? rewardColor;
 
   /// List of reward segments that would be marked on the progress indicator.
   final List<int>? rewardSegments;
@@ -36,6 +36,7 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final colors = Theme.of(context).colorScheme;
       final segmentWidth = constraints.maxWidth / maxValue;
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -47,9 +48,9 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
             child: CustomPaint(
               painter: _SegmentPainter(
                 isFilled: index < currentValue,
-                primaryColor: filledColor,
-                secondaryColor: emptyColor,
-                rewardColor: rewardColor,
+                primaryColor: filledColor ?? colors.primary,
+                secondaryColor: emptyColor ?? colors.surfaceContainerHighest,
+                rewardColor: rewardColor ?? colors.tertiary,
                 isRewardSegment: rewardSegments?.contains(index + 1) ?? false,
                 numberOfRewardInSegment: rewardSegments?.where((segment) => segment == index + 1).length ?? 0,
                 context: context,

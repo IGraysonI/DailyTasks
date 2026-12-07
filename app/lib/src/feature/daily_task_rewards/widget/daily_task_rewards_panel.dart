@@ -41,7 +41,7 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
     controller: _dailyTaskRewardsController,
     listener: StateListenerUtil.defaultStateListener,
     builder: (context, state, child) {
-      final palette = ArkPalette.from(context);
+      final colors = Theme.of(context).colorScheme;
       final dailyTasksState = DailyTasksScope.controller(context).state;
       return ArkPanel(
         header: ArkToolbar(
@@ -52,15 +52,12 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
             children: [
               Text(
                 'PROGRESS  ${dailyTasksState.weightOfCompletedTasks} / ${dailyTasksState.totalWeight}',
-                style: TextStyle(color: palette.textMuted, fontSize: 11, letterSpacing: 1.5),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
               ),
               const SizedBox(height: 4),
               SegmentedLinearProgressIndicator(
                 maxValue: dailyTasksState.totalWeight,
                 currentValue: dailyTasksState.weightOfCompletedTasks,
-                filledColor: palette.accent,
-                emptyColor: palette.disabled,
-                rewardColor: palette.highlight,
                 rewardSegments: state.rewardSegments,
               ),
             ],

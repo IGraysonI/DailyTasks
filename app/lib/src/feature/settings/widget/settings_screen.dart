@@ -292,9 +292,14 @@ class _AndroidNotificationStatusAndPermissionsState extends State<_AndroidNotifi
             title: const Text('Android Notification Current Status'),
             trailing: Text(
               isPermissionGranted ? 'Granted' : 'Denied',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(color: isPermissionGranted ? Colors.green : Colors.red),
+              style:
+                  Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(
+                    color: isPermissionGranted
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
+                  ),
             ),
           );
         },

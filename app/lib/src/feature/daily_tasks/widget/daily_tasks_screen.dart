@@ -44,7 +44,7 @@ class _DailyTasksScreenState extends State<DailyTasksScreen> {
             'Задачи за ${DateTime.now().dateOnly}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: ArkPalette.from(context).textMuted, fontSize: 13, letterSpacing: 1),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, letterSpacing: 1),
           ),
           actions: [
             ArkAction(

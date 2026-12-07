@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/src/widget/ark/ark_action_button.dart';
-import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// {@template ark_task_card}
 /// Task card: tag, title, description and a large completion button on the right.
@@ -45,7 +44,7 @@ class ArkTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     final description = this.description;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -53,14 +52,14 @@ class ArkTaskCard extends StatelessWidget {
         return Container(
           constraints: const BoxConstraints(minHeight: 96),
           decoration: BoxDecoration(
-            color: palette.card,
-            border: Border.all(color: palette.cardBorder),
+            color: colors.surfaceContainerLow,
+            border: Border.all(color: colors.outlineVariant),
           ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 4, color: isCompleted ? palette.disabled : palette.accent),
+                Container(width: 4, color: isCompleted ? colors.surfaceContainerHighest : colors.primary),
                 Expanded(
                   child: Opacity(
                     opacity: isCompleted ? .55 : 1,
@@ -75,7 +74,7 @@ class ArkTaskCard extends StatelessWidget {
                           Text(
                             title,
                             style: TextStyle(
-                              color: palette.text,
+                              color: colors.onSurface,
                               fontSize: isNarrow ? 16 : 20,
                               fontWeight: FontWeight.w500,
                             ),
@@ -85,7 +84,7 @@ class ArkTaskCard extends StatelessWidget {
                               description,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: palette.textMuted, fontSize: 13),
+                              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
                             ),
                         ],
                       ),
@@ -104,7 +103,7 @@ class ArkTaskCard extends StatelessWidget {
                 if (menu != null)
                   Center(
                     child: IconTheme(
-                      data: IconThemeData(color: palette.text),
+                      data: IconThemeData(color: colors.onSurface),
                       child: menu!,
                     ),
                   ),
@@ -125,12 +124,12 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(color: palette.emphasis, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: colors.secondary, borderRadius: BorderRadius.circular(4)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        child: Text(text, style: TextStyle(color: palette.onEmphasis, fontSize: 11, letterSpacing: .5)),
+        child: Text(text, style: TextStyle(color: colors.onSecondary, fontSize: 11, letterSpacing: .5)),
       ),
     );
   }
@@ -153,12 +152,12 @@ class _CompleteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       width: width,
       height: height,
       child: Material(
-        color: isCompleted ? palette.disabled : palette.accent,
+        color: isCompleted ? colors.surfaceContainerHighest : colors.primary,
         shape: arkCutShape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -171,7 +170,7 @@ class _CompleteButton extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isCompleted ? palette.onDisabled : Colors.white,
+                    color: isCompleted ? colors.onSurfaceVariant : colors.onPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
                   ),

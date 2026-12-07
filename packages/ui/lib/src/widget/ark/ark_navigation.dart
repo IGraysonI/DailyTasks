@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// Height of the top navigation row: nav block and tab bar.
 const arkTopBarHeight = 56.0;
@@ -16,10 +15,10 @@ class ArkNavBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.emphasis,
+        color: colors.secondary,
         boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 3))],
       ),
       child: SizedBox(
@@ -28,7 +27,7 @@ class ArkNavBlock extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) VerticalDivider(width: 1, thickness: 1, color: palette.onEmphasis.withValues(alpha: .15)),
+              if (i > 0) VerticalDivider(width: 1, thickness: 1, color: colors.onSecondary.withValues(alpha: .15)),
               children[i],
             ],
           ],
@@ -61,11 +60,11 @@ class ArkNavSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     final icon = this.icon;
     final slot = SizedBox.square(
       dimension: arkTopBarHeight,
-      child: icon == null ? null : Icon(icon, color: palette.onEmphasis, size: 26),
+      child: icon == null ? null : Icon(icon, color: colors.onSecondary, size: 26),
     );
     if (icon == null) return slot;
     return Tooltip(
@@ -142,8 +141,8 @@ class _ArkTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
-    final foreground = isActive ? palette.onEmphasis : palette.text;
+    final colors = Theme.of(context).colorScheme;
+    final foreground = isActive ? colors.onSecondary : colors.onSurface;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -151,10 +150,10 @@ class _ArkTab extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
-              color: isActive ? palette.emphasis : palette.card,
+              color: isActive ? colors.secondary : colors.surfaceContainerLow,
               border: Border(
-                bottom: BorderSide(color: isActive ? palette.accent : palette.cardBorder, width: 3),
-                right: BorderSide(color: palette.cardBorder),
+                bottom: BorderSide(color: isActive ? colors.primary : colors.outlineVariant, width: 3),
+                right: BorderSide(color: colors.outlineVariant),
               ),
               boxShadow: isActive
                   ? const [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 3))]
@@ -190,7 +189,7 @@ class _ArkTab extends StatelessWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: CustomPaint(size: const Size(14, 8), painter: _TrianglePainter(palette.accent)),
+              child: CustomPaint(size: const Size(14, 8), painter: _TrianglePainter(colors.primary)),
             ),
           ),
       ],

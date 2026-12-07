@@ -34,8 +34,8 @@ final class StateListenerUtil {
       SnackbarUtils.showSnackBar(
         context,
         SnackBar(
-          content: Text(next.error!),
-          backgroundColor: Colors.red,
+          content: Text(next.error!, style: TextStyle(color: Theme.of(context).colorScheme.onError)),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }

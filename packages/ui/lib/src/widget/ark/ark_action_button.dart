@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:ui/src/widget/ark/ark_palette.dart';
 
 /// Visual tone of an [ArkActionButton].
 enum ArkTone {
@@ -61,11 +60,11 @@ class ArkActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = ArkPalette.from(context);
+    final colors = Theme.of(context).colorScheme;
     final (background, foreground, border) = switch (action.tone) {
-      ArkTone.primary => (palette.accent, Colors.white, BorderSide.none),
-      ArkTone.neutral => (palette.emphasis, palette.onEmphasis, BorderSide.none),
-      ArkTone.danger => (Colors.transparent, palette.danger, BorderSide(color: palette.danger, width: 1.5)),
+      ArkTone.primary => (colors.primary, colors.onPrimary, BorderSide.none),
+      ArkTone.neutral => (colors.secondary, colors.onSecondary, BorderSide.none),
+      ArkTone.danger => (Colors.transparent, colors.error, BorderSide(color: colors.error, width: 1.5)),
     };
     return Tooltip(
       message: action.label,

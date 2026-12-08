@@ -36,6 +36,16 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
     _dailyTaskRewardsController = Dependencies.of(context).dailyTaskRewardsController..fetchDailyTaskRewards();
   }
 
+  Future<void> _confirmDeleteAll() async {
+    final confirmed = await ArkConfirmDialog.show(
+      context,
+      title: 'Delete all daily rewards?',
+      message: 'All daily rewards will be permanently deleted. This cannot be undone.',
+      confirmLabel: 'Delete all',
+    );
+    if (confirmed) _dailyTaskRewardsController.deleteAllDailyTaskRewards();
+  }
+
   @override
   Widget build(BuildContext context) => StateConsumer<DailyTaskRewardsController, DailyTaskRewardsState>(
     controller: _dailyTaskRewardsController,
@@ -78,7 +88,7 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
               icon: Icons.delete_sweep_outlined,
               label: 'Delete all rewards',
               tone: ArkTone.danger,
-              onPressed: _dailyTaskRewardsController.deleteAllDailyTaskRewards,
+              onPressed: _confirmDeleteAll,
             ),
           ],
         ),

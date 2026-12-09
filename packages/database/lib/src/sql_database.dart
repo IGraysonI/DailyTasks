@@ -4,6 +4,7 @@ import 'package:database/src/schema/base_schema.dart';
 import 'package:database/src/tables/tables.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:l/l.dart';
+import 'package:meta/meta.dart';
 
 export 'package:database/src/source/sql_database_source.dart';
 export 'package:database/src/sql_database.dart' show SqlDatabase;
@@ -31,6 +32,11 @@ class SqlDatabase extends _$SqlDatabase {
           web: DriftWebOptions(sqlite3Wasm: Uri.parse('sqlite3.wasm'), driftWorker: Uri.parse('drift_worker.js')),
         ),
       );
+
+  /// {@macro database}
+  /// Opens the database over [executor], e.g. `NativeDatabase.memory()` in tests.
+  @visibleForTesting
+  SqlDatabase.forTesting(super.executor);
 
   /// Version of the database schema
   @override

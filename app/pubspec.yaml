@@ -101,6 +101,10 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  # Testing
+  mocktail: ^1.0.5
+  drift: ^2.35.4
+
   # Code generation
   build_runner: ^2.15.0
   flutter_gen_runner: ^5.15.0

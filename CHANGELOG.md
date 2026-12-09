@@ -11,12 +11,15 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
 - Convention: enums live in the `enum/` folder of the owning feature.
 - ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
+- `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
+- Unit tests for `DailyTasksState` weights and reward statuses and for `DailyTasksController`.
 
 ### Changed
 
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.
+- Reward status (completed / unreachable / active) moved from the reward panels to `DailyTasksState.rewardStatus` and `WeeklyTasksState.rewardStatus`, returning the domain `RewardStatus` enum; the panels map it to `ArkRewardStatus`.
 - Unused `VACUUM` stubs removed from initialization.
 - Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.

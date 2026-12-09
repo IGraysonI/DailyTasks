@@ -1,4 +1,5 @@
 import 'package:control/control.dart';
+import 'package:daily_tasks/src/common/extensions/reward_status_extension.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/state_listener_util.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
@@ -129,11 +130,7 @@ class _RewardsList extends StatelessWidget {
           description: reward.description,
           goal: reward.goalWeight,
           progress: completedWeight,
-          status: completedWeight >= reward.goalWeight
-              ? ArkRewardStatus.completed
-              : dailyTasksState.totalWeight < reward.goalWeight
-              ? ArkRewardStatus.unreachable
-              : ArkRewardStatus.active,
+          status: dailyTasksState.rewardStatus(reward.goalWeight).toArk(),
           menu: _OptionsPopupButton(reward),
         );
         return axis == Axis.horizontal ? SizedBox(width: arkRewardCardWidth, child: card) : card;

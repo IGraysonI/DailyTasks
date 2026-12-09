@@ -1,5 +1,6 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
+import 'package:daily_tasks/src/common/enum/reward_status.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:database/database.dart';
 import 'package:flutter/foundation.dart';

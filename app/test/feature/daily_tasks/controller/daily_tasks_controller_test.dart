@@ -1,0 +1,112 @@
+import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
+import 'package:database/database.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockDailyTasksRepository extends Mock implements DailyTasksRepository {}
+
+DailyTaskModel _task({required int id, int weight = 1, bool isCompleted = false}) => DailyTaskModel(
+  id: id,
+  title: 'Task $id',
+  description: null,
+  weight: weight,
+  isCompleted: isCompleted,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+void main() {
+  late _MockDailyTasksRepository repository;
+  late DailyTasksController controller;
+
+  setUpAll(() => registerFallbackValue(_task(id: 0)));
+
+  setUp(() {
+    repository = _MockDailyTasksRepository();
+    controller = DailyTasksController(dailyTasksRepository: repository);
+  });
+
+  tearDown(() => controller.dispose());
+
+  group('DailyTasksController', () {
+    test('fetchDailyTasks loads tasks from the repository', () async {
+      final tasks = [_task(id: 1), _task(id: 2)];
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);
+
+      controller.fetchDailyTasks();
+      await pumpEventQueue();
+
+      expect(controller.state, isA<DailyTasksState$Idle>());
+      expect(controller.state.dailyTasks, tasks);
+    });
+
+    test('createDailyTask creates a task with the given fields and reloads the list', () async {
+      final created = _task(id: 1, weight: 3);
+      when(() => repository.createDailyTask(any())).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [created]);
+
+      controller.createDailyTask(title: 'Task 1', description: 'Description', weight: 3);
+      await pumpEventQueue();
+
+      final model = verify(() => repository.createDailyTask(captureAny())).captured.single as DailyTaskModel;
+      expect(model.title, 'Task 1');
+      expect(model.description, 'Description');
+      expect(model.weight, 3);
+      expect(model.isCompleted, isFalse);
+      expect(controller.state.dailyTasks, [created]);
+    });
+
+    test('updateDailyTask updates the existing task and keeps its other fields', () async {
+      final existing = _task(id: 1, isCompleted: true);
+      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateDailyTask(any())).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [existing]);
+
+      controller.updateDailyTask(dailyTaskId: 1, title: 'Renamed', description: null, weight: 2);
+      await pumpEventQueue();
+
+      final model = verify(() => repository.updateDailyTask(captureAny())).captured.single as DailyTaskModel;
+      expect(model.id, 1);
+      expect(model.title, 'Renamed');
+      expect(model.weight, 2);
+      expect(model.isCompleted, isTrue);
+    });
+
+    test('updateDailyTask does not update a missing task', () async {
+      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => null);
+
+      controller.updateDailyTask(dailyTaskId: 1, title: 'Renamed', description: null, weight: 2);
+      await pumpEventQueue();
+
+      verifyNever(() => repository.updateDailyTask(any()));
+      expect(controller.state.dailyTasks, isEmpty);
+    });
+
+    test('toggleTaskCompletion toggles the task and reloads the list', () async {
+      final toggled = _task(id: 1, isCompleted: true);
+      when(() => repository.toggleTaskCompletetion(1)).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [toggled]);
+
+      controller.toggleTaskCompletion(1);
+      await pumpEventQueue();
+
+      verify(() => repository.toggleTaskCompletetion(1)).called(1);
+      expect(controller.state.dailyTasks, [toggled]);
+    });
+
+    test('keeps the previous tasks when the repository fails', () async {
+      final tasks = [_task(id: 1)];
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);
+      controller.fetchDailyTasks();
+      await pumpEventQueue();
+
+      when(() => repository.toggleTaskCompletetion(1)).thenThrow(Exception('database is closed'));
+      controller.toggleTaskCompletion(1);
+      await pumpEventQueue();
+
+      expect(controller.state, isA<DailyTasksState$Idle>());
+      expect(controller.state.dailyTasks, tasks);
+    });
+  });
+}

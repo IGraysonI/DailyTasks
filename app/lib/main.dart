@@ -4,7 +4,7 @@ import 'package:daily_tasks/src/common/widget/application.dart';
 import 'package:daily_tasks/src/common/widget/application_error.dart' deferred as app_error;
 import 'package:daily_tasks/src/feature/initialization/initialization.dart' deferred as initialization;
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:platform_info/platform_info.dart';
 

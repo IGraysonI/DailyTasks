@@ -1,7 +1,7 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/common/util/snackbar_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Utility for common state listener patterns.
 final class StateListenerUtil {
@@ -34,8 +34,8 @@ final class StateListenerUtil {
       SnackbarUtils.showSnackBar(
         context,
         SnackBar(
-          content: Text(next.error!),
-          backgroundColor: Colors.red,
+          content: Text(next.error!, style: TextStyle(color: Theme.of(context).colorScheme.onError)),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     }

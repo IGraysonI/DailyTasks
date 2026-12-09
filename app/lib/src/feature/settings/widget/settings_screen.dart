@@ -5,8 +5,8 @@ import 'package:daily_tasks/src/feature/notification/controller/notification_set
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
-import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
 /// {@template settings_screen}
@@ -260,8 +260,7 @@ class _NotificationTest extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: ElevatedButton(
-          onPressed: () async => NotificationsScope.showNotification(
-            context,
+          onPressed: () => NotificationsScope.controllerOf(context, listen: false).showNotification(
             title: 'Test Notification',
             body: 'This is a test notification from the Daily Tasks app.',
           ),
@@ -293,9 +292,14 @@ class _AndroidNotificationStatusAndPermissionsState extends State<_AndroidNotifi
             title: const Text('Android Notification Current Status'),
             trailing: Text(
               isPermissionGranted ? 'Granted' : 'Denied',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(color: isPermissionGranted ? Colors.green : Colors.red),
+              style:
+                  Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(
+                    color: isPermissionGranted
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
+                  ),
             ),
           );
         },

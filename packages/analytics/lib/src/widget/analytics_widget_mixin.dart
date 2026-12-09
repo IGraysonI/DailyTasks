@@ -1,6 +1,6 @@
 import 'package:analytics/src/analytics_manager.dart';
 import 'package:analytics/src/event/analytics_event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template analytics_widget_mixin}
 ///

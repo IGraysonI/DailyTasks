@@ -27,8 +27,13 @@ Each feature in `app/lib/src/feature/{feature_name}` has the following structure
 │   ├── repository  # Repository implementation
 │   ├── source      # DataSource (local DB, API)
 ├── control/        # Control (business logic, state management)
+├── enum/           # Enums owned by the feature
 └── widget/         # UI components and pages
 ```
+
+### Enums
+
+Each enum lives in its own file inside the `enum/` folder of the feature that owns it: `app/lib/src/feature/{feature_name}/enum/{enum_name}.dart`. Enums of shared modules in `app/lib/src/common/{module}` follow the same rule: `common/{module}/enum/{enum_name}.dart`. Enums are not declared inside model, controller or widget files. An enum used by several features stays in the feature that defines its meaning; it is moved to a shared location only when it becomes a stable application-wide contract.
 
 ### Repository
 
@@ -248,7 +253,7 @@ Import order:
 ```dart
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:tasks/src/common/util/error_util.dart';
 import 'package:tasks/src/feature/tasks/model/task.dart';

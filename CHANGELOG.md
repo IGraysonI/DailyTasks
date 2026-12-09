@@ -8,11 +8,28 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 ### Added
 
-- 
+- `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
+- Convention: enums live in the `enum/` folder of the owning feature.
 
 ### Changed
 
-- 
+- Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
+- Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
+- `Routes` enum moved to `common/router/enum/routes.dart`.
+- Unused `VACUUM` stubs removed from initialization.
+- Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
+- Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
+
+### Removed
+
+- `LogBuffer`: it had no readers.
+
+### Fixed
+
+- `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
+- `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
+- Logs written during initialization after the database connection are now persisted.
+- `NoDataWidget` sizes its picture from the available space instead of the screen size, so it no longer overflows on desktop, in landscape or inside dialogs.
 
 # Example use
 ## [Unreleased]

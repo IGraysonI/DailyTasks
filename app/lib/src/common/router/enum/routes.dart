@@ -3,7 +3,7 @@ import 'package:daily_tasks/src/feature/developer/widget/developer_screen.dart';
 import 'package:daily_tasks/src/feature/home/widget/home_screen.dart';
 import 'package:daily_tasks/src/feature/settings/widget/settings_screen.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 
 /// {@template routes}

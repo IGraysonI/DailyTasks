@@ -3,7 +3,7 @@
 import 'package:daily_tasks/src/common/util/snackbar_utils.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_rewards_scope.dart';
 import 'package:database/database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
 
@@ -40,7 +40,7 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
   final TextEditingController rewardTitleController = TextEditingController();
   final TextEditingController rewardDescriptionController = TextEditingController();
   final formKey = GlobalKey<FormState>();
-  int? rewardGoalWeight;
+  final TextEditingController rewardGoalWeightController = TextEditingController();
 
   @override
   void initState() {
@@ -48,7 +48,7 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
     if (widget.weeklyTaskRewardModel != null) {
       rewardTitleController.text = widget.weeklyTaskRewardModel!.title;
       rewardDescriptionController.text = widget.weeklyTaskRewardModel!.description ?? '';
-      rewardGoalWeight = widget.weeklyTaskRewardModel!.goalWeight;
+      rewardGoalWeightController.text = widget.weeklyTaskRewardModel!.goalWeight.toString();
     }
   }
 
@@ -56,10 +56,9 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
   void dispose() {
     rewardTitleController.dispose();
     rewardDescriptionController.dispose();
+    rewardGoalWeightController.dispose();
     super.dispose();
   }
-
-  void setTaskRewardWeight(int value) => setState(() => rewardGoalWeight = value);
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -80,13 +79,13 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
                 id: widget.weeklyTaskRewardModel!.id,
                 title: rewardTitleController.text,
                 description: rewardDescriptionController.text,
-                goalWeight: rewardGoalWeight!,
+                goalWeight: int.parse(rewardGoalWeightController.text),
               );
             } else {
               WeeklyTaskRewardsScope.controller(context).createWeeklyTaskReward(
                 title: rewardTitleController.text,
                 description: rewardDescriptionController.text.isNotEmpty ? rewardDescriptionController.text : null,
-                goalWeight: rewardGoalWeight!,
+                goalWeight: int.parse(rewardGoalWeightController.text),
               );
             }
             Navigator.of(context).pop();
@@ -111,8 +110,7 @@ class _DialogBody extends StatelessWidget {
     final formKey = WeeklyTaskRewardDialog._maybeOf(context)?.formKey;
     final rewardTitleController = WeeklyTaskRewardDialog._maybeOf(context)?.rewardTitleController;
     final rewardDescriptionController = WeeklyTaskRewardDialog._maybeOf(context)?.rewardDescriptionController;
-    final setTaskRewardWeight = WeeklyTaskRewardDialog._maybeOf(context)?.setTaskRewardWeight;
-    var rewardGoalWeight = WeeklyTaskRewardDialog._maybeOf(context)?.rewardGoalWeight;
+    final rewardGoalWeightController = WeeklyTaskRewardDialog._maybeOf(context)?.rewardGoalWeightController;
     return Form(
       key: formKey,
       child: Column(
@@ -133,7 +131,7 @@ class _DialogBody extends StatelessWidget {
           ),
           Space.sm(),
           TextFormField(
-            controller: TextEditingController(text: rewardGoalWeight != null ? rewardGoalWeight.toString() : ''),
+            controller: rewardGoalWeightController,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(hintText: 'Цель награды'),
             validator: (value) {
@@ -141,10 +139,6 @@ class _DialogBody extends StatelessWidget {
               final intValue = int.tryParse(value);
               if (intValue == null || intValue <= 0) return 'Пожалуйста, введите корректную цель награды';
               return null;
-            },
-            onChanged: (value) {
-              final intValue = int.tryParse(value);
-              if (intValue != null && intValue > 0) setTaskRewardWeight!(intValue);
             },
           ),
         ],

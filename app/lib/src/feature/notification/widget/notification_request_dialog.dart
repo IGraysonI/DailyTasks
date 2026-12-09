@@ -1,6 +1,7 @@
 // ignore_for_file: experimental_member_use
 
-import 'package:flutter/material.dart';
+import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 
 /// {@template notification_request_dialog}
@@ -100,20 +101,9 @@ class _NotificationRequestDialogContentState extends State<_NotificationRequestD
                 ),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () async {
-                      // Request notification permission
-                      // final granted = await NotificationsScope.requestNotificationPermissions(context);
-                      // if (granted) {
-                      //   if (!context.mounted) return;
-                      //   Navigator.of(context).pop();
-                      // } else {
-                      //   if (!context.mounted) return;
-                      //   ScaffoldMessenger.of(context)
-                      //     ..removeCurrentSnackBar()
-                      //     ..showSnackBar(
-                      //       const SnackBar(content: Text('Notification permission denied')),
-                      //     );
-                      // }
+                    onPressed: () {
+                      NotificationsScope.controllerOf(context, listen: false).requestNotificationPermissions();
+                      Navigator.of(context).pop();
                     },
                     child: const Text('Request Permission'),
                   ),

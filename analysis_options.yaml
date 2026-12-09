@@ -16,6 +16,7 @@ analyzer:
     - "assets/**"
     # Generated
     - "lib/src/common/localization/generated/**"
+    - "packages/localization/lib/src/generated/**"
     - "lib/src/common/constants/pubspec.yaml.g.dart"
     - "lib/src/common/model/generated/**"
     - "**.g.dart"

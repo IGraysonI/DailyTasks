@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui/src/widget/base/scaffold_padding.dart';
 
 /// {@template group_separator}

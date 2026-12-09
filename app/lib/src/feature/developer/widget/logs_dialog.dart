@@ -2,10 +2,10 @@
 
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/date_util.dart';
-import 'package:database/database.dart';
-import 'package:flutter/material.dart';
+import 'package:daily_tasks/src/feature/developer/controller/logs_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:l/l.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
 
@@ -39,47 +39,29 @@ class _LogsList extends StatefulWidget {
 /// State for widget _LogsList.
 class _LogsListState extends State<_LogsList> {
   final TextEditingController _controller = TextEditingController();
-  late List<LogMessage> logs = <LogMessage>[], filteredLogs = <LogMessage>[];
+  late final LogsController _logsController;
+  List<LogMessage> filteredLogs = <LogMessage>[];
 
   @override
   void initState() {
     super.initState();
-    _getLogs();
+    _logsController = Dependencies.of(context).logsController
+      ..addListener(_filter)
+      ..fetchLogs();
     _controller.addListener(_filter);
   }
 
   @override
   void dispose() {
+    _logsController.removeListener(_filter);
     _controller.dispose();
     super.dispose();
-  }
-
-  Future<void> _getLogs() async {
-    final sqlDatabaseSource = SqlDatabaseSource(Dependencies.of(context).database);
-    logs = await sqlDatabaseSource.dao<LogsDao>().getAllLogs().then<List<LogMessage>>(
-      (logs) => logs
-          .map<LogMessage>(
-            (l) => l.stackTrace != null
-                ? LogMessageError(
-                    timestamp: l.timestamp,
-                    level: LogLevel.fromValue(l.level),
-                    message: l.message,
-                    stackTrace: StackTrace.fromString(l.stackTrace!),
-                  )
-                : LogMessageVerbose(
-                    timestamp: l.timestamp,
-                    level: LogLevel.fromValue(l.level),
-                    message: l.message,
-                  ),
-          )
-          .toList(),
-    );
-    await _filter();
   }
 
   Future<void> _filter() async {
     final search = _controller.text.toLowerCase();
     final stopwatch = Stopwatch()..start();
+    final logs = _logsController.state.logs;
     final buffer = logs.toList();
     try {
       LogMessage log;
@@ -99,11 +81,6 @@ class _LogsListState extends State<_LogsList> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _deleteAllLogs() async {
-    final sqlDatabaseSource = SqlDatabaseSource(Dependencies.of(context).database);
-    await sqlDatabaseSource.dao<LogsDao>().deleteAllLogs();
-  }
-
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -117,7 +94,7 @@ class _LogsListState extends State<_LogsList> {
           actions: <Widget>[
             IconButton(
               icon: const Icon(Icons.delete),
-              onPressed: _deleteAllLogs,
+              onPressed: _logsController.deleteAllLogs,
             ),
             Space.md(),
           ],

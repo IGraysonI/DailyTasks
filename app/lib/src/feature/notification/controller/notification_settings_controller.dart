@@ -1,9 +1,11 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:uuid/uuid.dart';
 
 part 'notification_settings_state.dart';
 
@@ -92,6 +94,27 @@ final class NotificationSettingsController extends StateController<NotificationS
         notificationSettings: state.notificationSettings,
         error: 'Error requesting notification permissions: ${kDebugMode ? '$error' : ''}',
         message: 'Failed to request notification permissions',
+      ),
+    ),
+  );
+
+  /// Show a notification with [title] and [body] in the given [channel].
+  void showNotification({
+    required String title,
+    required String body,
+    NotificationChannel channel = NotificationChannel.general,
+  }) => handle(
+    () => _flutterLocalNotificationsPlugin.show(
+      id: const Uuid().v4().hashCode,
+      title: title,
+      body: body,
+      notificationDetails: channel.details,
+    ),
+    error: (error, _) async => setState(
+      NotificationSettingsState.idle(
+        notificationSettings: state.notificationSettings,
+        error: kDebugMode ? 'Failed to show notification: $error' : 'Failed to show notification',
+        message: 'Failed to show notification',
       ),
     ),
   );

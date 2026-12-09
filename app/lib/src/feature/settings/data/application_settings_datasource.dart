@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:daily_tasks/src/common/util/color_codec.dart';
 import 'package:daily_tasks/src/common/util/persisted_entry.dart';
 import 'package:daily_tasks/src/feature/settings/data/theme_mode_codec.dart';
 import 'package:daily_tasks/src/feature/settings/model/application_settings.dart';
@@ -39,7 +38,6 @@ final class ApplicationSettingsDatasourceImpl implements ApplicationSettingsData
       _applicationSettings.set(applicationSettings);
 }
 
-// TODO: Migrate to KVKey from database?
 /// Persisted entry for [ApplicationSettings]
 class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettings> {
   /// Create [AppSettingsPersistedEntry]
@@ -53,7 +51,8 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
     key: '$key.themeMode',
   );
 
-  late final _themeSeedColor = IntPreferencesEntry(
+  // The seed color is no longer used; the entry is kept only to remove values stored by older versions.
+  late final _legacyThemeSeedColor = IntPreferencesEntry(
     sharedPreferences: sharedPreferences,
     key: '$key.seedColor',
   );
@@ -83,23 +82,18 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
     key: '$key.resetWeeklyTasksOnNewWeekStart',
   );
 
-  static const _colorCodec = ColorCodec();
-
   @override
   Future<ApplicationSettings?> read() async {
     final themeModeFuture = _themeMode.read();
-    final themeSeedColorFuture = _themeSeedColor.read();
     final localeLanguageCodeFuture = _localeLanguageCode.read();
     final countryCodeFuture = _localeCountryCode.read();
     final textScale = await _textScale.read();
     final resetDailyTasksOnNewDayStart = await _resetDailyTasksOnNewDayStart.read();
     final resetWeeklyTasksOnNewWeekStart = await _resetWeeklyTasksOnNewWeekStart.read();
     final themeMode = await themeModeFuture;
-    final themeSeedColor = await themeSeedColorFuture;
     final languageCode = await localeLanguageCodeFuture;
     final countryCode = await countryCodeFuture;
     if (themeMode == null &&
-        themeSeedColor == null &&
         languageCode == null &&
         textScale == null &&
         countryCode == null &&
@@ -108,11 +102,8 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
       return null;
     }
     ApplicationTheme? applicationTheme;
-    if (themeMode != null && themeSeedColor != null) {
-      applicationTheme = ApplicationTheme(
-        themeMode: const ThemeModeCodec().decode(themeMode),
-        seed: _colorCodec.decode(themeSeedColor),
-      );
+    if (themeMode != null) {
+      applicationTheme = ApplicationTheme(themeMode: const ThemeModeCodec().decode(themeMode));
     }
     Locale? applicationLocale;
     if (languageCode != null) applicationLocale = Locale(languageCode, countryCode);
@@ -128,7 +119,7 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
   @override
   Future<void> remove() async => await (
     _themeMode.remove(),
-    _themeSeedColor.remove(),
+    _legacyThemeSeedColor.remove(),
     _localeLanguageCode.remove(),
     _localeCountryCode.remove(),
     _textScale.remove(),
@@ -141,7 +132,7 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
     if (value.applicationTheme != null) {
       await (
         _themeMode.set(const ThemeModeCodec().encode(value.applicationTheme!.themeMode)),
-        _themeSeedColor.set(_colorCodec.encode(value.applicationTheme!.seed)),
+        _legacyThemeSeedColor.remove(),
       ).wait;
     }
     if (value.locale != null) {

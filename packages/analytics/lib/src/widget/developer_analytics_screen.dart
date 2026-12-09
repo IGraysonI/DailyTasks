@@ -1,7 +1,7 @@
 import 'package:analytics/src/event/analytics_event_history_entry.dart';
 import 'package:analytics/src/report/analytics_event_history.dart';
 import 'package:analytics/src/widget/json_beutifier.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeveloperAnalyticsScreen extends StatelessWidget {
   const DeveloperAnalyticsScreen({super.key});

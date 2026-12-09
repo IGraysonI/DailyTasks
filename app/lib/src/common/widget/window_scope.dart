@@ -1,8 +1,8 @@
 import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:localization/localization.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:platform_info/platform_info.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -91,18 +91,14 @@ class _WindowTitleState extends State<_WindowTitle> with WindowListener {
     _isAlwaysOnTop.value = await windowManager.isAlwaysOnTop();
   }).ignore();
 
-  void minimize() => Future<void>(() async {
-    await windowManager.minimize();
-  }).ignore();
+  void minimize() => Future<void>(() async => await windowManager.minimize()).ignore();
 
   void setFullScreen({required bool value}) => Future<void>(() async {
     await windowManager.setFullScreen(value);
     _isFullScreen.value = value;
   }).ignore();
 
-  void close() => Future<void>(() async {
-    await windowManager.close();
-  }).ignore();
+  void close() => Future<void>(() async => await windowManager.close()).ignore();
 
   @override
   Widget build(BuildContext context) => SizedBox(

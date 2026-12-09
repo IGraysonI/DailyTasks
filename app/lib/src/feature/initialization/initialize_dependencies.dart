@@ -4,7 +4,6 @@ import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/controller_observer.dart';
 import 'package:daily_tasks/src/common/model/app_metadata.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
-import 'package:daily_tasks/src/common/util/log_buffer.dart';
 import 'package:daily_tasks/src/common/util/screen_util.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
@@ -14,9 +13,14 @@ import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_contr
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_datasource.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_service.dart';
+import 'package:daily_tasks/src/feature/developer/controller/logs_controller.dart';
+import 'package:daily_tasks/src/feature/developer/data/logs_datasource.dart';
+import 'package:daily_tasks/src/feature/developer/data/logs_repository.dart';
+import 'package:daily_tasks/src/feature/developer/service/logs_collector.dart';
 import 'package:daily_tasks/src/feature/initialization/platform/platform_initialization.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
@@ -32,7 +36,6 @@ import 'package:database/database.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:l/l.dart';
 import 'package:platform_info/platform_info.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ui/ui.dart';
 
@@ -85,16 +88,12 @@ final Map<String, _InitializationStep> _initializationSteps = <String, _Initiali
   'Restore settings': (_) {},
   'Initialize shared preferences': (dependencies) async =>
       dependencies.sharedPreferences = await SharedPreferences.getInstance(),
-  'Connect to database': (dependencies) async =>
-      // (dependencies.database = Config.inMemoryDatabase ? Database.memory() : Database.lazy()).refresh(),
-      dependencies.database = SqlDatabase.defaults(),
-  'Shrink database': (dependencies) async {
-    // await dependencies.database.customStatement('VACUUM;');\
-    await SqlDatabaseSource(dependencies.database).dao<LogsDao>().deleteOldLogs();
-    // TODO: Implement database shrinking in SqlDatabase core file
-    // if (DateTime.now().second % 10 == 0) await dependencies.database.customStatement('VACUUM;');
+  'Connect to database': (dependencies) async => dependencies.database = SqlDatabase.defaults(),
+  'Start logs collection': (dependencies) async {
+    final logsRepository = LogsRepositoryImpl(LogsDatasourceImpl(SqlDatabaseSource(dependencies.database)));
+    await LogsCollector(logsRepository: logsRepository).start();
+    dependencies.logsController = LogsController(logsRepository: logsRepository);
   },
-
   // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
   'Initialize daily tasks reset service': (dependencies) async =>
       dependencies.dailyTasksResetService = DailyTasksResetService(
@@ -175,63 +174,20 @@ final Map<String, _InitializationStep> _initializationSteps = <String, _Initiali
     );
     await dependencies.flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
-      // TODO: Add notification tap handling
+      // TODO: Handle notification taps (route by payload) when task reminders are implemented
       // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
       // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
     );
+    final androidImplementation = dependencies.flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (androidImplementation != null)
+      for (final channel in NotificationChannel.values)
+        await androidImplementation.createNotificationChannel(channel.androidChannel);
   },
   'Prepare notification settings controller': (dependencies) async =>
       dependencies.notificationSettingsController = NotificationSettingsController(
         flutterLocalNotificationsPlugin: dependencies.flutterLocalNotificationsPlugin,
         notificationSettingsDatasource: NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
       ),
-  'Collect logs': (dependencies) async {
-    // TODO: Change log collection implementation (?)
-    final sqlDatabaseSource = SqlDatabaseSource(dependencies.database);
-    await sqlDatabaseSource
-        .dao<LogsDao>()
-        .getAllLogs()
-        .then<List<LogMessage>>(
-          (logs) => logs
-              .map<LogMessage>(
-                (l) => l.stackTrace != null
-                    ? LogMessageError(
-                        timestamp: l.timestamp,
-                        level: LogLevel.fromValue(l.level),
-                        message: l.message,
-                        stackTrace: StackTrace.fromString(l.stackTrace!),
-                      )
-                    : LogMessageVerbose(
-                        timestamp: l.timestamp,
-                        level: LogLevel.fromValue(l.level),
-                        message: l.message,
-                      ),
-              )
-              .toList(growable: false),
-        )
-        .then<void>(LogBuffer.instance.addAll);
-    l
-        .bufferTime(const Duration(seconds: 1))
-        .where((logs) => logs.isNotEmpty)
-        .listen(LogBuffer.instance.addAll, cancelOnError: false);
-    l
-        .map<LogModel>(
-          (log) => LogModel.create(
-            level: log.level.level,
-            message: log.message.toString(),
-            timestamp: log.timestamp,
-            stackTrace: switch (log) {
-              LogMessageError l => l.stackTrace.toString(),
-              _ => null,
-            },
-          ),
-        )
-        .bufferTime(const Duration(seconds: 5))
-        .where((logs) => logs.isNotEmpty)
-        .listen(
-          (logs) => sqlDatabaseSource.dao<LogsDao>().insertAllLogs(logs),
-          cancelOnError: false,
-        );
-  },
   'Log app initialized': (_) {},
 };

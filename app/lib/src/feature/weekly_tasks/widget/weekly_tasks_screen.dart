@@ -31,6 +31,16 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
     _weeklyTasksController = Dependencies.of(context).weeklyTasksController..fetchWeeklyTasks();
   }
 
+  Future<void> _confirmDeleteAll() async {
+    final confirmed = await ArkConfirmDialog.show(
+      context,
+      title: 'Delete all weekly tasks?',
+      message: 'All weekly tasks will be permanently deleted. This cannot be undone.',
+      confirmLabel: 'Delete all',
+    );
+    if (confirmed) _weeklyTasksController.deleteAllWeeklyTasks();
+  }
+
   @override
   Widget build(BuildContext context) => StateConsumer<WeeklyTasksController, WeeklyTasksState>(
     controller: _weeklyTasksController,
@@ -58,7 +68,7 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
               icon: Icons.delete_sweep_outlined,
               label: 'Delete all',
               tone: ArkTone.danger,
-              onPressed: _weeklyTasksController.deleteAllWeeklyTasks,
+              onPressed: _confirmDeleteAll,
             ),
           ],
         ),

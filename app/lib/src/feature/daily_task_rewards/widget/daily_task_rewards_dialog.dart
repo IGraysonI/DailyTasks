@@ -39,7 +39,7 @@ class _DailyTaskRewardDialogState extends State<DailyTaskRewardDialog> {
   final TextEditingController rewardTitleController = TextEditingController();
   final TextEditingController rewardDescriptionController = TextEditingController();
   final formKey = GlobalKey<FormState>();
-  int? rewardGoalWeight;
+  final TextEditingController rewardGoalWeightController = TextEditingController();
 
   @override
   void initState() {
@@ -47,7 +47,7 @@ class _DailyTaskRewardDialogState extends State<DailyTaskRewardDialog> {
     if (widget.dailyTaskRewardModel != null) {
       rewardTitleController.text = widget.dailyTaskRewardModel!.title;
       rewardDescriptionController.text = widget.dailyTaskRewardModel!.description ?? '';
-      rewardGoalWeight = widget.dailyTaskRewardModel!.goalWeight;
+      rewardGoalWeightController.text = widget.dailyTaskRewardModel!.goalWeight.toString();
     }
   }
 
@@ -55,10 +55,9 @@ class _DailyTaskRewardDialogState extends State<DailyTaskRewardDialog> {
   void dispose() {
     rewardTitleController.dispose();
     rewardDescriptionController.dispose();
+    rewardGoalWeightController.dispose();
     super.dispose();
   }
-
-  void setTaskRewardWeight(int value) => setState(() => rewardGoalWeight = value);
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -79,13 +78,13 @@ class _DailyTaskRewardDialogState extends State<DailyTaskRewardDialog> {
                 id: widget.dailyTaskRewardModel!.id,
                 title: rewardTitleController.text,
                 description: rewardDescriptionController.text,
-                goalWeight: rewardGoalWeight!,
+                goalWeight: int.parse(rewardGoalWeightController.text),
               );
             } else {
               DailyTaskRewardsScope.controller(context).createDailyTaskReward(
                 title: rewardTitleController.text,
                 description: rewardDescriptionController.text.isEmpty ? null : rewardDescriptionController.text,
-                goalWeight: rewardGoalWeight!,
+                goalWeight: int.parse(rewardGoalWeightController.text),
               );
             }
             Navigator.of(context).pop();
@@ -110,8 +109,7 @@ class _DialogBody extends StatelessWidget {
     final formKey = DailyTaskRewardDialog._maybeOf(context)?.formKey;
     final rewardTitleController = DailyTaskRewardDialog._maybeOf(context)?.rewardTitleController;
     final rewardDescriptionController = DailyTaskRewardDialog._maybeOf(context)?.rewardDescriptionController;
-    final setTaskRewardWeight = DailyTaskRewardDialog._maybeOf(context)?.setTaskRewardWeight;
-    var rewardGoalWeight = DailyTaskRewardDialog._maybeOf(context)?.rewardGoalWeight;
+    final rewardGoalWeightController = DailyTaskRewardDialog._maybeOf(context)?.rewardGoalWeightController;
     return Form(
       key: formKey,
       child: Column(
@@ -132,7 +130,7 @@ class _DialogBody extends StatelessWidget {
           ),
           Space.sm(),
           TextFormField(
-            controller: TextEditingController(text: rewardGoalWeight != null ? rewardGoalWeight.toString() : ''),
+            controller: rewardGoalWeightController,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(hintText: 'Цель награды'),
             validator: (value) {
@@ -140,10 +138,6 @@ class _DialogBody extends StatelessWidget {
               final intValue = int.tryParse(value);
               if (intValue == null || intValue <= 0) return 'Пожалуйста, введите корректную цель награды';
               return null;
-            },
-            onChanged: (value) {
-              final intValue = int.tryParse(value);
-              if (intValue != null && intValue > 0) setTaskRewardWeight!(intValue);
             },
           ),
         ],

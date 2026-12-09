@@ -1,7 +1,14 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
+
+/// Narrowest segment width at which the bar is still drawn segmented.
+const _minSegmentWidth = 10.0;
 
 /// {@template segmented_linear_progress_indicator}
 /// A linear progress indicator that is segmented into multiple parts for easier visualization.
+///
+/// When [maxValue] is too large for the segments to stay readable in the available width,
+/// the bar is drawn continuously with a marker at every reward goal.
 /// {@endtemplate}
 class SegmentedLinearProgressIndicator extends StatelessWidget {
   /// {@macro segmented_linear_progress_indicator}
@@ -12,8 +19,9 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
     this.emptyColor,
     this.rewardColor,
     this.rewardSegments,
+    this.height = 20,
     super.key,
-  }) : assert(maxValue <= 15, 'maxValue cannot be greater than 15');
+  });
 
   /// The maximum value of the progress indicator.
   final int maxValue;
@@ -33,157 +41,137 @@ class SegmentedLinearProgressIndicator extends StatelessWidget {
   /// List of reward segments that would be marked on the progress indicator.
   final List<int>? rewardSegments;
 
+  /// Height of the bar.
+  final double height;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final colors = Theme.of(context).colorScheme;
-      final segmentWidth = constraints.maxWidth / maxValue;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(
-          maxValue,
-          (index) => SizedBox(
-            width: segmentWidth,
-            height: 20,
-            child: CustomPaint(
-              painter: _SegmentPainter(
-                isFilled: index < currentValue,
-                primaryColor: filledColor ?? colors.primary,
-                secondaryColor: emptyColor ?? colors.surfaceContainerHighest,
-                rewardColor: rewardColor ?? colors.tertiary,
-                isRewardSegment: rewardSegments?.contains(index + 1) ?? false,
-                numberOfRewardInSegment: rewardSegments?.where((segment) => segment == index + 1).length ?? 0,
-                context: context,
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _ProgressPainter(
+          maxValue: maxValue,
+          currentValue: currentValue,
+          rewardSegments: rewardSegments ?? const <int>[],
+          filledColor: filledColor ?? colors.primary,
+          emptyColor: emptyColor ?? colors.surfaceContainerHighest,
+          rewardColor: rewardColor ?? colors.tertiary,
+          onFilledColor: colors.onPrimary,
+          onEmptyColor: colors.onSurface,
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }
 
-class _SegmentPainter extends CustomPainter {
-  _SegmentPainter({
-    required this.isFilled,
-    required this.primaryColor,
-    required this.secondaryColor,
+class _ProgressPainter extends CustomPainter {
+  const _ProgressPainter({
+    required this.maxValue,
+    required this.currentValue,
+    required this.rewardSegments,
+    required this.filledColor,
+    required this.emptyColor,
     required this.rewardColor,
-    required this.isRewardSegment,
-    required this.numberOfRewardInSegment,
-    required this.context,
+    required this.onFilledColor,
+    required this.onEmptyColor,
   });
 
-  final bool isFilled;
-  final Color primaryColor;
-  final Color secondaryColor;
+  final int maxValue;
+  final int currentValue;
+  final List<int> rewardSegments;
+  final Color filledColor;
+  final Color emptyColor;
   final Color rewardColor;
-  final bool isRewardSegment;
-  final int numberOfRewardInSegment;
-  final BuildContext context;
+  final Color onFilledColor;
+  final Color onEmptyColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    Path? path;
-
-    final slant = size.width * 0.2;
-    final rightEdgeGap = size.height * 0.5;
-    final bottomEdgeGap = size.width * 0.2;
-
-    if (numberOfRewardInSegment > 1) {
-      final fillPaint = Paint()
-        ..color = isFilled ? primaryColor : secondaryColor
-        ..style = PaintingStyle.fill;
-
-      final paint = Paint()
-        ..color = isFilled ? primaryColor : secondaryColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.0
-        ..strokeCap = StrokeCap.round;
-
-      final startPoint = Offset(0, size.height);
-      final topLeft = Offset(slant, 0);
-      final topRight = Offset(size.width, 0);
-      final bottomRight = Offset(size.width - slant, size.height);
-
-      final rightEdgeEnd = Offset(
-        size.width - (slant * 0.35),
-        size.height - rightEdgeGap,
-      );
-
-      final bottomEdgeEnd = Offset(
-        size.width - bottomEdgeGap,
-        size.height,
-      );
-
-      final fillPath = Path()
-        ..moveTo(startPoint.dx, startPoint.dy)
-        ..lineTo(topLeft.dx, topLeft.dy)
-        ..lineTo(topRight.dx, topRight.dy)
-        ..lineTo(bottomRight.dx, bottomRight.dy)
-        ..close();
-      canvas.drawPath(fillPath, fillPaint);
-
-      path = Path()
-        ..moveTo(startPoint.dx, startPoint.dy)
-        ..lineTo(topLeft.dx, topLeft.dy)
-        ..lineTo(topRight.dx, topRight.dy)
-        ..lineTo(rightEdgeEnd.dx, rightEdgeEnd.dy)
-        ..moveTo(bottomEdgeEnd.dx, bottomEdgeEnd.dy)
-        ..lineTo(startPoint.dx, startPoint.dy);
-      canvas.drawPath(path, paint);
-
-      final textStyle = TextStyle(
-        color: Theme.of(context).colorScheme.primary,
-        fontSize: 16,
-        fontWeight: FontWeight.bold,
-      );
-
-      final textSpan = TextSpan(
-        text: numberOfRewardInSegment.toString(),
-        style: textStyle,
-      );
-
-      final textPainter = TextPainter(
-        text: textSpan,
-        textDirection: TextDirection.ltr,
-      )..layout();
-
-      final textPosition = Offset(
-        size.width - (slant * 0.5) - (textPainter.width),
-        size.height - (rightEdgeGap / 2) - (textPainter.height / 3),
-      );
-
-      textPainter.paint(canvas, textPosition);
+    if (maxValue <= 0 || size.width <= 0) return;
+    final segmentWidth = size.width / maxValue;
+    if (segmentWidth >= _minSegmentWidth) {
+      _paintSegmented(canvas, size, segmentWidth);
     } else {
-      final paint = Paint()
-        ..color = isFilled ? primaryColor : secondaryColor
-        ..style = PaintingStyle.fill;
-
-      path = Path()
-        ..moveTo(0, size.height)
-        ..lineTo(slant, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width - slant, size.height)
-        ..close();
-      canvas.drawPath(path, paint);
-    }
-
-    if (isRewardSegment) {
-      final borderPaint = Paint()
-        ..color = rewardColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4.5;
-      canvas.drawPath(path, borderPaint);
+      _paintContinuous(canvas, size);
     }
   }
 
+  /// Parallelogram spanning [left]..[right] with the bar's slant.
+  Path _parallelogram(double left, double right, double height, double slant) => Path()
+    ..moveTo(left, height)
+    ..lineTo(left + slant, 0)
+    ..lineTo(right, 0)
+    ..lineTo(right - slant, height)
+    ..close();
+
+  void _paintSegmented(Canvas canvas, Size size, double segmentWidth) {
+    final slant = segmentWidth * .2;
+    final rewardPaint = Paint()
+      ..color = rewardColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+    for (var index = 0; index < maxValue; index++) {
+      final isFilled = index < currentValue;
+      final left = index * segmentWidth;
+      final path = _parallelogram(left, left + segmentWidth, size.height, slant);
+      canvas.drawPath(path, Paint()..color = isFilled ? filledColor : emptyColor);
+      final rewardsInSegment = rewardSegments.where((segment) => segment == index + 1).length;
+      if (rewardsInSegment == 0) continue;
+      canvas.drawPath(path, rewardPaint);
+      if (rewardsInSegment > 1) {
+        _paintLabel(
+          canvas,
+          '$rewardsInSegment',
+          Offset(left + segmentWidth / 2, size.height / 2),
+          isFilled ? onFilledColor : onEmptyColor,
+          size.height,
+        );
+      }
+    }
+  }
+
+  void _paintContinuous(Canvas canvas, Size size) {
+    final slant = size.height * .5;
+    canvas.drawPath(_parallelogram(0, size.width, size.height, slant), Paint()..color = emptyColor);
+    final progress = (currentValue / maxValue).clamp(0.0, 1.0);
+    if (progress > 0) {
+      canvas
+        ..save()
+        ..clipRect(Rect.fromLTWH(0, 0, size.width * progress, size.height))
+        ..drawPath(_parallelogram(0, size.width, size.height, slant), Paint()..color = filledColor)
+        ..restore();
+    }
+    final markerPaint = Paint()
+      ..color = rewardColor
+      ..strokeWidth = 3;
+    for (final goal in rewardSegments.toSet()) {
+      if (goal <= 0 || goal > maxValue) continue;
+      final x = size.width * goal / maxValue;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), markerPaint);
+    }
+  }
+
+  void _paintLabel(Canvas canvas, String text, Offset center, Color color, double height) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(color: color, fontSize: height * .65, fontWeight: FontWeight.bold, height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, center - Offset(painter.width / 2, painter.height / 2));
+  }
+
   @override
-  bool shouldRepaint(covariant _SegmentPainter oldDelegate) =>
-      oldDelegate.isFilled != isFilled ||
-      oldDelegate.primaryColor != primaryColor ||
-      oldDelegate.secondaryColor != secondaryColor ||
+  bool shouldRepaint(covariant _ProgressPainter oldDelegate) =>
+      oldDelegate.maxValue != maxValue ||
+      oldDelegate.currentValue != currentValue ||
+      !listEquals(oldDelegate.rewardSegments, rewardSegments) ||
+      oldDelegate.filledColor != filledColor ||
+      oldDelegate.emptyColor != emptyColor ||
       oldDelegate.rewardColor != rewardColor ||
-      oldDelegate.isRewardSegment != isRewardSegment ||
-      oldDelegate.numberOfRewardInSegment != numberOfRewardInSegment;
+      oldDelegate.onFilledColor != onFilledColor ||
+      oldDelegate.onEmptyColor != onEmptyColor;
 }

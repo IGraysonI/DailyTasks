@@ -32,6 +32,16 @@ class _DailyTasksScreenState extends State<DailyTasksScreen> {
     _dailyTasksController = Dependencies.of(context).dailyTasksController..fetchDailyTasks();
   }
 
+  Future<void> _confirmDeleteAll() async {
+    final confirmed = await ArkConfirmDialog.show(
+      context,
+      title: 'Delete all daily tasks?',
+      message: 'All daily tasks will be permanently deleted. This cannot be undone.',
+      confirmLabel: 'Delete all',
+    );
+    if (confirmed) _dailyTasksController.deleteAllDailyTasks();
+  }
+
   @override
   Widget build(BuildContext context) => StateConsumer<DailyTasksController, DailyTasksState>(
     controller: _dailyTasksController,
@@ -59,7 +69,7 @@ class _DailyTasksScreenState extends State<DailyTasksScreen> {
               icon: Icons.delete_sweep_outlined,
               label: 'Delete all',
               tone: ArkTone.danger,
-              onPressed: _dailyTasksController.deleteAllDailyTasks,
+              onPressed: _confirmDeleteAll,
             ),
           ],
         ),

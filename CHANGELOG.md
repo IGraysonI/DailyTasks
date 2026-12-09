@@ -2,7 +2,7 @@
 
 NovaForge Starter's changelog. It follows a format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Types of changes: Added, Fixed, Changed, Removed and Security.
 
-Version format: `major.minor`. Major version is incremented for breaking changes.
+Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/workflow.md`).
 
 ## [Unreleased]
 
@@ -10,6 +10,7 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 - `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
 - Convention: enums live in the `enum/` folder of the owning feature.
+- ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
 
 ### Changed
 
@@ -23,6 +24,7 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 ### Removed
 
 - `LogBuffer`: it had no readers.
+- Outdated `packages/database/test/database_test.dart`.
 
 ### Fixed
 

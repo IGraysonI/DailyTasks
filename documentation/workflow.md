@@ -47,6 +47,8 @@ Cover with tests in order of priority:
 2. **Data** — Repository, DataSource (unit tests)
 3. **Widget** — critical UI scenarios (widget tests)
 
+Test doubles and layout follow `documentation/adr/0001-testing-strategy.md`.
+
 ### 5. Code Review
 
 Review criteria:
@@ -61,7 +63,7 @@ Review criteria:
 
 After approval:
 - Make sure CI passes (tests, analysis)
-- Update `application/CHANGELOG.md`
+- Update `CHANGELOG.md` in the repository root
 - Merge into the main branch
 
 ## Updating Documentation
@@ -137,7 +139,7 @@ docs: update workflow documentation
 
 **Release process:**
 1. Update the version in `app/pubspec.yaml`
-2. Update `application/CHANGELOG.md` with new features and fixes
+2. Update `CHANGELOG.md` in the repository root with new features and fixes
 3. Create a git tag: `v1.2.3`
 4. Merge into main
 5. Build artifacts for each platform

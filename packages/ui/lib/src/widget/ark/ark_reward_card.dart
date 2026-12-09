@@ -6,6 +6,9 @@ const arkRewardCardHeight = 108.0;
 /// Width of [ArkRewardCard] in a horizontal list.
 const arkRewardCardWidth = 264.0;
 
+// TODO: Keep one reward status enum: this one or the domain `RewardStatus`
+// (app/lib/src/common/enum/reward_status.dart). They duplicate each other and are
+// mapped by `RewardStatusExtension.toArk()`.
 /// Status of a reward.
 enum ArkRewardStatus {
   /// Goal is not reached yet but can be.

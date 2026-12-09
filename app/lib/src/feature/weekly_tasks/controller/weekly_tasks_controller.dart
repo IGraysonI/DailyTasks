@@ -46,7 +46,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to create weekly task',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Update existing weekly task
@@ -85,7 +84,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to update weekly task',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Delete existing weekly task
@@ -103,7 +101,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to delete weekly task',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Toggle the completion status of a weekly task
@@ -121,7 +118,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to toggle weekly task completion',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Get the list of [WeeklyTaskModel]
@@ -138,7 +134,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to get weekly tasks',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Delete all [WeeklyTask]
@@ -157,7 +152,6 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
         message: 'Failed to delete all weekly tasks',
       ),
     ),
-    done: () async => setState(WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: 'Weekly tasks idle')),
   );
 
   /// Reset all weekly tasks.

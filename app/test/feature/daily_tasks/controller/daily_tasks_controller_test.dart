@@ -1,6 +1,6 @@
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
-import 'package:database/database.dart';
+import 'package:database/database.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -73,7 +73,7 @@ void main() {
       expect(model.isCompleted, isTrue);
     });
 
-    test('updateDailyTask does not update a missing task', () async {
+    test('updateDailyTask does not update a missing task and reports an error', () async {
       when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => null);
 
       controller.updateDailyTask(dailyTaskId: 1, title: 'Renamed', description: null, weight: 2);
@@ -81,6 +81,7 @@ void main() {
 
       verifyNever(() => repository.updateDailyTask(any()));
       expect(controller.state.dailyTasks, isEmpty);
+      expect(controller.state.error, contains('not found'));
     });
 
     test('toggleTaskCompletion toggles the task and reloads the list', () async {
@@ -95,7 +96,7 @@ void main() {
       expect(controller.state.dailyTasks, [toggled]);
     });
 
-    test('keeps the previous tasks when the repository fails', () async {
+    test('keeps the previous tasks and reports an error when the repository fails', () async {
       final tasks = [_task(id: 1)];
       when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);
       controller.fetchDailyTasks();
@@ -107,6 +108,7 @@ void main() {
 
       expect(controller.state, isA<DailyTasksState$Idle>());
       expect(controller.state.dailyTasks, tasks);
+      expect(controller.state.error, isNotNull);
     });
   });
 }

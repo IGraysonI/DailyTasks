@@ -31,6 +31,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Fixed
 
+- Task and reward controllers no longer clear `error` right after reporting it: the `done` callbacks that reset the state to idle without an error are removed.
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
 - Logs written during initialization after the database connection are now persisted.

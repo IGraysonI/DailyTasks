@@ -52,9 +52,6 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
         message: 'Failed to create daily task rewards',
       ),
     ),
-    done: () async => setState(
-      DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: 'Daily task rewards idle'),
-    ),
   );
 
   /// Update existing daily task reward
@@ -100,9 +97,6 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
         message: 'Failed to update daily task rewards',
       ),
     ),
-    done: () async => setState(
-      DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: 'Daily task rewards idle'),
-    ),
   );
 
   /// Delete the existing daily task reward
@@ -125,9 +119,6 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
         message: 'Failed to delete daily task rewards',
       ),
     ),
-    done: () async => setState(
-      DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: 'Daily task rewards idle'),
-    ),
   );
 
   /// Get the list of [DailyTaskRewardModel]
@@ -149,9 +140,6 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
         message: 'Failed to get daily task rewards',
       ),
     ),
-    done: () async => setState(
-      DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: 'Daily task rewards idle'),
-    ),
   );
 
   /// Delete all [DailyTaskReward]
@@ -172,9 +160,6 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
         error: kDebugMode ? 'Error deleting all daily task rewards: $error' : 'Error deleting all daily task rewards',
         message: 'Failed to delete all daily task rewards',
       ),
-    ),
-    done: () async => setState(
-      DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: 'Daily task rewards idle'),
     ),
   );
 }

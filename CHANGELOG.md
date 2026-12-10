@@ -12,7 +12,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Convention: enums live in the `enum/` folder of the owning feature.
 - ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
 - `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
-- Unit tests for `DailyTasksState` weights and reward statuses and for `DailyTasksController`.
+- Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for `DailyTasksController`.
+- `DailyTasksDatasource` tests over an in-memory database.
 
 ### Changed
 
@@ -31,6 +32,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Fixed
 
+- `DaoRegister.getDao` returned the first registered DAO of a type while lookups by row and companion type returned the last; a DAO registered again now replaces the previous one in all lookups.
 - Task and reward controllers no longer clear `error` right after reporting it: the `done` callbacks that reset the state to idle without an error are removed.
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.

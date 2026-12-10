@@ -75,9 +75,11 @@ Test code uses `expect` for verification and never `print`.
 
 ## Consequences
 
-DataSource and DAO tests need a native SQLite library on the host that runs them. Whether `drift_flutter`'s transitive dependencies make it available to `flutter test` is checked with the first DataSource test; if not, the host's library is used (on Linux CI, `libsqlite3-dev`).
+DataSource and DAO tests need a native SQLite library on the host that runs them. Under `flutter test` on Windows it is provided by the existing dependencies; on Linux CI, `libsqlite3-dev` may have to be installed.
 
 Two test-only constructors are added to `packages/database`. They are marked `@visibleForTesting`, and production code continues to use the singleton.
+
+DAOs are resolved through the global `DaoRegister`, where the most recently created `SqlDatabaseSource` wins. Tests within one file therefore must not use two databases at the same time; sequential tests with a fresh database in `setUp` are safe, and separate test files run in separate isolates.
 
 The existing placeholder tests in `packages/*/test/` are to be rewritten to this standard or removed.
 

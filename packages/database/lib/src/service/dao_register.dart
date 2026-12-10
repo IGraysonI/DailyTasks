@@ -7,15 +7,17 @@ final class DaoRegister {
 
   final Map<Type, Object> _byRowType = <Type, Object>{};
   final Map<Type, Object> _byCompanionType = <Type, Object>{};
-  final Set<RowDao> _allDaos = <RowDao>{};
+
+  /// Keyed by the DAO runtime type, so registering a DAO again replaces the previous instance.
+  final Map<Type, RowDao> _allDaos = <Type, RowDao>{};
   void register<Row extends DataClass>(RowDao<Row> dao, Type companionType) {
-    _allDaos.add(dao);
+    _allDaos[dao.runtimeType] = dao;
     _byRowType[Row] = dao;
     _byCompanionType[companionType] = dao;
   }
 
   D getDao<D extends RowDao>() {
-    for (final d in _allDaos) {
+    for (final d in _allDaos.values) {
       if (d is D) return d;
     }
     _throwNotFound(D);

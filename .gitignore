@@ -4,8 +4,6 @@
 .dart_tool/
 .packages
 build/
-# If you're building an application, you may want to check-in your pubspec.lock
-pubspec.lock
 .metadata
 
 # Directory created by dartdoc
@@ -55,11 +53,10 @@ macos/
 #WEB
 node_modules/
 packages/localization/credentials.json
-pubspec.lock
 
 # Config files
 packages/ui/lib/src/constant/config.dart
 
-# GitHub
-.github
-
+# Test output
+coverage/
+/reports/

@@ -13,7 +13,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
 - `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
 - Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for `DailyTasksController`.
-- `DailyTasksDatasource` tests over an in-memory database.
+- DataSource tests over an in-memory database for daily and weekly tasks and rewards.
+- CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
 
@@ -22,13 +23,14 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `Routes` enum moved to `common/router/enum/routes.dart`.
 - Reward status (completed / unreachable / active) moved from the reward panels to `DailyTasksState.rewardStatus` and `WeeklyTasksState.rewardStatus`, returning the domain `RewardStatus` enum; the panels map it to `ArkRewardStatus`.
 - Unused `VACUUM` stubs removed from initialization.
+- `scripts/test.bash` runs `flutter test` inside each package, so the sqlite3 native asset is built for database tests; reports go to `reports/tests_<package>.json`.
 - Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
 
 ### Removed
 
 - `LogBuffer`: it had no readers.
-- Outdated `packages/database/test/database_test.dart`.
+- Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
 
 ### Fixed
 

@@ -81,6 +81,6 @@ Two test-only constructors are added to `packages/database`. They are marked `@v
 
 DAOs are resolved through the global `DaoRegister`, where the most recently created `SqlDatabaseSource` wins. Tests within one file therefore must not use two databases at the same time; sequential tests with a fresh database in `setUp` are safe, and separate test files run in separate isolates.
 
-The existing placeholder tests in `packages/*/test/` are to be rewritten to this standard or removed.
+The generated placeholder tests in `packages/*/test/` (database, client, localization, ui) are removed; new package tests follow this standard.
 
-CI is not set up yet. Until it is, `flutter test` must be run locally before merging, as `workflow.md` requires.
+CI (`.github/workflows/ci.yml`) runs analysis and `scripts/test.bash` on pushes to main and on pull requests. The script runs `flutter test` inside each package: run from the repository root over several packages at once, `flutter test` does not build the sqlite3 native asset and the database tests fail.

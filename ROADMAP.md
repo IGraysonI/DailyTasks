@@ -28,7 +28,6 @@
 
 * Testing
    * Unit tests for all features
-   * Unit tests for task weight sums and reward statuses (completed / unreachable / active)
    * Integration tests for critical user flows
 
 * Documentation

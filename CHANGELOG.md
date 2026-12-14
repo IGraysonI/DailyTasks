@@ -12,7 +12,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Convention: enums live in the `enum/` folder of the owning feature.
 - ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
 - `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
-- Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for `DailyTasksController`.
+- Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for the daily and weekly task and reward controllers (`mocktail`-mocked repositories).
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 

@@ -96,6 +96,43 @@ void main() {
       expect(controller.state.dailyTasks, [toggled]);
     });
 
+    test('deleteDailyTask deletes the task and reloads the list', () async {
+      final remaining = _task(id: 2);
+      when(() => repository.deleteDailyTask(1)).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [remaining]);
+
+      controller.deleteDailyTask(1);
+      await pumpEventQueue();
+
+      verify(() => repository.deleteDailyTask(1)).called(1);
+      expect(controller.state.dailyTasks, [remaining]);
+    });
+
+    test('deleteAllDailyTasks deletes all tasks and empties the list', () async {
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [_task(id: 1)]);
+      controller.fetchDailyTasks();
+      await pumpEventQueue();
+
+      when(() => repository.deleteAllDailyTasks()).thenAnswer((_) async {});
+      controller.deleteAllDailyTasks();
+      await pumpEventQueue();
+
+      verify(() => repository.deleteAllDailyTasks()).called(1);
+      expect(controller.state.dailyTasks, isEmpty);
+    });
+
+    test('resetDailyTasks resets the tasks and reloads the list', () async {
+      final reset = _task(id: 1);
+      when(() => repository.resetDailyTasks()).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [reset]);
+
+      controller.resetDailyTasks();
+      await pumpEventQueue();
+
+      verify(() => repository.resetDailyTasks()).called(1);
+      expect(controller.state.dailyTasks, [reset]);
+    });
+
     test('keeps the previous tasks and reports an error when the repository fails', () async {
       final tasks = [_task(id: 1)];
       when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);

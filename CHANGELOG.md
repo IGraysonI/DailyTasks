@@ -16,6 +16,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for the daily and weekly task and reward controllers (`mocktail`-mocked repositories).
 - Unit tests for `ApplicationSettingsController` and `ApplicationSettingsDatasource`.
 - `DailyTasksResetService` and `WeeklyTasksResetService` accept a `now` function (defaults to `DateTime.now`) and are covered by unit tests.
+- Unit tests for `NotificationSettingsController` and `NotificationSettingsDatasource`.
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
@@ -29,6 +30,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `scripts/test.bash` runs `flutter test` inside each package, so the sqlite3 native asset is built for database tests; reports go to `reports/tests_<package>.json`.
 - Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
+- Notification feature follows the layered chain (see `documentation/refactoring/notification_layers.md`): `NotificationSettingsController` depends on the new `NotificationRepository` instead of `FlutterLocalNotificationsPlugin` and the DataSource; the plugin is wrapped by `NotificationPlatformDatasource`; the permission rule moved from `NotificationSettingsDatasource.shouldRequestNotificationPermissions` (removed) to the controller without behaviour changes.
 
 ### Removed
 

@@ -1,0 +1,112 @@
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_service.dart';
+import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
+import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
+import 'package:daily_tasks/src/feature/settings/model/application_settings.dart';
+import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockApplicationSettingsRepository extends Mock implements ApplicationSettingsRepository {}
+
+class _MockDailyTasksDatasource extends Mock implements DailyTasksDatasource {}
+
+class _MockWeeklyTasksDatasource extends Mock implements WeeklyTasksDatasource {}
+
+const _noReset = ApplicationSettings(resetDailyTasksOnNewDayStart: false, resetWeeklyTasksOnNewWeekStart: false);
+
+void main() {
+  late _MockApplicationSettingsRepository repository;
+  late _MockDailyTasksDatasource dailyTasksDatasource;
+  late _MockWeeklyTasksDatasource weeklyTasksDatasource;
+  // The reset services are final classes and cannot be mocked; they run for real over mocked datasources.
+  late DailyTasksResetService dailyTasksResetService;
+  late WeeklyTasksResetService weeklyTasksResetService;
+  late ApplicationSettingsController controller;
+
+  setUpAll(() => registerFallbackValue(const ApplicationSettings()));
+
+  setUp(() {
+    repository = _MockApplicationSettingsRepository();
+    dailyTasksDatasource = _MockDailyTasksDatasource();
+    weeklyTasksDatasource = _MockWeeklyTasksDatasource();
+    dailyTasksResetService = DailyTasksResetService(dailyTasksDatasource: dailyTasksDatasource);
+    weeklyTasksResetService = WeeklyTasksResetService(weeklyTasksDatasource: weeklyTasksDatasource);
+    controller = ApplicationSettingsController(
+      applicationSettingsRepository: repository,
+      dailyTasksResetService: dailyTasksResetService,
+      weeklyTasksResetService: weeklyTasksResetService,
+    );
+  });
+
+  tearDown(() {
+    controller.dispose();
+    dailyTasksResetService.dispose();
+    weeklyTasksResetService.dispose();
+  });
+
+  group('ApplicationSettingsController', () {
+    test('updateApplicationSettings stores the settings and exposes them in the state', () async {
+      when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
+
+      controller.updateApplicationSettings(_noReset);
+      await pumpEventQueue();
+
+      verify(() => repository.setApplicationSettings(_noReset)).called(1);
+      expect(controller.state, isA<ApplicationSettingState$Idle>());
+      expect(controller.state.applicationSettings, _noReset);
+      expect(controller.state.error, isNull);
+    });
+
+    test('does not reset tasks when resets are turned off', () async {
+      when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
+
+      controller.updateApplicationSettings(_noReset);
+      await pumpEventQueue();
+
+      verifyNever(() => dailyTasksDatasource.resetDailyTasks());
+      verifyNever(() => weeklyTasksDatasource.resetWeeklyTasks());
+    });
+
+    test('resets tasks that were never reset when resets are turned on', () async {
+      when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
+      when(() => dailyTasksDatasource.getLastResetDate()).thenAnswer((_) async => null);
+      when(() => dailyTasksDatasource.resetDailyTasks()).thenAnswer((_) async {});
+      when(() => dailyTasksDatasource.setLastResetDate(any())).thenAnswer((_) async {});
+      when(() => weeklyTasksDatasource.getLastResetDate()).thenAnswer((_) async => null);
+      when(() => weeklyTasksDatasource.resetWeeklyTasks()).thenAnswer((_) async {});
+      when(() => weeklyTasksDatasource.setLastResetDate(any())).thenAnswer((_) async {});
+
+      controller.updateApplicationSettings(
+        const ApplicationSettings(resetDailyTasksOnNewDayStart: true, resetWeeklyTasksOnNewWeekStart: true),
+      );
+      await pumpEventQueue();
+
+      // Wiring only; reset rules are covered by the reset service tests.
+      verify(() => dailyTasksDatasource.resetDailyTasks()).called(1);
+      verify(() => weeklyTasksDatasource.resetWeeklyTasks()).called(1);
+    });
+
+    test('fetchServiceStatuses applies the settings without storing them', () async {
+      controller.fetchServiceStatuses(_noReset);
+      await pumpEventQueue();
+
+      verifyNever(() => repository.setApplicationSettings(any()));
+      expect(controller.state.applicationSettings, _noReset);
+    });
+
+    test('keeps the previous settings and reports an error when storing fails', () async {
+      when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
+      controller.updateApplicationSettings(_noReset);
+      await pumpEventQueue();
+
+      when(() => repository.setApplicationSettings(any())).thenThrow(Exception('storage is unavailable'));
+      controller.updateApplicationSettings(_noReset.copyWith(textScale: 2));
+      await pumpEventQueue();
+
+      expect(controller.state.applicationSettings, _noReset);
+      expect(controller.state.error, isNotNull);
+    });
+  });
+}

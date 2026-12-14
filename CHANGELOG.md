@@ -14,6 +14,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Testing rules in `workflow.md`: a feature is complete only with Control and DataSource tests; bug fixes start with a reproducing test; behaviour changes update tests in the same commit; delegating Repositories are not tested.
 - `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
 - Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for the daily and weekly task and reward controllers (`mocktail`-mocked repositories).
+- Unit tests for `ApplicationSettingsController` and `ApplicationSettingsDatasource`.
+- `DailyTasksResetService` and `WeeklyTasksResetService` accept a `now` function (defaults to `DateTime.now`) and are covered by unit tests.
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
@@ -35,6 +37,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Fixed
 
+- Weekly tasks were reset on almost every day the app was opened and not at the start of the next week: `WeeklyTasksResetService` compared year, month and weekday instead of the week start. It now resets when the Monday of the last reset differs from the current one.
+- `WeeklyTasksResetService` timer fired immediately when started on a Monday. Both reset timers now target the next Monday/midnight and reschedule after each run instead of repeating every 7 days / 24 hours, so they no longer drift across daylight saving changes.
 - `DaoRegister.getDao` returned the first registered DAO of a type while lookups by row and companion type returned the last; a DAO registered again now replaces the previous one in all lookups.
 - Task and reward controllers no longer clear `error` right after reporting it: the `done` callbacks that reset the state to idle without an error are removed.
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.

@@ -47,7 +47,9 @@ Cover with tests in order of priority:
 2. **Data** — Repository, DataSource (unit tests)
 3. **Widget** — critical UI scenarios (widget tests)
 
-Test doubles and layout follow `documentation/adr/0001-testing-strategy.md`.
+A feature is complete only when its Control and DataSource are covered by tests. A bug fix starts with a test that reproduces the bug. A change in behaviour updates the affected tests in the same commit; a refactoring leaves existing tests passing without changes to their expectations. Repositories that only delegate to the DataSource are not tested.
+
+Test doubles and layout follow `documentation/adr/2026-12-09-testing-strategy.md`.
 
 ### 5. Code Review
 
@@ -55,6 +57,7 @@ Review criteria:
 - Compliance with the architecture (layering, DDD principles)
 - Compliance with `conventions.md` (naming, structure, imports)
 - Tests for critical logic
+- New or changed behaviour is covered by tests
 - Error handling (try-catch, null checks)
 - Performance and memory leaks
 - Documentation of non-trivial logic

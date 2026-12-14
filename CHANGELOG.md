@@ -10,7 +10,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 - `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
 - Convention: enums live in the `enum/` folder of the owning feature.
-- ADR 0001: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
+- ADR `2026-12-09-testing-strategy`: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
+- Testing rules in `workflow.md`: a feature is complete only with Control and DataSource tests; bug fixes start with a reproducing test; behaviour changes update tests in the same commit; delegating Repositories are not tested.
 - `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
 - Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for the daily and weekly task and reward controllers (`mocktail`-mocked repositories).
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.

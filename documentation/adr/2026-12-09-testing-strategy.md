@@ -1,4 +1,4 @@
-# ADR 0001: Testing Strategy
+# ADR: Testing Strategy
 
 **Status:** Accepted
 **Date:** 2026-12-09
@@ -19,7 +19,7 @@ Each layer is tested against the layer directly below it, consistent with the ca
 | Layer under test | Substitute for the lower layer | Test type |
 |---|---|---|
 | Control | `mocktail` mock of the Repository interface | unit |
-| Repository | `mocktail` mock of the DataSource interface | unit |
+| Repository (only with logic beyond delegation) | `mocktail` mock of the DataSource interface | unit |
 | DataSource | real `SqlDatabaseSource` over in-memory Drift; `SharedPreferences.setMockInitialValues` | unit |
 | DAO (`packages/database`) | in-memory Drift (`NativeDatabase.memory()`) | unit |
 | Widget | mocked Control | widget |

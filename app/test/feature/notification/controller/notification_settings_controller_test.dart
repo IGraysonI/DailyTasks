@@ -42,7 +42,10 @@ void main() {
     });
 
     test('requests permission when daily or weekly notifications are enabled', () async {
-      await check(isGranted: false, stored: const NotificationSettings(enableWeeklyTasksNotifications: true));
+      await check(
+        isGranted: false,
+        stored: const NotificationSettings(enableWeeklyTasksNotifications: true, requestInitialPermissions: false),
+      );
 
       expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
       verifyNever(() => repository.setNotificationSettings(any()));
@@ -61,10 +64,23 @@ void main() {
       expect(controller.state.notificationSettings.shouldRequestPermission, isFalse);
     });
 
-    test('does not request permission when nothing is stored', () async {
+    test('requests permission on a fresh install and stores the cleared first launch flag', () async {
       await check(isGranted: false);
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isFalse);
+      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      expect(controller.state.notificationSettings.requestInitialPermissions, isFalse);
+      verify(
+        () => repository.setNotificationSettings(const NotificationSettings(requestInitialPermissions: false)),
+      ).called(1);
+    });
+
+    test('treats a missing first launch flag as the first launch when other settings are stored', () async {
+      await check(isGranted: false, stored: const NotificationSettings(enableDailyTasksNotifications: false));
+
+      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      verify(
+        () => repository.setNotificationSettings(const NotificationSettings(requestInitialPermissions: false)),
+      ).called(1);
     });
 
     test('does not request a granted permission and still clears the first launch flag', () async {
@@ -73,6 +89,25 @@ void main() {
       expect(controller.state.notificationSettings.shouldRequestPermission, isFalse);
       expect(controller.state.notificationSettings.isAndroidPermissionGranted, isTrue);
       verify(() => repository.setNotificationSettings(any())).called(1);
+    });
+
+    test('exposes the stored settings in the state', () async {
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(enableDailyTasksNotifications: false, requestInitialPermissions: false),
+      );
+
+      final settings = controller.state.notificationSettings;
+      expect(settings.enableDailyTasksNotifications, isFalse);
+      expect(settings.requestInitialPermissions, isFalse);
+      // Values that are not stored keep their defaults.
+      expect(settings.enableWeeklyTasksNotifications, isTrue);
+    });
+
+    test('exposes the cleared first launch flag in the state', () async {
+      await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: true));
+
+      expect(controller.state.notificationSettings.requestInitialPermissions, isFalse);
     });
 
     test('keeps the previous settings and reports an error when the check fails', () async {

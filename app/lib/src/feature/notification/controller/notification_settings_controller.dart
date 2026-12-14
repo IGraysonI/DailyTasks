@@ -23,7 +23,7 @@ final class NotificationSettingsController extends StateController<NotificationS
 
   final NotificationRepository _notificationRepository;
 
-  /// Check the notification permission statuses
+  /// Load the stored notification settings into the state and check the notification permission statuses
   void checkNotificationPermissions() => handle(
     () async {
       setState(
@@ -35,16 +35,23 @@ final class NotificationSettingsController extends StateController<NotificationS
       final isGranted = await _notificationRepository.areNotificationsEnabled();
       final stored = await _notificationRepository.getNotificationSettings();
       final bool shouldRequest;
-      if (stored?.requestInitialPermissions == true) {
+      // A missing flag means the permission was never requested: a fresh install or an install from before the flag.
+      var requestInitialPermissions = stored?.requestInitialPermissions ?? true;
+      if (requestInitialPermissions) {
         // First launch flag: request once, then clear it. The DataSource writes only non-null fields.
         await _notificationRepository.setNotificationSettings(
           const NotificationSettings(requestInitialPermissions: false),
         );
+        requestInitialPermissions = false;
         shouldRequest = true;
       } else {
         shouldRequest = stored?.enableDailyTasksNotifications == true || stored?.enableWeeklyTasksNotifications == true;
       }
+      // Stored values replace the current ones; values that are not stored keep the current ones.
       final notificationSettings = state.notificationSettings.copyWith(
+        enableDailyTasksNotifications: stored?.enableDailyTasksNotifications,
+        enableWeeklyTasksNotifications: stored?.enableWeeklyTasksNotifications,
+        requestInitialPermissions: requestInitialPermissions,
         isAndroidPermissionGranted: isGranted,
         // A granted permission is never requested again.
         shouldRequestPermission: shouldRequest && !isGranted,

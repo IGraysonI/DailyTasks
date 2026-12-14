@@ -39,6 +39,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Fixed
 
+- The notification permission is requested on the first launch: the first launch flag was never stored on a fresh install, so it read as `null` and the request only happened after the user changed a notification setting. A missing flag now counts as the first launch.
+- Notification settings are loaded at startup: `checkNotificationPermissions` put the stored settings only into the permission decision, so the settings screen showed the defaults after every restart. Stored values now replace the defaults in the controller state, including the cleared first launch flag.
 - Weekly tasks were reset on almost every day the app was opened and not at the start of the next week: `WeeklyTasksResetService` compared year, month and weekday instead of the week start. It now resets when the Monday of the last reset differs from the current one.
 - `WeeklyTasksResetService` timer fired immediately when started on a Monday. Both reset timers now target the next Monday/midnight and reschedule after each run instead of repeating every 7 days / 24 hours, so they no longer drift across daylight saving changes.
 - `DaoRegister.getDao` returned the first registered DAO of a type while lookups by row and companion type returned the last; a DAO registered again now replaces the previous one in all lookups.

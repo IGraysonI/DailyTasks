@@ -4,6 +4,7 @@ import 'package:database/src/service/base_dao.dart';
 import 'package:database/src/service/base_drift_data_source.dart';
 import 'package:database/src/service/dao_facade.dart';
 import 'package:database/src/sql_database.dart';
+import 'package:meta/meta.dart';
 
 export 'package:database/src/dao/dao.dart';
 
@@ -17,6 +18,10 @@ base class SqlDatabaseSource extends BaseDriftDataSource<SqlDatabase> with DaoFa
   /// [callTracing] трассировка вызовов дао декоратора [DaoDecoratorMixin]
   factory SqlDatabaseSource(SqlDatabase database, {bool callTracing = true}) =>
       _instance ??= SqlDatabaseSource._(database, callTracing: callTracing);
+
+  /// Creates an instance over [database], bypassing the singleton, so each test gets its own database.
+  @visibleForTesting
+  factory SqlDatabaseSource.forTesting(SqlDatabase database) => SqlDatabaseSource._(database, callTracing: false);
 
   static SqlDatabaseSource? _instance;
 

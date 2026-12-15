@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      # config.dart is gitignored; the template's defaults are enough to build and test.
+      - name: Create config.dart
+        run: cp packages/ui/lib/src/constant/config_example.dart packages/ui/lib/src/constant/config.dart
+
+      # Workspace dependencies and build_runner code generation (generated files are not committed).
+      - name: Bootstrap
+        run: bash scripts/bootstrap.bash
+
+      # Warnings stay visible in the log but do not fail the build (experimental_member_use is kept on purpose).
+      - name: Analyze
+        run: flutter analyze . --no-pub --no-fatal-warnings
+
+      - name: Test
+        run: bash scripts/test.bash

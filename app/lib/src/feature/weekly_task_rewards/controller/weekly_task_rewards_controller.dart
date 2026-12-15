@@ -53,9 +53,6 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
         message: 'Failed to create weekly task rewards',
       ),
     ),
-    done: () async => setState(
-      WeeklyTaskRewardsState.idle(weeklyTaskRewards: state.weeklyTaskRewards, message: 'Weekly task rewards idle'),
-    ),
   );
 
   /// Update existing weekly task reward
@@ -101,9 +98,6 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
         message: 'Failed to update weekly task rewards',
       ),
     ),
-    done: () async => setState(
-      WeeklyTaskRewardsState.idle(weeklyTaskRewards: state.weeklyTaskRewards, message: 'Weekly task rewards idle'),
-    ),
   );
 
   /// Delete existing weekly task reward
@@ -128,9 +122,6 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
         message: 'Failed to delete weekly task rewards',
       ),
     ),
-    done: () async => setState(
-      WeeklyTaskRewardsState.idle(weeklyTaskRewards: state.weeklyTaskRewards, message: 'Weekly task rewards idle'),
-    ),
   );
 
   /// Get the list of [WeeklyTaskRewardModel]
@@ -154,9 +145,6 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
         message: 'Failed to get weekly task rewards',
       ),
     ),
-    done: () async => setState(
-      WeeklyTaskRewardsState.idle(weeklyTaskRewards: state.weeklyTaskRewards, message: 'Weekly task rewards idle'),
-    ),
   );
 
   /// Delete all [WeeklyTaskReward]
@@ -177,9 +165,6 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
         error: kDebugMode ? 'Error deleting all weekly task rewards: $error' : 'Error deleting all weekly task rewards',
         message: 'Failed to delete all weekly task rewards',
       ),
-    ),
-    done: () async => setState(
-      WeeklyTaskRewardsState.idle(weeklyTaskRewards: state.weeklyTaskRewards, message: 'Weekly task rewards idle'),
     ),
   );
 }

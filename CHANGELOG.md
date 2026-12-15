@@ -2,7 +2,7 @@
 
 NovaForge Starter's changelog. It follows a format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Types of changes: Added, Fixed, Changed, Removed and Security.
 
-Version format: `major.minor`. Major version is incremented for breaking changes.
+Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/workflow.md`).
 
 ## [Unreleased]
 
@@ -10,22 +10,45 @@ Version format: `major.minor`. Major version is incremented for breaking changes
 
 - `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
 - Convention: enums live in the `enum/` folder of the owning feature.
+- ADR `2026-12-09-testing-strategy`: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
+- Testing rules in `workflow.md`: a feature is complete only with Control and DataSource tests; bug fixes start with a reproducing test; behaviour changes update tests in the same commit; delegating Repositories are not tested.
+- `SqlDatabase.forTesting` and `SqlDatabaseSource.forTesting` constructors for in-memory test databases.
+- Unit tests for `DailyTasksState` and `WeeklyTasksState` weights and reward statuses and for the daily and weekly task and reward controllers (`mocktail`-mocked repositories).
+- Unit tests for `ApplicationSettingsController` and `ApplicationSettingsDatasource`.
+- `DailyTasksResetService` and `WeeklyTasksResetService` accept a `now` function (defaults to `DateTime.now`) and are covered by unit tests.
+- Unit tests for `NotificationSettingsController` and `NotificationSettingsDatasource`.
+- Unit tests for `LogsController`, `LogsDatasource` (in-memory database) and `LogsCollector`.
+- Integration test `app/integration_test/daily_rewards_flow_test.dart`: adding a reward and a task and completing the task moves the reward from unreachable to active to completed.
+- `runDailyTasks` in `main.dart` and `$initializeApp` accept `openDatabase` (defaults to `SqlDatabase.defaults`), so integration tests run the app over an in-memory database.
+- DataSource tests over an in-memory database for daily and weekly tasks and rewards.
+- CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
 
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.
+- Reward status (completed / unreachable / active) moved from the reward panels to `DailyTasksState.rewardStatus` and `WeeklyTasksState.rewardStatus`, returning the domain `RewardStatus` enum; the panels map it to `ArkRewardStatus`.
 - Unused `VACUUM` stubs removed from initialization.
+- `scripts/test.bash` runs `flutter test` inside each package, so the sqlite3 native asset is built for database tests; reports go to `reports/tests_<package>.json`.
 - Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
+- Notification feature follows the layered chain (see `documentation/refactoring/notification_layers.md`): `NotificationSettingsController` depends on the new `NotificationRepository` instead of `FlutterLocalNotificationsPlugin` and the DataSource; the plugin is wrapped by `NotificationPlatformDatasource`; the permission rule moved from `NotificationSettingsDatasource.shouldRequestNotificationPermissions` (removed) to the controller without behaviour changes.
 
 ### Removed
 
 - `LogBuffer`: it had no readers.
+- Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
 
 ### Fixed
 
+- Dialogs opened through `Octopus.showDialog` (adding and editing tasks and rewards, the notification permission request) and `OctopusTools` in debug builds failed with "No MaterialLocalizations found" since the `material_ui` migration: octopus still uses `package:flutter/material`. `Application` registers `flutter_localizations`' `GlobalMaterialLocalizations.delegate` next to the `material_ui` one until octopus migrates.
+- The notification permission is requested on the first launch: the first launch flag was never stored on a fresh install, so it read as `null` and the request only happened after the user changed a notification setting. A missing flag now counts as the first launch.
+- Notification settings are loaded at startup: `checkNotificationPermissions` put the stored settings only into the permission decision, so the settings screen showed the defaults after every restart. Stored values now replace the defaults in the controller state, including the cleared first launch flag.
+- Weekly tasks were reset on almost every day the app was opened and not at the start of the next week: `WeeklyTasksResetService` compared year, month and weekday instead of the week start. It now resets when the Monday of the last reset differs from the current one.
+- `WeeklyTasksResetService` timer fired immediately when started on a Monday. Both reset timers now target the next Monday/midnight and reschedule after each run instead of repeating every 7 days / 24 hours, so they no longer drift across daylight saving changes.
+- `DaoRegister.getDao` returned the first registered DAO of a type while lookups by row and companion type returned the last; a DAO registered again now replaces the previous one in all lookups.
+- Task and reward controllers no longer clear `error` right after reporting it: the `done` callbacks that reset the state to idle without an error are removed.
 - `NotificationsScope` no longer disposes the application-wide `NotificationSettingsController`.
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
 - Logs written during initialization after the database connection are now persisted.

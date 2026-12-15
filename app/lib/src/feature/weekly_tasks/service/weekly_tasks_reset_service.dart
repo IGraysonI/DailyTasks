@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_datasource.dart';
+import 'package:meta/meta.dart';
 
-/// Service responsible for resetting weekly tasks on new week day
+/// Service responsible for resetting weekly tasks at the start of a new week (Monday 00:00).
 final class WeeklyTasksResetService {
   WeeklyTasksResetService({
     required WeeklyTasksDatasource weeklyTasksDatasource,
-  }) : _weeklyTasksDatasource = weeklyTasksDatasource;
+    DateTime Function() now = DateTime.now,
+  }) : _weeklyTasksDatasource = weeklyTasksDatasource,
+       _now = now;
 
   final WeeklyTasksDatasource _weeklyTasksDatasource;
+  final DateTime Function() _now;
   Timer? _weeklyResetTimer;
 
   /// Handles the weekly tasks reset service based on settings
@@ -21,23 +25,14 @@ final class WeeklyTasksResetService {
     }
   }
 
-  /// Check if it's a new day and reset tasks if needed
+  /// Reset tasks if the last reset happened before the start of the current week.
   Future<void> resetTasksIfNewWeek() async {
     final lastResetDateTimestamp = await _weeklyTasksDatasource.getLastResetDate();
-    final today = DateTime.now();
+    final today = _now();
 
-    final lastResetDate = lastResetDateTimestamp != null
-        ? DateTime.fromMillisecondsSinceEpoch(lastResetDateTimestamp)
-        : null;
-
-    // Check if it's a new day of the week (different date)
-    if (lastResetDate == null ||
-        lastResetDate.year != today.year ||
-        lastResetDate.month != today.month ||
-        lastResetDate.weekday != today.weekday) {
-      // Reset all tasks
+    if (lastResetDateTimestamp == null ||
+        _weekStart(DateTime.fromMillisecondsSinceEpoch(lastResetDateTimestamp)) != _weekStart(today)) {
       await _weeklyTasksDatasource.resetWeeklyTasks();
-      // Save the new reset date
       await _weeklyTasksDatasource.setLastResetDate(today.millisecondsSinceEpoch);
     }
   }
@@ -45,27 +40,24 @@ final class WeeklyTasksResetService {
   /// Force reset all tasks (for manual reset)
   Future<void> forceResetTasks() async {
     await _weeklyTasksDatasource.resetWeeklyTasks();
-    await _weeklyTasksDatasource.setLastResetDate(DateTime.now().millisecondsSinceEpoch);
+    await _weeklyTasksDatasource.setLastResetDate(_now().millisecondsSinceEpoch);
   }
 
-  /// Start a periodic timer that resets tasks at exactly 00:00 at monday of every week
+  /// Time left until the next Monday 00:00.
+  @visibleForTesting
+  Duration get delayUntilNextReset {
+    final now = _now();
+    final weekStart = _weekStart(now);
+    return DateTime(weekStart.year, weekStart.month, weekStart.day + 7).difference(now);
+  }
+
+  /// Start a timer that resets tasks at the next Monday 00:00.
+  /// The timer is rescheduled after each run, so it stays at midnight across daylight saving changes.
   void startWeeklyResetTimer() {
-    // Cancel any existing timer
     _weeklyResetTimer?.cancel();
-
-    // Calculate initial delay until next monday midnight
-    final now = DateTime.now();
-    final daysUntilNextMonday = (8 - now.weekday) % 7;
-    final nextMonday = DateTime(now.year, now.month, now.day + daysUntilNextMonday);
-    final initialDelay = nextMonday.difference(now);
-
-    // First reset at the next monday midnight
-    _weeklyResetTimer = Timer(initialDelay, () {
+    _weeklyResetTimer = Timer(delayUntilNextReset, () {
       resetTasksIfNewWeek().ignore();
-      // Then reset every 7 days
-      _weeklyResetTimer = Timer.periodic(const Duration(days: 7), (_) {
-        resetTasksIfNewWeek().ignore();
-      });
+      startWeeklyResetTimer();
     });
   }
 
@@ -77,4 +69,8 @@ final class WeeklyTasksResetService {
 
   /// Dispose of resources
   void dispose() => stopWeeklyResetTimer();
+
+  /// Monday 00:00 of the week that contains [date].
+  static DateTime _weekStart(DateTime date) =>
+      DateTime(date.year, date.month, date.day - (date.weekday - DateTime.monday));
 }

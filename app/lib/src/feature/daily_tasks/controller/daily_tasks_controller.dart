@@ -1,5 +1,6 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
+import 'package:daily_tasks/src/common/enum/reward_status.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:database/database.dart';
 import 'package:flutter/foundation.dart';
@@ -45,7 +46,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to create daily task',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Update existing daily task
@@ -84,7 +84,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to update daily task',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Delete the existing daily task
@@ -102,7 +101,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to delete daily task',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Toggle the completion status of a daily task
@@ -120,7 +118,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to toggle daily task completion',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Get the list of [DailyTaskModel]
@@ -137,7 +134,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to get daily tasks',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Delete all [DailyTask]
@@ -156,7 +152,6 @@ final class DailyTasksController extends StateController<DailyTasksState> with D
         message: 'Failed to delete all daily tasks',
       ),
     ),
-    done: () async => setState(DailyTasksState.idle(dailyTasks: state.dailyTasks, message: 'Daily tasks idle')),
   );
 
   /// Reset all daily tasks.

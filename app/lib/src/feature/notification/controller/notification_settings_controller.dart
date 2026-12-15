@@ -1,11 +1,9 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
-import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
+import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:uuid/uuid.dart';
 
 part 'notification_settings_state.dart';
 
@@ -16,19 +14,16 @@ final class NotificationSettingsController extends StateController<NotificationS
     with DroppableControllerHandler {
   /// {@macro notification_settings_controller}
   NotificationSettingsController({
-    required FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin,
-    required NotificationSettingsDatasource notificationSettingsDatasource,
+    required NotificationRepository notificationRepository,
     super.initialState = const NotificationSettingsState.idle(
       notificationSettings: NotificationSettings.defaultSettings,
       message: 'Initializing notification permissions',
     ),
-  }) : _flutterLocalNotificationsPlugin = flutterLocalNotificationsPlugin,
-       _notificationSettingsDatasource = notificationSettingsDatasource;
+  }) : _notificationRepository = notificationRepository;
 
-  final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin;
-  final NotificationSettingsDatasource _notificationSettingsDatasource;
+  final NotificationRepository _notificationRepository;
 
-  /// Check the notification permission statuses
+  /// Load the stored notification settings into the state and check the notification permission statuses
   void checkNotificationPermissions() => handle(
     () async {
       setState(
@@ -37,16 +32,29 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Checking notification permissions',
         ),
       );
-      final androidPermissionGranted =
-          await _flutterLocalNotificationsPlugin
-              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-              ?.areNotificationsEnabled() ??
-          false;
-      final shouldRequestPermission = await _notificationSettingsDatasource.shouldRequestNotificationPermissions();
+      final isGranted = await _notificationRepository.areNotificationsEnabled();
+      final stored = await _notificationRepository.getNotificationSettings();
+      final bool shouldRequest;
+      // A missing flag means the permission was never requested: a fresh install or an install from before the flag.
+      var requestInitialPermissions = stored?.requestInitialPermissions ?? true;
+      if (requestInitialPermissions) {
+        // First launch flag: request once, then clear it. The DataSource writes only non-null fields.
+        await _notificationRepository.setNotificationSettings(
+          const NotificationSettings(requestInitialPermissions: false),
+        );
+        requestInitialPermissions = false;
+        shouldRequest = true;
+      } else {
+        shouldRequest = stored?.enableDailyTasksNotifications == true || stored?.enableWeeklyTasksNotifications == true;
+      }
+      // Stored values replace the current ones; values that are not stored keep the current ones.
       final notificationSettings = state.notificationSettings.copyWith(
-        isAndroidPermissionGranted: androidPermissionGranted,
-        shouldRequestPermission:
-            !(shouldRequestPermission == true && androidPermissionGranted == true) && shouldRequestPermission,
+        enableDailyTasksNotifications: stored?.enableDailyTasksNotifications,
+        enableWeeklyTasksNotifications: stored?.enableWeeklyTasksNotifications,
+        requestInitialPermissions: requestInitialPermissions,
+        isAndroidPermissionGranted: isGranted,
+        // A granted permission is never requested again.
+        shouldRequestPermission: shouldRequest && !isGranted,
       );
       setState(
         NotificationSettingsState.idle(
@@ -75,16 +83,10 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Requesting notification permissions',
         ),
       );
-      final androidPermissionGranted =
-          await _flutterLocalNotificationsPlugin
-              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-              ?.requestNotificationsPermission() ??
-          false;
+      final isGranted = await _notificationRepository.requestNotificationsPermission();
       setState(
         NotificationSettingsState.idle(
-          notificationSettings: state.notificationSettings.copyWith(
-            isAndroidPermissionGranted: androidPermissionGranted,
-          ),
+          notificationSettings: state.notificationSettings.copyWith(isAndroidPermissionGranted: isGranted),
           message: 'Notification permissions requested',
         ),
       );
@@ -104,12 +106,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     required String body,
     NotificationChannel channel = NotificationChannel.general,
   }) => handle(
-    () => _flutterLocalNotificationsPlugin.show(
-      id: const Uuid().v4().hashCode,
-      title: title,
-      body: body,
-      notificationDetails: channel.details,
-    ),
+    () => _notificationRepository.showNotification(title: title, body: body, channel: channel),
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
         notificationSettings: state.notificationSettings,
@@ -130,7 +127,7 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Updating settings',
         ),
       );
-      await _notificationSettingsDatasource.setNotificationSettings(notificationSettings);
+      await _notificationRepository.setNotificationSettings(notificationSettings);
       setState(
         NotificationSettingsState.idle(
           notificationSettings: notificationSettings,

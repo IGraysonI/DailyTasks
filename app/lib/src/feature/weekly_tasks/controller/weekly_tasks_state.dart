@@ -70,6 +70,13 @@ abstract base class _$WeeklyTaskStateBase extends StateBase<WeeklyTasksState> {
   int get totalWeight => weeklyTasks.fold(0, (sum, task) => sum + task.weight);
   int get weightOfCompletedTasks => weeklyTasks.fold(0, (sum, task) => sum + (task.isCompleted ? task.weight : 0));
 
+  /// [RewardStatus] of a reward with [goalWeight] for the current weekly tasks.
+  RewardStatus rewardStatus(int goalWeight) => RewardStatus.of(
+    goalWeight: goalWeight,
+    totalWeight: totalWeight,
+    completedWeight: weightOfCompletedTasks,
+  );
+
   /// Pattern matching for [WeeklyTasksState].
   @override
   R map<R>({

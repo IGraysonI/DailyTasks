@@ -4,14 +4,20 @@ import 'package:daily_tasks/src/common/widget/application.dart';
 import 'package:daily_tasks/src/common/widget/application_error.dart' deferred as app_error;
 import 'package:daily_tasks/src/feature/initialization/initialization.dart' deferred as initialization;
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
+import 'package:database/database.dart' show SqlDatabase;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:platform_info/platform_info.dart';
 
-void main() => appZone(() async {
+void main() => appZone(runDailyTasks);
+
+/// Initializes and runs the app.
+/// [openDatabase] opens the application database; integration tests pass an in-memory one.
+Future<void> runDailyTasks({SqlDatabase Function() openDatabase = SqlDatabase.defaults}) async {
   final initializationProgress = ValueNotifier<({int progress, String message})>((progress: 0, message: ''));
   await initialization.loadLibrary();
   await initialization.$initializeApp(
+    openDatabase: openDatabase,
     onProgress: (progress, message) => initializationProgress.value = (progress: progress, message: message),
     onSuccess: (dependencies) async => runApp(
       dependencies.inject(
@@ -29,4 +35,4 @@ void main() => appZone(() async {
       ErrorUtil.logError(error, stackTrace).ignore();
     },
   );
-});
+}

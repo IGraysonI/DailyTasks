@@ -47,12 +47,17 @@ Cover with tests in order of priority:
 2. **Data** — Repository, DataSource (unit tests)
 3. **Widget** — critical UI scenarios (widget tests)
 
+A feature is complete only when its Control and DataSource are covered by tests. A bug fix starts with a test that reproduces the bug. A change in behaviour updates the affected tests in the same commit; a refactoring leaves existing tests passing without changes to their expectations. Repositories that only delegate to the DataSource are not tested.
+
+Test doubles and layout follow `documentation/adr/2026-12-09-testing-strategy.md`.
+
 ### 5. Code Review
 
 Review criteria:
 - Compliance with the architecture (layering, DDD principles)
 - Compliance with `conventions.md` (naming, structure, imports)
 - Tests for critical logic
+- New or changed behaviour is covered by tests
 - Error handling (try-catch, null checks)
 - Performance and memory leaks
 - Documentation of non-trivial logic
@@ -61,7 +66,7 @@ Review criteria:
 
 After approval:
 - Make sure CI passes (tests, analysis)
-- Update `application/CHANGELOG.md`
+- Update `CHANGELOG.md` in the repository root
 - Merge into the main branch
 
 ## Updating Documentation
@@ -137,7 +142,7 @@ docs: update workflow documentation
 
 **Release process:**
 1. Update the version in `app/pubspec.yaml`
-2. Update `application/CHANGELOG.md` with new features and fixes
+2. Update `CHANGELOG.md` in the repository root with new features and fixes
 3. Create a git tag: `v1.2.3`
 4. Merge into main
 5. Build artifacts for each platform

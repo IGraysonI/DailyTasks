@@ -35,6 +35,15 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
 - Notification feature follows the layered chain (see `documentation/refactoring/notification_layers.md`): `NotificationSettingsController` depends on the new `NotificationRepository` instead of `FlutterLocalNotificationsPlugin` and the DataSource; the plugin is wrapped by `NotificationPlatformDatasource`; the permission rule moved from `NotificationSettingsDatasource.shouldRequestNotificationPermissions` (removed) to the controller without behaviour changes.
 
+- `NotificationSettings` holds only stored values; the permission status (`isPermissionGranted`) and the dialog signal (`shouldRequestPermission`) moved to `NotificationSettingsState`.
+- Turning daily or weekly notifications on checks the permission again and shows the permission dialog when it is not granted.
+- On Windows the notification permission counts as granted: the platform has no permission API, so the first-launch dialog is no longer shown there.
+
+### Fixed
+
+- The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
+- `NotificationSettingsState.copyWith` called itself recursively.
+
 ### Removed
 
 - `LogBuffer`: it had no readers.

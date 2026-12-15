@@ -17,6 +17,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     required NotificationRepository notificationRepository,
     super.initialState = const NotificationSettingsState.idle(
       notificationSettings: NotificationSettings.defaultSettings,
+      isPermissionGranted: false,
       message: 'Initializing notification permissions',
     ),
   }) : _notificationRepository = notificationRepository;
@@ -29,6 +30,7 @@ final class NotificationSettingsController extends StateController<NotificationS
       setState(
         NotificationSettingsState.processing(
           notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
           message: 'Checking notification permissions',
         ),
       );
@@ -52,13 +54,13 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableDailyTasksNotifications: stored?.enableDailyTasksNotifications,
         enableWeeklyTasksNotifications: stored?.enableWeeklyTasksNotifications,
         requestInitialPermissions: requestInitialPermissions,
-        isAndroidPermissionGranted: isGranted,
-        // A granted permission is never requested again.
-        shouldRequestPermission: shouldRequest && !isGranted,
       );
       setState(
         NotificationSettingsState.idle(
           notificationSettings: notificationSettings,
+          isPermissionGranted: isGranted,
+          // A granted permission is never requested again.
+          shouldRequestPermission: shouldRequest && !isGranted,
           message: 'Notification permissions checked',
         ),
       );
@@ -66,6 +68,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
         notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
         error: 'Error checking notification permissions: ${kDebugMode ? '$error' : ''}',
         message: 'Failed to check notification permissions',
       ),
@@ -75,18 +78,21 @@ final class NotificationSettingsController extends StateController<NotificationS
   /// Request notification permissions
   /// Current supported platforms:
   /// - Android
+  /// - Windows (no permission API: always granted)
   void requestNotificationPermissions() => handle(
     () async {
       setState(
         NotificationSettingsState.processing(
           notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
           message: 'Requesting notification permissions',
         ),
       );
       final isGranted = await _notificationRepository.requestNotificationsPermission();
       setState(
         NotificationSettingsState.idle(
-          notificationSettings: state.notificationSettings.copyWith(isAndroidPermissionGranted: isGranted),
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: isGranted,
           message: 'Notification permissions requested',
         ),
       );
@@ -94,6 +100,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
         notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
         error: 'Error requesting notification permissions: ${kDebugMode ? '$error' : ''}',
         message: 'Failed to request notification permissions',
       ),
@@ -110,27 +117,38 @@ final class NotificationSettingsController extends StateController<NotificationS
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
         notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
         error: kDebugMode ? 'Failed to show notification: $error' : 'Failed to show notification',
         message: 'Failed to show notification',
       ),
     ),
   );
 
-  /// Sets the new Notification settings
-  /// [enableDailyTasksNotifications] Whether to enable daily tasks notifications
-  /// [enableWeeklyTasksNotifications] Whether to enable weekly tasks notifications
+  /// Store [notificationSettings].
+  /// Turning daily or weekly notifications on checks the permission again and asks for it when it is not granted.
   void updateNotificationSettings(NotificationSettings notificationSettings) => handle(
     () async {
+      final previous = state.notificationSettings;
       setState(
         NotificationSettingsState.processing(
-          notificationSettings: state.notificationSettings,
+          notificationSettings: previous,
+          isPermissionGranted: state.isPermissionGranted,
           message: 'Updating settings',
         ),
       );
       await _notificationRepository.setNotificationSettings(notificationSettings);
+      final turnedOn =
+          (notificationSettings.enableDailyTasksNotifications == true &&
+              previous.enableDailyTasksNotifications != true) ||
+          (notificationSettings.enableWeeklyTasksNotifications == true &&
+              previous.enableWeeklyTasksNotifications != true);
+      // Check again: the user may have changed the permission in the system settings.
+      final isGranted = turnedOn ? await _notificationRepository.areNotificationsEnabled() : state.isPermissionGranted;
       setState(
         NotificationSettingsState.idle(
           notificationSettings: notificationSettings,
+          isPermissionGranted: isGranted,
+          shouldRequestPermission: turnedOn && !isGranted,
           message: 'Settings updated',
         ),
       );
@@ -138,6 +156,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
         notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
         error: kDebugMode ? 'Failed to update settings: $error' : 'Failed to update settings',
         message: 'Failed to update settings',
       ),

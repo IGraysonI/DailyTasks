@@ -35,7 +35,7 @@ void main() {
     test('requests permission on the first launch and clears the first launch flag', () async {
       await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: true));
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      expect(controller.state.shouldRequestPermission, isTrue);
       verify(
         () => repository.setNotificationSettings(const NotificationSettings(requestInitialPermissions: false)),
       ).called(1);
@@ -47,7 +47,7 @@ void main() {
         stored: const NotificationSettings(enableWeeklyTasksNotifications: true, requestInitialPermissions: false),
       );
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      expect(controller.state.shouldRequestPermission, isTrue);
       verifyNever(() => repository.setNotificationSettings(any()));
     });
 
@@ -61,13 +61,13 @@ void main() {
         ),
       );
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isFalse);
+      expect(controller.state.shouldRequestPermission, isFalse);
     });
 
     test('requests permission on a fresh install and stores the cleared first launch flag', () async {
       await check(isGranted: false);
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      expect(controller.state.shouldRequestPermission, isTrue);
       expect(controller.state.notificationSettings.requestInitialPermissions, isFalse);
       verify(
         () => repository.setNotificationSettings(const NotificationSettings(requestInitialPermissions: false)),
@@ -77,7 +77,7 @@ void main() {
     test('treats a missing first launch flag as the first launch when other settings are stored', () async {
       await check(isGranted: false, stored: const NotificationSettings(enableDailyTasksNotifications: false));
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isTrue);
+      expect(controller.state.shouldRequestPermission, isTrue);
       verify(
         () => repository.setNotificationSettings(const NotificationSettings(requestInitialPermissions: false)),
       ).called(1);
@@ -86,8 +86,8 @@ void main() {
     test('does not request a granted permission and still clears the first launch flag', () async {
       await check(isGranted: true, stored: const NotificationSettings(requestInitialPermissions: true));
 
-      expect(controller.state.notificationSettings.shouldRequestPermission, isFalse);
-      expect(controller.state.notificationSettings.isAndroidPermissionGranted, isTrue);
+      expect(controller.state.shouldRequestPermission, isFalse);
+      expect(controller.state.isPermissionGranted, isTrue);
       verify(() => repository.setNotificationSettings(any())).called(1);
     });
 
@@ -128,7 +128,7 @@ void main() {
       controller.requestNotificationPermissions();
       await pumpEventQueue();
 
-      expect(controller.state.notificationSettings.isAndroidPermissionGranted, isTrue);
+      expect(controller.state.isPermissionGranted, isTrue);
     });
 
     test('showNotification shows the notification on the given channel', () async {
@@ -183,6 +183,66 @@ void main() {
 
       expect(controller.state.notificationSettings, NotificationSettings.defaultSettings);
       expect(controller.state.error, isNotNull);
+    });
+  });
+
+  group('NotificationSettingsController permission dialog', () {
+    const allOff = NotificationSettings(
+      enableDailyTasksNotifications: false,
+      enableWeeklyTasksNotifications: false,
+      requestInitialPermissions: false,
+    );
+
+    NotificationSettingsController controllerWith(NotificationSettings settings, {required bool isGranted}) {
+      final controller = NotificationSettingsController(
+        notificationRepository: repository,
+        initialState: NotificationSettingsState.idle(notificationSettings: settings, isPermissionGranted: isGranted),
+      );
+      addTearDown(controller.dispose);
+      return controller;
+    }
+
+    test('is not requested again after the permission request', () async {
+      await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: true));
+      expect(controller.state.shouldRequestPermission, isTrue);
+      when(() => repository.requestNotificationsPermission()).thenAnswer((_) async => false);
+
+      controller.requestNotificationPermissions();
+      await pumpEventQueue();
+
+      expect(controller.state.shouldRequestPermission, isFalse);
+    });
+
+    test('is requested when notifications are turned on without the permission', () async {
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => false);
+      final controller = controllerWith(allOff, isGranted: false)
+        ..updateNotificationSettings(allOff.copyWith(enableDailyTasksNotifications: true));
+      await pumpEventQueue();
+
+      expect(controller.state.shouldRequestPermission, isTrue);
+      expect(controller.state.isPermissionGranted, isFalse);
+    });
+
+    test('is not requested when notifications are turned on with the permission granted', () async {
+      // The stored state says not granted; the platform reports a permission granted in the system settings.
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+      final controller = controllerWith(allOff, isGranted: false)
+        ..updateNotificationSettings(allOff.copyWith(enableWeeklyTasksNotifications: true));
+      await pumpEventQueue();
+
+      expect(controller.state.shouldRequestPermission, isFalse);
+      expect(controller.state.isPermissionGranted, isTrue);
+    });
+
+    test('is not requested and the platform is not queried when notifications are turned off', () async {
+      final controller = controllerWith(NotificationSettings.defaultSettings, isGranted: false)
+        ..updateNotificationSettings(
+          NotificationSettings.defaultSettings.copyWith(enableDailyTasksNotifications: false),
+        );
+      await pumpEventQueue();
+
+      expect(controller.state.shouldRequestPermission, isFalse);
+      verifyNever(() => repository.areNotificationsEnabled());
     });
   });
 }

@@ -8,11 +8,11 @@ import 'package:uuid/uuid.dart';
 /// {@endtemplate}
 abstract interface class NotificationPlatformDatasource {
   /// Whether the platform allows the application to show notifications.
-  /// Always `false` on platforms without a permission API.
+  /// Always `true` on Windows and `false` on other platforms without a supported permission API.
   Future<bool> areNotificationsEnabled();
 
   /// Ask the user for the notification permission and return whether it was granted.
-  /// Always `false` on platforms without a permission API.
+  /// Always `true` on Windows and `false` on other platforms without a supported permission API.
   Future<bool> requestNotificationsPermission();
 
   /// Show a notification on [channel].
@@ -29,11 +29,21 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
-  @override
-  Future<bool> areNotificationsEnabled() async => await _android?.areNotificationsEnabled() ?? false;
+  /// Windows has no notification permission API: toasts are allowed unless the user turns them off
+  /// in the system settings, which the plugin cannot read. The permission counts as granted.
+  bool get _isWindows => _plugin.resolvePlatformSpecificImplementation<FlutterLocalNotificationsWindows>() != null;
 
   @override
-  Future<bool> requestNotificationsPermission() async => await _android?.requestNotificationsPermission() ?? false;
+  Future<bool> areNotificationsEnabled() async {
+    if (_android case final android?) return await android.areNotificationsEnabled() ?? false;
+    return _isWindows;
+  }
+
+  @override
+  Future<bool> requestNotificationsPermission() async {
+    if (_android case final android?) return await android.requestNotificationsPermission() ?? false;
+    return _isWindows;
+  }
 
   @override
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel}) =>

@@ -4,9 +4,6 @@
    * Running in the tray
 
 * Notifications
-   * Separate runtime permission status from stored settings; stop the permission dialog from reopening
-   * Treat the notification permission as granted on Windows (no permission API)
-   * Check for notification permissions when notifications are turned on
    * Stop the droppable handler from silently dropping notification operations
    * OS-scheduled notifications (`zonedSchedule`, time zone setup, inexact scheduling; drop `USE_EXACT_ALARM`)
    * Notification for start of the new day/week

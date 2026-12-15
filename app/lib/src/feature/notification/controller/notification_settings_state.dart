@@ -8,6 +8,8 @@ sealed class NotificationSettingsState extends _$NotificationSettingsStateBase {
   /// {@macro notification_settings_state}
   const NotificationSettingsState({
     required super.notificationSettings,
+    required super.isPermissionGranted,
+    required super.shouldRequestPermission,
     required super.message,
   });
 
@@ -15,6 +17,8 @@ sealed class NotificationSettingsState extends _$NotificationSettingsStateBase {
   /// {@macro notification_settings_state}
   const factory NotificationSettingsState.idle({
     required NotificationSettings notificationSettings,
+    required bool isPermissionGranted,
+    bool shouldRequestPermission,
     String message,
     String? error,
   }) = NotificationSettingsState$Idle;
@@ -23,6 +27,7 @@ sealed class NotificationSettingsState extends _$NotificationSettingsStateBase {
   /// {@macro notification_settings_state}
   const factory NotificationSettingsState.processing({
     required NotificationSettings notificationSettings,
+    required bool isPermissionGranted,
     String message,
   }) = NotificationSettingsState$Processing;
 }
@@ -34,6 +39,8 @@ final class NotificationSettingsState$Idle extends NotificationSettingsState {
   /// Idling state
   const NotificationSettingsState$Idle({
     required super.notificationSettings,
+    required super.isPermissionGranted,
+    super.shouldRequestPermission = false,
     super.message = 'Idling',
     this.error,
   });
@@ -49,8 +56,9 @@ final class NotificationSettingsState$Processing extends NotificationSettingsSta
   /// Processing
   const NotificationSettingsState$Processing({
     required super.notificationSettings,
+    required super.isPermissionGranted,
     super.message = 'Processing ',
-  });
+  }) : super(shouldRequestPermission: false);
 
   @override
   String? get error => null;
@@ -60,12 +68,24 @@ final class NotificationSettingsState$Processing extends NotificationSettingsSta
 abstract base class _$NotificationSettingsStateBase extends StateBase<NotificationSettingsState> {
   const _$NotificationSettingsStateBase({
     required this.notificationSettings,
+    required this.isPermissionGranted,
+    required this.shouldRequestPermission,
     required super.message,
   });
 
   /// Notification settings
   @nonVirtual
   final NotificationSettings notificationSettings;
+
+  /// Whether the platform currently allows the application to show notifications.
+  @nonVirtual
+  final bool isPermissionGranted;
+
+  /// Whether the permission dialog should be shown.
+  /// Only the state that made this decision carries `true`; every following state carries `false`,
+  /// so the dialog is shown once per decision.
+  @nonVirtual
+  final bool shouldRequestPermission;
 
   /// Pattern matching for [NotificationSettingsState].
   @override
@@ -103,18 +123,20 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
   @override
   NotificationSettingsState copyWith({
     NotificationSettings? notificationSettings,
+    bool? isPermissionGranted,
     String? message,
-    String? error,
   }) => map(
-    idle: (s) => s.copyWith(
+    idle: (s) => NotificationSettingsState$Idle(
       notificationSettings: notificationSettings ?? s.notificationSettings,
+      isPermissionGranted: isPermissionGranted ?? s.isPermissionGranted,
+      shouldRequestPermission: s.shouldRequestPermission,
       message: message ?? s.message,
-      error: error ?? s.error,
+      error: s.error,
     ),
-    processing: (s) => s.copyWith(
+    processing: (s) => NotificationSettingsState$Processing(
       notificationSettings: notificationSettings ?? s.notificationSettings,
+      isPermissionGranted: isPermissionGranted ?? s.isPermissionGranted,
       message: message ?? s.message,
-      error: error ?? s.error,
     ),
   );
 
@@ -122,7 +144,9 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
   String toString() {
     final buffer = StringBuffer()
       ..write('NotificationSettingsState(')
-      ..write('notificationSettings: $notificationSettings')
+      ..write('notificationSettings: $notificationSettings, ')
+      ..write('isPermissionGranted: $isPermissionGranted, ')
+      ..write('shouldRequestPermission: $shouldRequestPermission')
       ..write(')');
     return buffer.toString();
   }

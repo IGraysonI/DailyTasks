@@ -39,19 +39,5 @@ void main() {
       expect(settings?.enableDailyTasksNotifications, isTrue);
       expect(settings?.requestInitialPermissions, isFalse);
     });
-
-    test('does not store the runtime permission fields', () async {
-      await datasource.setNotificationSettings(
-        const NotificationSettings(
-          enableDailyTasksNotifications: true,
-          isAndroidPermissionGranted: true,
-          shouldRequestPermission: true,
-        ),
-      );
-
-      final settings = await datasource.getNotificationSettings();
-      expect(settings?.isAndroidPermissionGranted, isNull);
-      expect(settings?.shouldRequestPermission, isNull);
-    });
   });
 }

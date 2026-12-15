@@ -3,7 +3,7 @@
 import 'package:flutter/foundation.dart';
 
 /// {@template notification_settings}
-/// Notification settings
+/// Notification settings stored on the device.
 /// {@endtemplate}
 class NotificationSettings with Diagnosticable {
   /// {@macro notification_settings}
@@ -11,8 +11,6 @@ class NotificationSettings with Diagnosticable {
     this.enableDailyTasksNotifications,
     this.enableWeeklyTasksNotifications,
     this.requestInitialPermissions,
-    this.isAndroidPermissionGranted,
-    this.shouldRequestPermission,
   });
 
   /// The default notification settings.
@@ -20,8 +18,6 @@ class NotificationSettings with Diagnosticable {
     enableDailyTasksNotifications: true,
     enableWeeklyTasksNotifications: true,
     requestInitialPermissions: true,
-    isAndroidPermissionGranted: false,
-    shouldRequestPermission: true,
   );
 
   /// Enable daily tasks notifications.
@@ -33,25 +29,15 @@ class NotificationSettings with Diagnosticable {
   /// Request initial notification permissions.
   final bool? requestInitialPermissions;
 
-  /// Is android permission granted.
-  final bool? isAndroidPermissionGranted;
-
-  /// Should the application request notification permissions.
-  final bool? shouldRequestPermission;
-
   /// Copy the [NotificationSettings] with new values.
   NotificationSettings copyWith({
     bool? enableDailyTasksNotifications,
     bool? enableWeeklyTasksNotifications,
     bool? requestInitialPermissions,
-    bool? isAndroidPermissionGranted,
-    bool? shouldRequestPermission,
   }) => NotificationSettings(
     enableDailyTasksNotifications: enableDailyTasksNotifications ?? this.enableDailyTasksNotifications,
     enableWeeklyTasksNotifications: enableWeeklyTasksNotifications ?? this.enableWeeklyTasksNotifications,
     requestInitialPermissions: requestInitialPermissions ?? this.requestInitialPermissions,
-    isAndroidPermissionGranted: isAndroidPermissionGranted ?? this.isAndroidPermissionGranted,
-    shouldRequestPermission: shouldRequestPermission ?? this.shouldRequestPermission,
   );
 
   @override
@@ -60,9 +46,7 @@ class NotificationSettings with Diagnosticable {
     return other is NotificationSettings &&
         other.enableDailyTasksNotifications == enableDailyTasksNotifications &&
         other.enableWeeklyTasksNotifications == enableWeeklyTasksNotifications &&
-        other.requestInitialPermissions == requestInitialPermissions &&
-        other.isAndroidPermissionGranted == isAndroidPermissionGranted &&
-        other.shouldRequestPermission == shouldRequestPermission;
+        other.requestInitialPermissions == requestInitialPermissions;
   }
 
   @override
@@ -70,8 +54,6 @@ class NotificationSettings with Diagnosticable {
     enableDailyTasksNotifications,
     enableWeeklyTasksNotifications,
     requestInitialPermissions,
-    isAndroidPermissionGranted,
-    shouldRequestPermission,
   );
 
   @override
@@ -79,9 +61,7 @@ class NotificationSettings with Diagnosticable {
     properties
       ..add(FlagProperty('enableDailyTasksNotifications', value: enableDailyTasksNotifications))
       ..add(FlagProperty('enableWeeklyTasksNotifications', value: enableWeeklyTasksNotifications))
-      ..add(FlagProperty('requestInitialPermissions', value: requestInitialPermissions))
-      ..add(FlagProperty('isAndroidPermissionGranted', value: isAndroidPermissionGranted))
-      ..add(FlagProperty('shouldRequestPermission', value: shouldRequestPermission));
+      ..add(FlagProperty('requestInitialPermissions', value: requestInitialPermissions));
     super.debugFillProperties(properties);
   }
 }

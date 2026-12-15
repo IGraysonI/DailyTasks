@@ -286,8 +286,7 @@ class _AndroidNotificationStatusAndPermissionsState extends State<_AndroidNotifi
       child: StateConsumer<NotificationSettingsController, NotificationSettingsState>(
         controller: NotificationsScope.controllerOf(context),
         builder: (context, state, child) {
-          // final isPermissionGranted = state.isAndroidPermissionGranted;
-          final isPermissionGranted = state.notificationSettings.isAndroidPermissionGranted ?? false;
+          final isPermissionGranted = state.isPermissionGranted;
           return ListTile(
             title: const Text('Android Notification Current Status'),
             trailing: Text(

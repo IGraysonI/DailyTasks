@@ -75,5 +75,5 @@ Found during the analysis; each is a behaviour change and gets its own fix that 
 
 1. ~~Stored notification settings are never loaded~~ — fixed: `checkNotificationPermissions` now puts the stored settings into the controller state.
 2. ~~First-launch permission request never happens on a fresh install~~ — fixed: a missing `requestInitialPermissions` counts as the first launch.
-3. `showNotification` runs through the droppable handler, so a notification shown while another controller operation is in progress is silently dropped.
+3. ~~`showNotification` runs through the droppable handler, so a notification shown while another controller operation is in progress is silently dropped~~ — fixed: the controller uses `SequentialControllerHandler`.
 4. `DailyTasksResetService` and `WeeklyTasksResetService` call their DataSources directly; they need a separate plan.

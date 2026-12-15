@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,13 +17,55 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const NotificationSettings());
     registerFallbackValue(NotificationChannel.general);
+    registerFallbackValue(ScheduledNotification.dayStart);
   });
 
   setUp(() {
     repository = _MockNotificationRepository();
     when(() => repository.setNotificationSettings(any())).thenAnswer((_) async {});
+    when(
+      () => repository.scheduleDaily(
+        any(),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        hour: any(named: 'hour'),
+        minute: any(named: 'minute'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => repository.scheduleWeekly(
+        any(),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        weekday: any(named: 'weekday'),
+        hour: any(named: 'hour'),
+        minute: any(named: 'minute'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => repository.cancelScheduled(any())).thenAnswer((_) async {});
     controller = NotificationSettingsController(notificationRepository: repository);
   });
+
+  void verifyDailyScheduled() => verify(
+    () => repository.scheduleDaily(
+      ScheduledNotification.dayStart,
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      hour: NotificationSettingsController.notificationHour,
+      minute: NotificationSettingsController.notificationMinute,
+    ),
+  ).called(1);
+
+  void verifyWeeklyScheduled() => verify(
+    () => repository.scheduleWeekly(
+      ScheduledNotification.weekStart,
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      weekday: DateTime.monday,
+      hour: NotificationSettingsController.notificationHour,
+      minute: NotificationSettingsController.notificationMinute,
+    ),
+  ).called(1);
 
   tearDown(() => controller.dispose());
 
@@ -166,23 +211,139 @@ void main() {
     });
 
     test('updateNotificationSettings stores the settings and exposes them in the state', () async {
-      const settings = NotificationSettings(enableDailyTasksNotifications: false);
-
-      controller.updateNotificationSettings(settings);
+      controller.updateNotificationSettings(enableDailyTasksNotifications: false);
       await pumpEventQueue();
 
-      verify(() => repository.setNotificationSettings(settings)).called(1);
-      expect(controller.state.notificationSettings, settings);
+      verify(
+        () => repository.setNotificationSettings(const NotificationSettings(enableDailyTasksNotifications: false)),
+      ).called(1);
+      expect(
+        controller.state.notificationSettings,
+        NotificationSettings.defaultSettings.copyWith(enableDailyTasksNotifications: false),
+      );
     });
 
     test('keeps the previous settings and reports an error when storing fails', () async {
       when(() => repository.setNotificationSettings(any())).thenThrow(Exception('storage is unavailable'));
 
-      controller.updateNotificationSettings(const NotificationSettings(enableDailyTasksNotifications: false));
+      controller.updateNotificationSettings(enableDailyTasksNotifications: false);
       await pumpEventQueue();
 
       expect(controller.state.notificationSettings, NotificationSettings.defaultSettings);
       expect(controller.state.error, isNotNull);
+    });
+  });
+
+  group('NotificationSettingsController schedules', () {
+    test('schedules the start of day and start of week notifications on start when they are enabled', () async {
+      await check(isGranted: true);
+
+      verifyDailyScheduled();
+      verifyWeeklyScheduled();
+      verifyNever(() => repository.cancelScheduled(any()));
+    });
+
+    test('cancels a disabled notification on start and schedules the enabled one', () async {
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(enableDailyTasksNotifications: false, requestInitialPermissions: false),
+      );
+
+      verify(() => repository.cancelScheduled(ScheduledNotification.dayStart)).called(1);
+      verifyWeeklyScheduled();
+    });
+
+    test('schedules regardless of the permission', () async {
+      await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: false));
+
+      verifyDailyScheduled();
+      verifyWeeklyScheduled();
+    });
+
+    test('cancels a notification when it is turned off', () async {
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+
+      controller.updateNotificationSettings(enableWeeklyTasksNotifications: false);
+      await pumpEventQueue();
+
+      verify(() => repository.cancelScheduled(ScheduledNotification.weekStart)).called(1);
+      verifyDailyScheduled();
+    });
+
+    test('schedules a notification when it is turned on', () async {
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+      controller.updateNotificationSettings(enableDailyTasksNotifications: false);
+      await pumpEventQueue();
+      clearInteractions(repository);
+
+      controller.updateNotificationSettings(enableDailyTasksNotifications: true);
+      await pumpEventQueue();
+
+      verifyDailyScheduled();
+      verifyNever(() => repository.cancelScheduled(ScheduledNotification.dayStart));
+    });
+
+    test('keeps the settings and reports an error when scheduling fails', () async {
+      when(
+        () => repository.scheduleDaily(
+          any(),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+        ),
+      ).thenThrow(Exception('platform error'));
+
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(enableWeeklyTasksNotifications: false, requestInitialPermissions: false),
+      );
+
+      expect(controller.state.notificationSettings.enableWeeklyTasksNotifications, isFalse);
+      expect(controller.state.error, isNotNull);
+    });
+  });
+
+  group('NotificationSettingsController concurrent operations', () {
+    test('applies both of two quick settings updates', () async {
+      // Storing is slow, so the second update arrives while the first is still running.
+      final firstWrite = Completer<void>();
+      var writes = 0;
+      when(
+        () => repository.setNotificationSettings(any()),
+      ).thenAnswer((_) => ++writes == 1 ? firstWrite.future : Future.value());
+
+      controller
+        ..updateNotificationSettings(enableDailyTasksNotifications: false)
+        ..updateNotificationSettings(enableWeeklyTasksNotifications: false);
+      firstWrite.complete();
+      await pumpEventQueue();
+
+      expect(controller.state.notificationSettings.enableDailyTasksNotifications, isFalse);
+      expect(controller.state.notificationSettings.enableWeeklyTasksNotifications, isFalse);
+    });
+
+    test('shows a notification requested while the permission check is running', () async {
+      final permission = Completer<bool>();
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) => permission.future);
+      when(() => repository.getNotificationSettings()).thenAnswer((_) async => null);
+      when(
+        () => repository.showNotification(
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          channel: any(named: 'channel'),
+        ),
+      ).thenAnswer((_) async {});
+
+      controller
+        ..checkNotificationPermissions()
+        ..showNotification(title: 'Title', body: 'Body');
+      permission.complete(true);
+      await pumpEventQueue();
+
+      verify(
+        () => repository.showNotification(title: 'Title', body: 'Body', channel: NotificationChannel.general),
+      ).called(1);
     });
   });
 
@@ -240,7 +401,7 @@ void main() {
     test('is requested when notifications are turned on without the permission', () async {
       when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => false);
       final controller = controllerWith(allOff, isGranted: false)
-        ..updateNotificationSettings(allOff.copyWith(enableDailyTasksNotifications: true));
+        ..updateNotificationSettings(enableDailyTasksNotifications: true);
       await pumpEventQueue();
 
       expect(controller.state.shouldRequestPermission, isTrue);
@@ -251,7 +412,7 @@ void main() {
       // The stored state says not granted; the platform reports a permission granted in the system settings.
       when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
       final controller = controllerWith(allOff, isGranted: false)
-        ..updateNotificationSettings(allOff.copyWith(enableWeeklyTasksNotifications: true));
+        ..updateNotificationSettings(enableWeeklyTasksNotifications: true);
       await pumpEventQueue();
 
       expect(controller.state.shouldRequestPermission, isFalse);
@@ -260,9 +421,7 @@ void main() {
 
     test('is not requested and the platform is not queried when notifications are turned off', () async {
       final controller = controllerWith(NotificationSettings.defaultSettings, isGranted: false)
-        ..updateNotificationSettings(
-          NotificationSettings.defaultSettings.copyWith(enableDailyTasksNotifications: false),
-        );
+        ..updateNotificationSettings(enableDailyTasksNotifications: false);
       await pumpEventQueue();
 
       expect(controller.state.shouldRequestPermission, isFalse);

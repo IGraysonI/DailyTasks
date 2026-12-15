@@ -2,6 +2,7 @@ import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:flutter/foundation.dart';
 
@@ -11,7 +12,7 @@ part 'notification_settings_state.dart';
 /// Controller for managing notification settings.
 /// {@endtemplate}
 final class NotificationSettingsController extends StateController<NotificationSettingsState>
-    with DroppableControllerHandler {
+    with SequentialControllerHandler {
   /// {@macro notification_settings_controller}
   NotificationSettingsController({
     required NotificationRepository notificationRepository,
@@ -21,6 +22,12 @@ final class NotificationSettingsController extends StateController<NotificationS
       message: 'Initializing notification permissions',
     ),
   }) : _notificationRepository = notificationRepository;
+
+  /// Local hour of the start of day and start of week notifications.
+  static const notificationHour = 9;
+
+  /// Local minute of the start of day and start of week notifications.
+  static const notificationMinute = 0;
 
   final NotificationRepository _notificationRepository;
 
@@ -64,6 +71,8 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Notification permissions checked',
         ),
       );
+      // Runs on every application start: Windows needs its occurrences scheduled again.
+      await _syncSchedules(notificationSettings);
     },
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
@@ -154,42 +163,85 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
-  /// Store [notificationSettings].
+  /// Store the given values; values that are not given stay unchanged.
+  /// The values are merged into the settings current when the operation runs, so queued updates do not overwrite
+  /// each other.
   /// Turning daily or weekly notifications on checks the permission again and asks for it when it is not granted.
-  void updateNotificationSettings(NotificationSettings notificationSettings) => handle(
-    () async {
-      final previous = state.notificationSettings;
-      setState(
-        NotificationSettingsState.processing(
-          notificationSettings: previous,
-          isPermissionGranted: state.isPermissionGranted,
-          message: 'Updating settings',
+  void updateNotificationSettings({bool? enableDailyTasksNotifications, bool? enableWeeklyTasksNotifications}) =>
+      handle(
+        () async {
+          final previous = state.notificationSettings;
+          setState(
+            NotificationSettingsState.processing(
+              notificationSettings: previous,
+              isPermissionGranted: state.isPermissionGranted,
+              message: 'Updating settings',
+            ),
+          );
+          final changes = NotificationSettings(
+            enableDailyTasksNotifications: enableDailyTasksNotifications,
+            enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
+          );
+          // The DataSource writes only non-null fields.
+          await _notificationRepository.setNotificationSettings(changes);
+          final notificationSettings = previous.copyWith(
+            enableDailyTasksNotifications: enableDailyTasksNotifications,
+            enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
+          );
+          final turnedOn =
+              (enableDailyTasksNotifications == true && previous.enableDailyTasksNotifications != true) ||
+              (enableWeeklyTasksNotifications == true && previous.enableWeeklyTasksNotifications != true);
+          // Check again: the user may have changed the permission in the system settings.
+          final isGranted = turnedOn
+              ? await _notificationRepository.areNotificationsEnabled()
+              : state.isPermissionGranted;
+          setState(
+            NotificationSettingsState.idle(
+              notificationSettings: notificationSettings,
+              isPermissionGranted: isGranted,
+              shouldRequestPermission: turnedOn && !isGranted,
+              message: 'Settings updated',
+            ),
+          );
+          await _syncSchedules(notificationSettings);
+        },
+        error: (error, _) async => setState(
+          NotificationSettingsState.idle(
+            notificationSettings: state.notificationSettings,
+            isPermissionGranted: state.isPermissionGranted,
+            error: kDebugMode ? 'Failed to update settings: $error' : 'Failed to update settings',
+            message: 'Failed to update settings',
+          ),
         ),
       );
-      await _notificationRepository.setNotificationSettings(notificationSettings);
-      final turnedOn =
-          (notificationSettings.enableDailyTasksNotifications == true &&
-              previous.enableDailyTasksNotifications != true) ||
-          (notificationSettings.enableWeeklyTasksNotifications == true &&
-              previous.enableWeeklyTasksNotifications != true);
-      // Check again: the user may have changed the permission in the system settings.
-      final isGranted = turnedOn ? await _notificationRepository.areNotificationsEnabled() : state.isPermissionGranted;
-      setState(
-        NotificationSettingsState.idle(
-          notificationSettings: notificationSettings,
-          isPermissionGranted: isGranted,
-          shouldRequestPermission: turnedOn && !isGranted,
-          message: 'Settings updated',
-        ),
+
+  /// Schedule the start of day and start of week notifications that are enabled and cancel the others.
+  /// Scheduling does not depend on the permission: without it the system does not show the notification,
+  /// and the schedule starts working once the permission is granted.
+  Future<void> _syncSchedules(NotificationSettings settings) async {
+    // Settings that are not stored count as enabled, as in the settings screen.
+    if (settings.enableDailyTasksNotifications ?? true) {
+      await _notificationRepository.scheduleDaily(
+        ScheduledNotification.dayStart,
+        title: 'New day',
+        body: 'Your daily tasks are ready.',
+        hour: notificationHour,
+        minute: notificationMinute,
       );
-    },
-    error: (error, _) async => setState(
-      NotificationSettingsState.idle(
-        notificationSettings: state.notificationSettings,
-        isPermissionGranted: state.isPermissionGranted,
-        error: kDebugMode ? 'Failed to update settings: $error' : 'Failed to update settings',
-        message: 'Failed to update settings',
-      ),
-    ),
-  );
+    } else {
+      await _notificationRepository.cancelScheduled(ScheduledNotification.dayStart);
+    }
+    if (settings.enableWeeklyTasksNotifications ?? true) {
+      await _notificationRepository.scheduleWeekly(
+        ScheduledNotification.weekStart,
+        title: 'New week',
+        body: 'Your weekly tasks are ready.',
+        weekday: DateTime.monday,
+        hour: notificationHour,
+        minute: notificationMinute,
+      );
+    } else {
+      await _notificationRepository.cancelScheduled(ScheduledNotification.weekStart);
+    }
+  }
 }

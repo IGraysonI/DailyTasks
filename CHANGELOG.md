@@ -8,6 +8,9 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Added
 
+- Start of day (daily, 09:00) and start of week (Monday, 09:00) notifications, scheduled in the operating system by `NotificationSettingsController` according to the notification settings (ADR `2026-12-15-scheduled-notifications`). Android repeats the schedule itself with inexact scheduling; Windows schedules the next 7 daily and 4 weekly occurrences and renews them on every start.
+- `ScheduledNotification` enum with stable ids for scheduled notifications.
+- `flutter_timezone` and `timezone` dependencies; the local time zone is set during initialization (UTC with a logged warning when it cannot be resolved).
 - `NotificationChannel` enum with daily tasks, weekly tasks and general channels; Android channels are registered during initialization.
 - Convention: enums live in the `enum/` folder of the owning feature.
 - ADR `2026-12-09-testing-strategy`: testing strategy (`mocktail` for Control and Repository, in-memory Drift for DataSource and DAO); `conventions.md` and `workflow.md` updated accordingly.
@@ -39,17 +42,21 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Turning daily or weekly notifications on checks the permission again and shows the permission dialog when it is not granted.
 - On Windows the notification permission counts as granted: the platform has no permission API, so the first-launch dialog is no longer shown there.
 - The notification permission status is read again when the application returns to the foreground (`NotificationSettingsController.refreshPermissionStatus`), so a change made in the system settings is reflected.
+- `NotificationSettingsController` runs operations sequentially (`SequentialControllerHandler`) instead of dropping those that arrive while another is running.
+- `NotificationSettingsController.updateNotificationSettings` takes only the changed values (`enableDailyTasksNotifications`, `enableWeeklyTasksNotifications`) and merges them into the current settings when the operation runs, so quick consecutive updates do not overwrite each other.
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
 
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.
+- A notification shown, or a settings change made, while another notification operation was running was silently dropped.
 - The same recursion in `copyWith` of `DailyTasksState`, `WeeklyTasksState`, `DailyTaskRewardsState`, `WeeklyTaskRewardsState` and `ApplicationSettingsState`; covered by state tests.
 
 ### Removed
 
 - `LogBuffer`: it had no readers.
+- `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.
 - Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
 
 ### Fixed

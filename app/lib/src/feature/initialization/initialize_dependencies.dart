@@ -36,9 +36,12 @@ import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repositor
 import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
 import 'package:database/database.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:l/l.dart';
 import 'package:platform_info/platform_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:ui/ui.dart';
 
 typedef _InitializationStep = FutureOr<void> Function(Dependencies dependencies);
@@ -169,6 +172,15 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         );
       },
       'Prepare local notifications service': (dependencies) async {
+        // Scheduled notifications are set in local wall clock time.
+        tz_data.initializeTimeZones();
+        try {
+          final timezone = await FlutterTimezone.getLocalTimezone();
+          tz.setLocalLocation(tz.getLocation(timezone.identifier));
+        } on Object catch (error, stackTrace) {
+          // An unknown zone (e.g. "Etc/Unknown" on Windows) keeps UTC: scheduled notifications arrive shifted.
+          l.w('Local time zone is not available, scheduled notifications use UTC: $error', stackTrace);
+        }
         dependencies.flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
         const initializationSettingsAndroid = AndroidInitializationSettings('app_icon');
         const initializationSettingsWindows = WindowsInitializationSettings(

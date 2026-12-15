@@ -192,15 +192,14 @@ class _DailyNotificationSettings extends StatelessWidget {
         child: ListTile(
           title: const Text('Daily Notifications'),
           subtitle: const Text(
-            'Receive notifications for daily tasks (e.g., reminders, tasks reset).',
+            'A notification at 09:00 when a new day starts.',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           trailing: Switch(
             value: notificationSettings.enableDailyTasksNotifications ?? true,
-            onChanged: (value) => notificationSettingsController.updateNotificationSettings(
-              notificationSettings.copyWith(enableDailyTasksNotifications: value),
-            ),
+            onChanged: (value) =>
+                notificationSettingsController.updateNotificationSettings(enableDailyTasksNotifications: value),
           ),
         ),
       ),
@@ -221,15 +220,14 @@ class _WeeklyNotificationSettings extends StatelessWidget {
         child: ListTile(
           title: const Text('Weekly Notifications'),
           subtitle: const Text(
-            'Receive notifications for weekly tasks (e.g., reminders, tasks reset).',
+            'A notification on Monday at 09:00 when a new week starts.',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           trailing: Switch(
             value: notificationSettings.enableWeeklyTasksNotifications ?? true,
-            onChanged: (value) => notificationSettingsController.updateNotificationSettings(
-              notificationSettings.copyWith(enableWeeklyTasksNotifications: value),
-            ),
+            onChanged: (value) =>
+                notificationSettingsController.updateNotificationSettings(enableWeeklyTasksNotifications: value),
           ),
         ),
       ),

@@ -1,0 +1,33 @@
+# ADR: Scheduled Notifications
+
+**Status:** Accepted
+**Date:** 2026-12-15
+
+## Context
+
+The application notifies the user when a new day and a new week start. `DailyTasksResetService` and `WeeklyTasksResetService` use in-process `Timer`s, which fire only while the application runs; on Android the operating system stops the application in the background, so a timer-based notification would rarely be shown.
+
+The current platforms are Android and Windows. `flutter_local_notifications` schedules notifications in the operating system with `zonedSchedule`, with two platform differences:
+
+1. Android repeats a schedule itself (`matchDateTimeComponents`). Exact alarms need `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`; Google Play allows `USE_EXACT_ALARM` only for alarm and calendar applications.
+2. Windows ignores `matchDateTimeComponents`: a scheduled toast is shown once.
+
+## Decision
+
+Start of day and start of week notifications are scheduled in the operating system, not with in-process timers. They belong to the notification feature and do not depend on the reset services.
+
+- `NotificationSettingsController` decides what is scheduled: each enabled notification is scheduled, each disabled one is cancelled. It synchronises the schedules on every application start and after every settings change. Scheduling does not depend on the permission.
+- The controller passes plain values (hour, minute, weekday); `NotificationPlatformDatasource` converts them to `TZDateTime` in the local time zone and hides the platform differences.
+- `ScheduledNotification` gives each scheduled notification a stable id and its channel.
+- Android: one repeating schedule with `AndroidScheduleMode.inexactAllowWhileIdle`. A delay of a few minutes is acceptable for these notifications; `USE_EXACT_ALARM` is removed from the manifest.
+- Windows: the next 7 daily or 4 weekly occurrences are scheduled one by one, with ids derived from the base id. The schedule is renewed on every application start.
+- The time is fixed at 09:00 local time; the weekly notification is on Monday. On Monday both notifications are shown, on different channels.
+- The local time zone comes from `flutter_timezone`; when it cannot be resolved, UTC is used and a warning is logged.
+
+## Consequences
+
+- Notifications arrive when the application is not running, and Android schedules survive a reboot through the plugin's boot receiver.
+- On Windows the notifications stop if the application is not started for a week. Running in the tray (roadmap) removes this limit.
+- Delivery of scheduled toasts on Windows when the application is closed and not MSIX-packaged must be verified on a device.
+- A configurable notification time is a separate change: the controller would read it from the settings instead of the constants.
+- iOS, macOS and Linux schedule nothing until they are supported (roadmap: Cross-platform).

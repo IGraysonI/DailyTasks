@@ -1,6 +1,7 @@
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 
 /// {@template notification_repository}
@@ -21,6 +22,28 @@ abstract interface class NotificationRepository {
 
   /// Show a notification on [channel].
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel});
+
+  /// Show [notification] every day at [hour]:[minute] local time, replacing its previous schedule.
+  Future<void> scheduleDaily(
+    ScheduledNotification notification, {
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  });
+
+  /// Show [notification] every week on [weekday] at [hour]:[minute] local time, replacing its previous schedule.
+  Future<void> scheduleWeekly(
+    ScheduledNotification notification, {
+    required String title,
+    required String body,
+    required int weekday,
+    required int hour,
+    required int minute,
+  });
+
+  /// Cancel every scheduled occurrence of [notification].
+  Future<void> cancelScheduled(ScheduledNotification notification);
 }
 
 /// {@macro notification_repository}
@@ -47,4 +70,33 @@ final class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel}) =>
       _platformDatasource.showNotification(title: title, body: body, channel: channel);
+
+  @override
+  Future<void> scheduleDaily(
+    ScheduledNotification notification, {
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  }) => _platformDatasource.scheduleDaily(notification, title: title, body: body, hour: hour, minute: minute);
+
+  @override
+  Future<void> scheduleWeekly(
+    ScheduledNotification notification, {
+    required String title,
+    required String body,
+    required int weekday,
+    required int hour,
+    required int minute,
+  }) => _platformDatasource.scheduleWeekly(
+    notification,
+    title: title,
+    body: body,
+    weekday: weekday,
+    hour: hour,
+    minute: minute,
+  );
+
+  @override
+  Future<void> cancelScheduled(ScheduledNotification notification) => _platformDatasource.cancelScheduled(notification);
 }

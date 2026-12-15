@@ -4,9 +4,8 @@
    * Running in the tray
 
 * Notifications
-   * Stop the droppable handler from silently dropping notification operations
-   * OS-scheduled notifications (`zonedSchedule`, time zone setup, inexact scheduling; drop `USE_EXACT_ALARM`)
-   * Notification for start of the new day/week
+   * Verify scheduled toasts on Windows when the application is closed (not MSIX-packaged)
+   * Configurable time for the start of day/week notifications (fixed at 09:00)
    * Reminders: scope decision in documentation/adr/, then implementation
    * Open the relevant screen on notification tap
 

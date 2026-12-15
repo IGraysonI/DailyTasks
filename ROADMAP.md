@@ -4,10 +4,14 @@
    * Running in the tray
 
 * Notifications
-   * Ability to receive reminders
-   * Notification for start of the new day/week
+   * Separate runtime permission status from stored settings; stop the permission dialog from reopening
+   * Treat the notification permission as granted on Windows (no permission API)
    * Check for notification permissions when notifications are turned on
-   * Ask for notification permissions on app first launch
+   * Stop the droppable handler from silently dropping notification operations
+   * OS-scheduled notifications (`zonedSchedule`, time zone setup, inexact scheduling; drop `USE_EXACT_ALARM`)
+   * Notification for start of the new day/week
+   * Reminders: scope decision in documentation/adr/, then implementation
+   * Open the relevant screen on notification tap
 
 * UI
    * Improved task visualization (e.g., progress bars, color coding)
@@ -35,3 +39,8 @@
    * Change applicationId in build.gradle.kts
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
    * Generate release notes automatically
+
+* Cross-platform
+   * Current focus: Android and Windows
+   * iOS and macOS notifications (Darwin initialization, permission request)
+   * Linux notifications (no scheduling support in the plugin)

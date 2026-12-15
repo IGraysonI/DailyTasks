@@ -44,11 +44,16 @@ import 'package:ui/ui.dart';
 typedef _InitializationStep = FutureOr<void> Function(Dependencies dependencies);
 
 /// Initializes the app and returns a [Dependencies] object
-Future<Dependencies> $initializeDependencies({void Function(int progress, String message)? onProgress}) async {
+/// [openDatabase] opens the application database; tests pass an in-memory one.
+Future<Dependencies> $initializeDependencies({
+  void Function(int progress, String message)? onProgress,
+  SqlDatabase Function() openDatabase = SqlDatabase.defaults,
+}) async {
+  final initializationSteps = _initializationSteps(openDatabase);
   final dependencies = Dependencies();
-  final totalSteps = _initializationSteps.length;
+  final totalSteps = initializationSteps.length;
   var currentStep = 0;
-  for (final step in _initializationSteps.entries) {
+  for (final step in initializationSteps.entries) {
     try {
       currentStep++;
       final percent = (currentStep * 100 ~/ totalSteps).clamp(0, 100);
@@ -63,135 +68,136 @@ Future<Dependencies> $initializeDependencies({void Function(int progress, String
   return dependencies;
 }
 
-final Map<String, _InitializationStep> _initializationSteps = <String, _InitializationStep>{
-  'Platform pre-initialization': (_) => $platformInitialization(),
-  'Creating app metadata': (dependencies) => dependencies.appMetadata = AppMetadata(
-    isWeb: platform.js,
-    isRelease: platform.buildMode.release,
-    appName: Pubspec.name,
-    appVersion: Pubspec.version.representation,
-    appVersionMajor: Pubspec.version.major,
-    appVersionMinor: Pubspec.version.minor,
-    appVersionPatch: Pubspec.version.patch,
-    appBuildTimestamp: Pubspec.version.build.isNotEmpty
-        ? (int.tryParse(Pubspec.version.build.firstOrNull ?? '-1') ?? -1)
-        : -1,
-    operatingSystem: platform.operatingSystem.name,
-    processorsCount: platform.numberOfProcessors,
-    appLaunchedTimestamp: DateTime.now(),
-    locale: platform.locale,
-    deviceVersion: platform.version,
-    deviceScreenSize: ScreenUtil.screenSize().representation,
-  ),
-  'Observer state managment': (_) => Controller.observer = const ControllerObserver(),
-  'Initializing analytics': (_) {},
-  'Log app open': (_) {},
-  'Get remote config': (_) {},
-  'Restore settings': (_) {},
-  'Initialize shared preferences': (dependencies) async =>
-      dependencies.sharedPreferences = await SharedPreferences.getInstance(),
-  'Connect to database': (dependencies) async => dependencies.database = SqlDatabase.defaults(),
-  'Start logs collection': (dependencies) async {
-    final logsRepository = LogsRepositoryImpl(LogsDatasourceImpl(SqlDatabaseSource(dependencies.database)));
-    await LogsCollector(logsRepository: logsRepository).start();
-    dependencies.logsController = LogsController(logsRepository: logsRepository);
-  },
-  // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
-  'Initialize daily tasks reset service': (dependencies) async =>
-      dependencies.dailyTasksResetService = DailyTasksResetService(
-        dailyTasksDatasource: DailyTasksDatasourceImpl(
-          SqlDatabaseSource(dependencies.database),
-          dependencies.sharedPreferences,
+Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase) =>
+    <String, _InitializationStep>{
+      'Platform pre-initialization': (_) => $platformInitialization(),
+      'Creating app metadata': (dependencies) => dependencies.appMetadata = AppMetadata(
+        isWeb: platform.js,
+        isRelease: platform.buildMode.release,
+        appName: Pubspec.name,
+        appVersion: Pubspec.version.representation,
+        appVersionMajor: Pubspec.version.major,
+        appVersionMinor: Pubspec.version.minor,
+        appVersionPatch: Pubspec.version.patch,
+        appBuildTimestamp: Pubspec.version.build.isNotEmpty
+            ? (int.tryParse(Pubspec.version.build.firstOrNull ?? '-1') ?? -1)
+            : -1,
+        operatingSystem: platform.operatingSystem.name,
+        processorsCount: platform.numberOfProcessors,
+        appLaunchedTimestamp: DateTime.now(),
+        locale: platform.locale,
+        deviceVersion: platform.version,
+        deviceScreenSize: ScreenUtil.screenSize().representation,
+      ),
+      'Observer state managment': (_) => Controller.observer = const ControllerObserver(),
+      'Initializing analytics': (_) {},
+      'Log app open': (_) {},
+      'Get remote config': (_) {},
+      'Restore settings': (_) {},
+      'Initialize shared preferences': (dependencies) async =>
+          dependencies.sharedPreferences = await SharedPreferences.getInstance(),
+      'Connect to database': (dependencies) async => dependencies.database = openDatabase(),
+      'Start logs collection': (dependencies) async {
+        final logsRepository = LogsRepositoryImpl(LogsDatasourceImpl(SqlDatabaseSource(dependencies.database)));
+        await LogsCollector(logsRepository: logsRepository).start();
+        dependencies.logsController = LogsController(logsRepository: logsRepository);
+      },
+      // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
+      'Initialize daily tasks reset service': (dependencies) async =>
+          dependencies.dailyTasksResetService = DailyTasksResetService(
+            dailyTasksDatasource: DailyTasksDatasourceImpl(
+              SqlDatabaseSource(dependencies.database),
+              dependencies.sharedPreferences,
+            ),
+          ),
+      'Prepare weekly tasks reset service': (dependencies) async =>
+          dependencies.weeklyTasksResetService = WeeklyTasksResetService(
+            weeklyTasksDatasource: WeeklyTasksDatasourceImpl(
+              SqlDatabaseSource(dependencies.database),
+              dependencies.sharedPreferences,
+            ),
+          ),
+      'Prepare application settings controller': (dependencies) async {
+        final applicationSettingsRepository = ApplicationSettingsRepositoryImpl(
+          ApplicationSettingsDatasourceImpl(dependencies.sharedPreferences),
+        );
+        ApplicationSettings? applicationSettings;
+        applicationSettings = await applicationSettingsRepository.getApplicationSettings();
+        if (applicationSettings == null) {
+          const defaultApplicationSettings = ApplicationSettings.defaultSettings;
+          await applicationSettingsRepository.setApplicationSettings(defaultApplicationSettings);
+          applicationSettings = defaultApplicationSettings;
+        }
+        final initialState = ApplicationSettingsState.idle(applicationSettings: applicationSettings);
+        dependencies.applicationSettingsController = ApplicationSettingsController(
+          applicationSettingsRepository: applicationSettingsRepository,
+          initialState: initialState,
+          dailyTasksResetService: dependencies.dailyTasksResetService,
+          weeklyTasksResetService: dependencies.weeklyTasksResetService,
+        )..fetchServiceStatuses(applicationSettings);
+      },
+      'Prepare daily tasks controller': (dependencies) => dependencies.dailyTasksController = DailyTasksController(
+        dailyTasksRepository: DailyTasksRepositoryImpl(
+          DailyTasksDatasourceImpl(
+            SqlDatabaseSource(dependencies.database),
+            dependencies.sharedPreferences,
+          ),
         ),
       ),
-  'Prepare weekly tasks reset service': (dependencies) async =>
-      dependencies.weeklyTasksResetService = WeeklyTasksResetService(
-        weeklyTasksDatasource: WeeklyTasksDatasourceImpl(
-          SqlDatabaseSource(dependencies.database),
-          dependencies.sharedPreferences,
-        ),
-      ),
-  'Prepare application settings controller': (dependencies) async {
-    final applicationSettingsRepository = ApplicationSettingsRepositoryImpl(
-      ApplicationSettingsDatasourceImpl(dependencies.sharedPreferences),
-    );
-    ApplicationSettings? applicationSettings;
-    applicationSettings = await applicationSettingsRepository.getApplicationSettings();
-    if (applicationSettings == null) {
-      const defaultApplicationSettings = ApplicationSettings.defaultSettings;
-      await applicationSettingsRepository.setApplicationSettings(defaultApplicationSettings);
-      applicationSettings = defaultApplicationSettings;
-    }
-    final initialState = ApplicationSettingsState.idle(applicationSettings: applicationSettings);
-    dependencies.applicationSettingsController = ApplicationSettingsController(
-      applicationSettingsRepository: applicationSettingsRepository,
-      initialState: initialState,
-      dailyTasksResetService: dependencies.dailyTasksResetService,
-      weeklyTasksResetService: dependencies.weeklyTasksResetService,
-    )..fetchServiceStatuses(applicationSettings);
-  },
-  'Prepare daily tasks controller': (dependencies) => dependencies.dailyTasksController = DailyTasksController(
-    dailyTasksRepository: DailyTasksRepositoryImpl(
-      DailyTasksDatasourceImpl(
-        SqlDatabaseSource(dependencies.database),
-        dependencies.sharedPreferences,
-      ),
-    ),
-  ),
-  'Prepare daily task rewards controller': (dependencies) async {
-    dependencies.dailyTaskRewardsController = DailyTaskRewardsController(
-      dailyTaskRewardsRepository: DailyTaskRewardsRepositoryImpl(
-        DailyTaskRewardsDatasourceImpl(SqlDatabaseSource(dependencies.database)),
-      ),
-    );
-  },
-  'Prepare weekly tasks controller': (dependencies) async {
-    dependencies.weeklyTasksController = WeeklyTasksController(
-      weeklyTasksRepository: WeeklyTasksRepositoryImpl(
-        WeeklyTasksDatasourceImpl(
-          SqlDatabaseSource(dependencies.database),
-          dependencies.sharedPreferences,
-        ),
-      ),
-    );
-  },
-  'Prepare weekly task rewards controller': (dependencies) async {
-    dependencies.weeklyTaskRewardsController = WeeklyTaskRewardsController(
-      weeklyTaskRewardsRepository: WeeklyTaskRewardsRepositoryImpl(
-        WeeklyTaskRewardsDatasourceImpl(SqlDatabaseSource(dependencies.database)),
-      ),
-    );
-  },
-  'Prepare local notifications service': (dependencies) async {
-    dependencies.flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-    const initializationSettingsAndroid = AndroidInitializationSettings('app_icon');
-    const initializationSettingsWindows = WindowsInitializationSettings(
-      appName: 'Daily Tasks',
-      appUserModelId: 'Com.DailyTasks.App',
-      guid: Config.windowsGuid,
-    );
-    const initializationSettings = InitializationSettings(
-      android: initializationSettingsAndroid,
-      windows: initializationSettingsWindows,
-    );
-    await dependencies.flutterLocalNotificationsPlugin.initialize(
-      settings: initializationSettings,
-      // TODO: Handle notification taps (route by payload) when task reminders are implemented
-      // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
-      // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
-    );
-    final androidImplementation = dependencies.flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    if (androidImplementation != null)
-      for (final channel in NotificationChannel.values)
-        await androidImplementation.createNotificationChannel(channel.androidChannel);
-  },
-  'Prepare notification settings controller': (dependencies) async =>
-      dependencies.notificationSettingsController = NotificationSettingsController(
-        notificationRepository: NotificationRepositoryImpl(
-          NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
-          NotificationPlatformDatasourceImpl(dependencies.flutterLocalNotificationsPlugin),
-        ),
-      ),
-  'Log app initialized': (_) {},
-};
+      'Prepare daily task rewards controller': (dependencies) async {
+        dependencies.dailyTaskRewardsController = DailyTaskRewardsController(
+          dailyTaskRewardsRepository: DailyTaskRewardsRepositoryImpl(
+            DailyTaskRewardsDatasourceImpl(SqlDatabaseSource(dependencies.database)),
+          ),
+        );
+      },
+      'Prepare weekly tasks controller': (dependencies) async {
+        dependencies.weeklyTasksController = WeeklyTasksController(
+          weeklyTasksRepository: WeeklyTasksRepositoryImpl(
+            WeeklyTasksDatasourceImpl(
+              SqlDatabaseSource(dependencies.database),
+              dependencies.sharedPreferences,
+            ),
+          ),
+        );
+      },
+      'Prepare weekly task rewards controller': (dependencies) async {
+        dependencies.weeklyTaskRewardsController = WeeklyTaskRewardsController(
+          weeklyTaskRewardsRepository: WeeklyTaskRewardsRepositoryImpl(
+            WeeklyTaskRewardsDatasourceImpl(SqlDatabaseSource(dependencies.database)),
+          ),
+        );
+      },
+      'Prepare local notifications service': (dependencies) async {
+        dependencies.flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+        const initializationSettingsAndroid = AndroidInitializationSettings('app_icon');
+        const initializationSettingsWindows = WindowsInitializationSettings(
+          appName: 'Daily Tasks',
+          appUserModelId: 'Com.DailyTasks.App',
+          guid: Config.windowsGuid,
+        );
+        const initializationSettings = InitializationSettings(
+          android: initializationSettingsAndroid,
+          windows: initializationSettingsWindows,
+        );
+        await dependencies.flutterLocalNotificationsPlugin.initialize(
+          settings: initializationSettings,
+          // TODO: Handle notification taps (route by payload) when task reminders are implemented
+          // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
+          // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
+        );
+        final androidImplementation = dependencies.flutterLocalNotificationsPlugin
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+        if (androidImplementation != null)
+          for (final channel in NotificationChannel.values)
+            await androidImplementation.createNotificationChannel(channel.androidChannel);
+      },
+      'Prepare notification settings controller': (dependencies) async =>
+          dependencies.notificationSettingsController = NotificationSettingsController(
+            notificationRepository: NotificationRepositoryImpl(
+              NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
+              NotificationPlatformDatasourceImpl(dependencies.flutterLocalNotificationsPlugin),
+            ),
+          ),
+      'Log app initialized': (_) {},
+    };

@@ -3,23 +3,29 @@ import 'dart:ui';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/error_util.dart';
 import 'package:daily_tasks/src/feature/initialization/initialize_dependencies.dart';
+import 'package:database/database.dart';
 import 'package:flutter/widgets.dart';
 
 /// Ephemerally initializes the app and prepares it for use.
 Future<Dependencies>? _$initializeApp;
 
 /// Initializes the app and prepares it for use.
+/// [openDatabase] opens the application database; integration tests pass an in-memory one.
 Future<Dependencies> $initializeApp({
   void Function(int progress, String message)? onProgress,
   Future<void> Function(Dependencies dependencies)? onSuccess,
   void Function(Object error, StackTrace stackTrace)? onError,
+  SqlDatabase Function() openDatabase = SqlDatabase.defaults,
 }) => _$initializeApp ??= Future<Dependencies>(() async {
   late final WidgetsBinding binding;
   final stopwatch = Stopwatch()..start();
   try {
     binding = WidgetsFlutterBinding.ensureInitialized()..deferFirstFrame();
     await _catchExceptions();
-    final dependencies = await $initializeDependencies(onProgress: onProgress).timeout(const Duration(minutes: 7));
+    final dependencies = await $initializeDependencies(
+      onProgress: onProgress,
+      openDatabase: openDatabase,
+    ).timeout(const Duration(minutes: 7));
     await onSuccess?.call(dependencies);
     return dependencies;
   } on Object catch (error, stackTrace) {

@@ -7,6 +7,7 @@ import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_rewards_scope.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_scope.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as flutter_localizations;
 import 'package:localization/localization.dart' hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
@@ -44,6 +45,10 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
       // Localizations
       localizationsDelegates: const <LocalizationsDelegate<Object?>>[
         GlobalMaterialLocalizations.delegate,
+        // Octopus (OctopusTools, Octopus.showDialog) still uses package:flutter/material, whose MaterialLocalizations
+        // is a different class from material_ui's. Remove once octopus migrates to material_ui.
+        // ignore: deprecated_member_use
+        flutter_localizations.GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
         Sheet1Localization.delegate,

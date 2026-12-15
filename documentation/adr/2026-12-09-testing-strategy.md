@@ -84,3 +84,5 @@ DAOs are resolved through the global `DaoRegister`, where the most recently crea
 The generated placeholder tests in `packages/*/test/` (database, client, localization, ui) are removed; new package tests follow this standard.
 
 CI (`.github/workflows/ci.yml`) runs analysis and `scripts/test.bash` on pushes to main and on pull requests. The script runs `flutter test` inside each package: run from the repository root over several packages at once, `flutter test` does not build the sqlite3 native asset and the database tests fail.
+
+Integration tests start the real app through `runDailyTasks(openDatabase: ...)` (`app/lib/main.dart`) with an in-memory database and `SharedPreferences.setMockInitialValues`, so they never touch the user's data. They need a device and run locally: `flutter test integration_test -d windows` from `app/`. CI does not run them: the app has no Linux target for the Ubuntu runner.

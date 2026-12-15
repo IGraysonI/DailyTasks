@@ -18,6 +18,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `DailyTasksResetService` and `WeeklyTasksResetService` accept a `now` function (defaults to `DateTime.now`) and are covered by unit tests.
 - Unit tests for `NotificationSettingsController` and `NotificationSettingsDatasource`.
 - Unit tests for `LogsController`, `LogsDatasource` (in-memory database) and `LogsCollector`.
+- Integration test `app/integration_test/daily_rewards_flow_test.dart`: adding a reward and a task and completing the task moves the reward from unreachable to active to completed.
+- `runDailyTasks` in `main.dart` and `$initializeApp` accept `openDatabase` (defaults to `SqlDatabase.defaults`), so integration tests run the app over an in-memory database.
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
@@ -40,6 +42,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ### Fixed
 
+- Dialogs opened through `Octopus.showDialog` (adding and editing tasks and rewards, the notification permission request) and `OctopusTools` in debug builds failed with "No MaterialLocalizations found" since the `material_ui` migration: octopus still uses `package:flutter/material`. `Application` registers `flutter_localizations`' `GlobalMaterialLocalizations.delegate` next to the `material_ui` one until octopus migrates.
 - The notification permission is requested on the first launch: the first launch flag was never stored on a fresh install, so it read as `null` and the request only happened after the user changed a notification setting. A missing flag now counts as the first launch.
 - Notification settings are loaded at startup: `checkNotificationPermissions` put the stored settings only into the permission decision, so the settings screen showed the defaults after every restart. Stored values now replace the defaults in the controller state, including the cleared first launch flag.
 - Weekly tasks were reset on almost every day the app was opened and not at the start of the next week: `WeeklyTasksResetService` compared year, month and weekday instead of the week start. It now resets when the Monday of the last reset differs from the current one.

@@ -27,7 +27,6 @@
    * Move hard-coded UI strings to the localization package
 
 * Testing
-   * Unit tests for all features
    * Integration tests for critical user flows
 
 * Documentation

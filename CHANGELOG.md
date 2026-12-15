@@ -17,6 +17,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Unit tests for `ApplicationSettingsController` and `ApplicationSettingsDatasource`.
 - `DailyTasksResetService` and `WeeklyTasksResetService` accept a `now` function (defaults to `DateTime.now`) and are covered by unit tests.
 - Unit tests for `NotificationSettingsController` and `NotificationSettingsDatasource`.
+- Unit tests for `LogsController`, `LogsDatasource` (in-memory database) and `LogsCollector`.
 - DataSource tests over an in-memory database for daily and weekly tasks and rewards.
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 

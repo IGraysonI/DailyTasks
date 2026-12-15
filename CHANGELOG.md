@@ -38,11 +38,14 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `NotificationSettings` holds only stored values; the permission status (`isPermissionGranted`) and the dialog signal (`shouldRequestPermission`) moved to `NotificationSettingsState`.
 - Turning daily or weekly notifications on checks the permission again and shows the permission dialog when it is not granted.
 - On Windows the notification permission counts as granted: the platform has no permission API, so the first-launch dialog is no longer shown there.
+- The notification permission status is read again when the application returns to the foreground (`NotificationSettingsController.refreshPermissionStatus`), so a change made in the system settings is reflected.
+- Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
 
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.
+- The same recursion in `copyWith` of `DailyTasksState`, `WeeklyTasksState`, `DailyTaskRewardsState`, `WeeklyTaskRewardsState` and `ApplicationSettingsState`; covered by state tests.
 
 ### Removed
 

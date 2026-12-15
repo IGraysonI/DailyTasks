@@ -116,11 +116,12 @@ abstract base class _$WeeklyTaskStateBase extends StateBase<WeeklyTasksState> {
     String? message,
     String? error,
   }) => map(
-    idle: (s) => s.copyWith(
+    idle: (s) => WeeklyTasksState$Idle(
       weeklyTasks: weeklyTasks ?? s.weeklyTasks,
       message: message ?? s.message,
+      error: error ?? s.error,
     ),
-    processing: (s) => s.copyWith(
+    processing: (s) => WeeklyTasksState$Processing(
       weeklyTasks: weeklyTasks ?? s.weeklyTasks,
       message: message ?? s.message,
     ),

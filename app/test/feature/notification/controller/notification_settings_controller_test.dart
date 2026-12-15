@@ -186,6 +186,30 @@ void main() {
     });
   });
 
+  group('NotificationSettingsController.refreshPermissionStatus', () {
+    test('updates the permission status without asking for the permission', () async {
+      await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: false));
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+
+      controller.refreshPermissionStatus();
+      await pumpEventQueue();
+
+      expect(controller.state.isPermissionGranted, isTrue);
+      expect(controller.state.shouldRequestPermission, isFalse);
+      verifyNever(() => repository.requestNotificationsPermission());
+    });
+
+    test('keeps the previous status and reports an error when the platform fails', () async {
+      when(() => repository.areNotificationsEnabled()).thenThrow(Exception('platform error'));
+
+      controller.refreshPermissionStatus();
+      await pumpEventQueue();
+
+      expect(controller.state.isPermissionGranted, isFalse);
+      expect(controller.state.error, isNotNull);
+    });
+  });
+
   group('NotificationSettingsController permission dialog', () {
     const allOff = NotificationSettings(
       enableDailyTasksNotifications: false,

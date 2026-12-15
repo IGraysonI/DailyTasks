@@ -28,6 +28,11 @@ class NotificationsScope extends StatefulWidget {
       _InheritedNotifications.maybeOf(context, listen: listen)?.notificationSettings ??
       Dependencies.of(context).notificationSettingsController.state.notificationSettings;
 
+  /// Whether the platform currently allows the application to show notifications.
+  static bool isPermissionGrantedOf(BuildContext context, {bool listen = true}) =>
+      _InheritedNotifications.maybeOf(context, listen: listen)?.isPermissionGranted ??
+      Dependencies.of(context).notificationSettingsController.state.isPermissionGranted;
+
   @override
   State<NotificationsScope> createState() => _NotificationsScopeState();
 }
@@ -36,12 +41,22 @@ class NotificationsScope extends StatefulWidget {
 class _NotificationsScopeState extends State<NotificationsScope> {
   late final NotificationSettingsController _notificationSettingsController;
 
+  /// The user may change the permission in the system settings while the application is in the background.
+  late final AppLifecycleListener _lifecycleListener;
+
   /* #region Lifecycle */
   @override
   void initState() {
     super.initState();
     _notificationSettingsController = Dependencies.of(context).notificationSettingsController
       ..checkNotificationPermissions();
+    _lifecycleListener = AppLifecycleListener(onResume: _notificationSettingsController.refreshPermissionStatus);
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
   }
 
   @override
@@ -68,6 +83,7 @@ class _NotificationsScopeState extends State<NotificationsScope> {
     builder: (context, state, child) => _InheritedNotifications(
       controller: _notificationSettingsController,
       notificationSettings: state.notificationSettings,
+      isPermissionGranted: state.isPermissionGranted,
       child: widget.child,
     ),
   );
@@ -81,12 +97,14 @@ class _InheritedNotifications extends InheritedWidget {
   const _InheritedNotifications({
     required this.controller,
     required this.notificationSettings,
+    required this.isPermissionGranted,
     required super.child,
     super.key, // ignore: unused_element_parameter
   });
 
   final NotificationSettingsController controller;
   final NotificationSettings notificationSettings;
+  final bool isPermissionGranted;
 
   static _InheritedNotifications? maybeOf(BuildContext context, {bool listen = true}) => listen
       ? context.dependOnInheritedWidgetOfExactType<_InheritedNotifications>()
@@ -94,5 +112,6 @@ class _InheritedNotifications extends InheritedWidget {
 
   @override
   bool updateShouldNotify(covariant _InheritedNotifications oldWidget) =>
-      !identical(oldWidget.notificationSettings, notificationSettings);
+      !identical(oldWidget.notificationSettings, notificationSettings) ||
+      oldWidget.isPermissionGranted != isPermissionGranted;
 }

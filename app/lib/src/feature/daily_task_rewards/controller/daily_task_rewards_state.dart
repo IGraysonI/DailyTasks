@@ -108,11 +108,12 @@ abstract base class _$DailyTaskRewardsStateBase extends StateBase<DailyTaskRewar
     String? message,
     String? error,
   }) => map(
-    idle: (s) => s.copyWith(
+    idle: (s) => DailyTaskRewardsState$Idle(
       dailyTaskRewards: dailyTaskRewards ?? s.dailyTaskRewards,
       message: message ?? s.message,
+      error: error ?? s.error,
     ),
-    processing: (s) => s.copyWith(
+    processing: (s) => DailyTaskRewardsState$Processing(
       dailyTaskRewards: dailyTaskRewards ?? s.dailyTaskRewards,
       message: message ?? s.message,
     ),

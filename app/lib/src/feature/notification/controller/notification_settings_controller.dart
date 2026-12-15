@@ -75,6 +75,36 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
+  /// Read the permission status from the platform again, e.g. after the user changed it in the system settings.
+  /// Never asks for the permission.
+  void refreshPermissionStatus() => handle(
+    () async {
+      setState(
+        NotificationSettingsState.processing(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
+          message: 'Refreshing notification permission status',
+        ),
+      );
+      final isGranted = await _notificationRepository.areNotificationsEnabled();
+      setState(
+        NotificationSettingsState.idle(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: isGranted,
+          message: 'Notification permission status refreshed',
+        ),
+      );
+    },
+    error: (error, _) async => setState(
+      NotificationSettingsState.idle(
+        notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
+        error: kDebugMode ? 'Failed to refresh permission status: $error' : 'Failed to refresh permission status',
+        message: 'Failed to refresh notification permission status',
+      ),
+    ),
+  );
+
   /// Request notification permissions
   /// Current supported platforms:
   /// - Android

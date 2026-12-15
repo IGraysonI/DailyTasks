@@ -51,4 +51,25 @@ void main() {
       expect(_state([]).rewardStatus(1), RewardStatus.unreachable);
     });
   });
+
+  group('WeeklyTasksState.copyWith', () {
+    test('keeps an idle state idle and keeps its error', () {
+      const state = WeeklyTasksState.idle(weeklyTasks: [], error: 'error');
+
+      final copy = state.copyWith(message: 'copied');
+
+      expect(copy.isIdle, isTrue);
+      expect(copy.message, 'copied');
+      expect(copy.error, 'error');
+    });
+
+    test('keeps a processing state processing', () {
+      const state = WeeklyTasksState.processing(weeklyTasks: []);
+
+      final copy = state.copyWith(message: 'copied');
+
+      expect(copy.isProcessing, isTrue);
+      expect(copy.message, 'copied');
+    });
+  });
 }

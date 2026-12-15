@@ -26,9 +26,6 @@
 * Localization
    * Move hard-coded UI strings to the localization package
 
-* Testing
-   * Integration tests for critical user flows
-
 * Documentation
    * Update vision.md and domain_structure.md for the UI layer and theme changes
    * Record the Arknights theme decision in documentation/adr/

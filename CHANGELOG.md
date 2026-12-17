@@ -5,9 +5,7 @@ NovaForge Starter's changelog. It follows a format inspired by [Keep a Changelog
 Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/workflow.md`).
 
 ## [Unreleased]
-
 ### Added
-
 - Start of day (daily, 09:00) and start of week (Monday, 09:00) notifications, scheduled in the operating system by `NotificationSettingsController` according to the notification settings (ADR `2026-12-15-scheduled-notifications`). Android repeats the schedule itself with inexact scheduling; Windows schedules the next 7 daily and 4 weekly occurrences and renews them on every start.
 - `ScheduledNotification` enum with stable ids for scheduled notifications.
 - `flutter_timezone` and `timezone` dependencies; the local time zone is set during initialization (UTC with a logged warning when it cannot be resolved).
@@ -27,7 +25,6 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
-
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.
@@ -37,7 +34,6 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Log collection moved to the `developer` feature: `LogsCollector` persists the `l` stream in 1-second batches and starts right after the database connection; `LogsDialog` reads and deletes logs through `LogsController`.
 - Migrated to Flutter 3.50.1: replaced deprecated `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in `app`, `ui` and `analytics`; localization delegates now come from `material_ui` and `cupertino_ui`; generated localization code is excluded from analysis.
 - Notification feature follows the layered chain (see `documentation/refactoring/notification_layers.md`): `NotificationSettingsController` depends on the new `NotificationRepository` instead of `FlutterLocalNotificationsPlugin` and the DataSource; the plugin is wrapped by `NotificationPlatformDatasource`; the permission rule moved from `NotificationSettingsDatasource.shouldRequestNotificationPermissions` (removed) to the controller without behaviour changes.
-
 - `NotificationSettings` holds only stored values; the permission status (`isPermissionGranted`) and the dialog signal (`shouldRequestPermission`) moved to `NotificationSettingsState`.
 - Turning daily or weekly notifications on checks the permission again and shows the permission dialog when it is not granted.
 - On Windows the notification permission counts as granted: the platform has no permission API, so the first-launch dialog is no longer shown there.
@@ -47,20 +43,17 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
-
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.
 - A notification shown, or a settings change made, while another notification operation was running was silently dropped.
 - The same recursion in `copyWith` of `DailyTasksState`, `WeeklyTasksState`, `DailyTaskRewardsState`, `WeeklyTaskRewardsState` and `ApplicationSettingsState`; covered by state tests.
 
 ### Removed
-
 - `LogBuffer`: it had no readers.
 - `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.
 - Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
 
 ### Fixed
-
 - Dialogs opened through `Octopus.showDialog` (adding and editing tasks and rewards, the notification permission request) and `OctopusTools` in debug builds failed with "No MaterialLocalizations found" since the `material_ui` migration: octopus still uses `package:flutter/material`. `Application` registers `flutter_localizations`' `GlobalMaterialLocalizations.delegate` next to the `material_ui` one until octopus migrates.
 - The notification permission is requested on the first launch: the first launch flag was never stored on a fresh install, so it read as `null` and the request only happened after the user changed a notification setting. A missing flag now counts as the first launch.
 - Notification settings are loaded at startup: `checkNotificationPermissions` put the stored settings only into the permission decision, so the settings screen showed the defaults after every restart. Stored values now replace the defaults in the controller state, including the cleared first launch flag.
@@ -77,7 +70,6 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 ## [Unreleased]
 
 ### Added
-
 - v1.1 Brazilian Portuguese translation.
 - v1.1 German Translation
 - v1.1 Spanish translation.
@@ -86,7 +78,6 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - v1.1 Ukrainian translation.
 
 ### Changed
-
 - Use frontmatter title & description in each language version template
 - Replace broken OpenGraph image with an appropriately-sized Keep a Changelog 
   image that will render properly (although in English for all languages)
@@ -94,14 +85,12 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 description when links are shared are language-appropriate
 
 ### Removed
-
 - Trademark sign previously shown after the project description in version 
 0.3.0
 
 ## [1.1.1] - 2023-03-05
 
 ### Added
-
 - Arabic translation (#444).
 - v1.1 French translation.
 - v1.1 Dutch translation (#371).
@@ -114,7 +103,6 @@ description when links are shared are language-appropriate
 - Centralize all links into `/data/links.json` so they can be updated easily.
 
 ### Fixed
-
 - Improve French translation (#377).
 - Improve id-ID translation (#416).
 - Improve Persian translation (#457).
@@ -131,11 +119,9 @@ description when links are shared are language-appropriate
 - Various broken links, page versions, and indentations.
 
 ### Changed
-
 - Upgrade dependencies: Ruby 3.2.1, Middleman, etc.
 
 ### Removed
-
 - Unused normalize.css file.
 - Identical links assigned in each translation file.
 - Duplicate index file for the english version.

@@ -89,7 +89,7 @@ void main() {
     });
 
     test('fetchServiceStatuses applies the settings without storing them', () async {
-      controller.fetchServiceStatuses(_noReset);
+      await controller.fetchServiceStatuses(_noReset);
       await pumpEventQueue();
 
       verifyNever(() => repository.setApplicationSettings(any()));

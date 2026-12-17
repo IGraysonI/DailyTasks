@@ -39,6 +39,9 @@ final class NotificationSettingsController extends StateController<NotificationS
   /// The last reported reminder start per cycle; a cycle that was not reported yet counts as incomplete.
   final Map<TaskCycle, ReminderStart> _reminderStarts = {};
 
+  /// Whether the stored settings were loaded; nothing is scheduled for reported progress before that.
+  bool _areSettingsLoaded = false;
+
   StreamSubscription<ScheduledNotification>? _tapSubscription;
 
   /// Open the tasks of the notification whose tap launched the application, then of every tap on a notification
@@ -119,6 +122,7 @@ final class NotificationSettingsController extends StateController<NotificationS
         weeklyReminderTime: stored?.weeklyReminderTime,
         requestInitialPermissions: requestInitialPermissions,
       );
+      _areSettingsLoaded = true;
       setState(
         NotificationSettingsState.idle(
           notificationSettings: notificationSettings,
@@ -294,6 +298,7 @@ final class NotificationSettingsController extends StateController<NotificationS
 
   /// Report the completion state of [cycle]: [completed] of [total] tasks.
   /// The reminder of the cycle is rescheduled only when the reminder start changes (see [ReminderStart]).
+  /// Progress reported before the stored settings are loaded is only remembered: loading them schedules the reminders.
   void updateCycleProgress(TaskCycle cycle, {required int total, required int completed}) => handle(
     () async {
       final start = switch (total) {
@@ -302,6 +307,10 @@ final class NotificationSettingsController extends StateController<NotificationS
         _ => ReminderStart.currentCycle,
       };
       if (_reminderStarts[cycle] == start) return;
+      if (!_areSettingsLoaded) {
+        _reminderStarts[cycle] = start;
+        return;
+      }
       setState(
         NotificationSettingsState.processing(
           notificationSettings: state.notificationSettings,

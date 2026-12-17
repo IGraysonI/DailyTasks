@@ -41,6 +41,7 @@ Responsibilities:
 - `ScheduledNotification` gains `dailyReminder` and `weeklyReminder`; `TaskCycle` names the cycle.
 - `NotificationSettings` gains `enableDailyReminder` and `enableWeeklyReminder` (default on), with their own switches: start notifications and reminders serve different purposes.
 - The task features do not know about notifications. `initialize_dependencies.dart` listens to `DailyTasksController` and `WeeklyTasksController` and reports the counts of every idle state to `NotificationSettingsController`.
+- Initialization loads the tasks of both cycles, because a screen loads its tasks only when its tab is opened. It first waits for the resets that are due, so completed tasks of the previous cycle are not reported. Progress reported before the notification settings are loaded is only remembered; loading them schedules the reminders.
 
 ## Consequences
 
@@ -48,4 +49,4 @@ Responsibilities:
 - Reminders are as accurate as the last reported state: a task completed on another device or by a reset is reflected the next time the task list is loaded.
 - The reminder times are configurable; the weekday of the weekly reminder is fixed, because Sunday ends the weekly cycle.
 - After a completed cycle the reminders stop on Android, as on Windows, when the application is not started for 7 days (daily) or 4 weeks (weekly). With incomplete tasks Android repeats them without a limit.
-- Opening the relevant screen on a notification tap stays a separate roadmap item.
+- A tap on a reminder opens the home screen on the tab of its cycle.

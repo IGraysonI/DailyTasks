@@ -34,7 +34,8 @@ final class ApplicationSettingsController extends StateController<ApplicationSet
 
   /// Fetching the service statuses for initialization and ensuring the reset services
   /// are started or stopped based on the current settings.
-  void fetchServiceStatuses(ApplicationSettings applicationSettings) => handle(
+  /// Completes when the resets that are due have finished; a failure is reported in the state.
+  Future<void> fetchServiceStatuses(ApplicationSettings applicationSettings) => handle(
     () async {
       setState(
         ApplicationSettingsState.processing(

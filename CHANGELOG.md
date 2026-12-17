@@ -52,6 +52,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- After an application start the weekly reminder ignored completed weekly tasks, and a week without tasks, until the weekly tab was opened: only the open tab loaded its tasks. Initialization now loads the daily and weekly tasks itself, after waiting for the daily and weekly resets (`ApplicationSettingsController.fetchServiceStatuses` returns a `Future`). Progress reported before the notification settings are loaded is only remembered.
+- Tasks could be read at startup before the reset of a new day or week had finished.
 - On Android the reminder of a completed cycle was still shown in that cycle: the plugin ignores the date of a repeating schedule. A schedule with `notBefore` is now scheduled as single occurrences (7 daily or 4 weekly), as on Windows.
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.

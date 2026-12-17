@@ -137,7 +137,9 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           initialState: initialState,
           dailyTasksResetService: dependencies.dailyTasksResetService,
           weeklyTasksResetService: dependencies.weeklyTasksResetService,
-        )..fetchServiceStatuses(applicationSettings);
+        );
+        // Tasks are loaded by the later steps and must not be read before the resets have finished.
+        await dependencies.applicationSettingsController.fetchServiceStatuses(applicationSettings);
       },
       'Prepare daily tasks controller': (dependencies) => dependencies.dailyTasksController = DailyTasksController(
         dailyTasksRepository: DailyTasksRepositoryImpl(
@@ -225,6 +227,9 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
             completed: state.weeklyTasks.where((task) => task.isCompleted).length,
           );
         });
+        // A screen loads its tasks only when its tab is opened; the reminders need both cycles from the start.
+        dailyTasksController.fetchDailyTasks();
+        weeklyTasksController.fetchWeeklyTasks();
       },
       'Log app initialized': (_) {},
     };

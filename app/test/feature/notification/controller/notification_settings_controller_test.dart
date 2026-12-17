@@ -312,6 +312,11 @@ void main() {
   });
 
   group('NotificationSettingsController reminders', () {
+    setUp(() async {
+      await check(isGranted: true);
+      clearInteractions(repository);
+    });
+
     Future<void> report(TaskCycle cycle, {required int total, required int completed}) async {
       controller.updateCycleProgress(cycle, total: total, completed: completed);
       await pumpEventQueue();
@@ -396,11 +401,24 @@ void main() {
       );
     });
 
-    test('keep the reported completion state when the schedules are synchronised on start', () async {
+    test('keep the reported completion state when the schedules are synchronised again', () async {
       await report(TaskCycle.daily, total: 2, completed: 2);
       await check(isGranted: true);
 
       verifyDailyReminder(notBefore: DateTime(2026, 12, 17), times: 2);
+    });
+
+    test('reported before the settings are loaded are scheduled only according to the stored settings', () async {
+      controller.dispose();
+      controller = NotificationSettingsController(notificationRepository: repository, now: () => _now);
+      await report(TaskCycle.daily, total: 2, completed: 2);
+      await report(TaskCycle.weekly, total: 3, completed: 3);
+      verifyNoMoreInteractions(repository);
+
+      await check(isGranted: true, stored: const NotificationSettings(enableDailyReminder: false));
+
+      verify(() => repository.cancelScheduled(ScheduledNotification.dailyReminder)).called(1);
+      verifyWeeklyReminder(notBefore: DateTime(2026, 12, 21));
     });
 
     test('are rescheduled on the next report after a failure', () async {

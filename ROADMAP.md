@@ -6,7 +6,6 @@
 * Notifications
    * Verify scheduled toasts on Windows when the application is closed (not MSIX-packaged)
    * Configurable notification times (start of day/week at 09:00, reminders at 20:00 and Sunday 18:00)
-   * Open the relevant screen on notification tap
 
 * UI
    * Improved task visualization (e.g., progress bars, color coding)
@@ -31,7 +30,7 @@
    * Describe config_example.dart setup in HOWTO.md
 
 * Publishing
-   * Change applicationId in build.gradle.kts
+   * Change applicationId in build.gradle.kts and the Windows notification app identity (`Com.DailyTasks.App`); changing the latter resets the Windows notification preferences of the app
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
    * Generate release notes automatically
 

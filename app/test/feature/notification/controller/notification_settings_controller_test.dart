@@ -422,6 +422,69 @@ void main() {
     });
   });
 
+  group('NotificationSettingsController.listenToTaps', () {
+    late StreamController<ScheduledNotification> taps;
+
+    setUp(() {
+      taps = StreamController<ScheduledNotification>.broadcast();
+      when(() => repository.taps).thenAnswer((_) => taps.stream);
+      when(() => repository.getLaunchNotification()).thenAnswer((_) async => null);
+    });
+
+    tearDown(() => taps.close());
+
+    test('opens the cycle of the notification that launched the application once', () async {
+      when(() => repository.getLaunchNotification()).thenAnswer((_) async => ScheduledNotification.weeklyReminder);
+
+      controller.listenToTaps();
+      await pumpEventQueue();
+      expect(controller.state.openCycle, TaskCycle.weekly);
+
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+      controller.refreshPermissionStatus();
+      await pumpEventQueue();
+      expect(controller.state.openCycle, isNull);
+    });
+
+    test('opens nothing when the application was not launched by a notification', () async {
+      controller.listenToTaps();
+      await pumpEventQueue();
+
+      expect(controller.state.openCycle, isNull);
+    });
+
+    test('opens the cycle of a notification tapped while the application runs', () async {
+      controller.listenToTaps();
+      await pumpEventQueue();
+
+      taps.add(ScheduledNotification.dayStart);
+      await pumpEventQueue();
+
+      expect(controller.state.openCycle, TaskCycle.daily);
+    });
+
+    test('reads the launch notification and subscribes only on the first call', () async {
+      controller
+        ..listenToTaps()
+        ..listenToTaps();
+      await pumpEventQueue();
+
+      verify(() => repository.getLaunchNotification()).called(1);
+      verify(() => repository.taps).called(1);
+    });
+
+    test('stops listening to taps when disposed', () async {
+      final controller = NotificationSettingsController(notificationRepository: repository)..listenToTaps();
+      await pumpEventQueue();
+      expect(taps.hasListener, isTrue);
+
+      controller.dispose();
+      await pumpEventQueue();
+
+      expect(taps.hasListener, isFalse);
+    });
+  });
+
   group('NotificationSettingsController concurrent operations', () {
     test('applies both of two quick settings updates', () async {
       // Storing is slow, so the second update arrives while the first is still running.

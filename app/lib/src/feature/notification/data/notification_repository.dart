@@ -8,6 +8,12 @@ import 'package:daily_tasks/src/feature/notification/model/notification_settings
 /// [NotificationRepository] for stored notification settings, the notification permission and showing notifications.
 /// {@endtemplate}
 abstract interface class NotificationRepository {
+  /// Taps on scheduled notifications while the application runs.
+  Stream<ScheduledNotification> get taps;
+
+  /// The scheduled notification whose tap launched the application, if any.
+  Future<ScheduledNotification?> getLaunchNotification();
+
   /// Load the stored [NotificationSettings], `null` when nothing is stored.
   Future<NotificationSettings?> getNotificationSettings();
 
@@ -57,6 +63,12 @@ final class NotificationRepositoryImpl implements NotificationRepository {
 
   final NotificationSettingsDatasource _settingsDatasource;
   final NotificationPlatformDatasource _platformDatasource;
+
+  @override
+  Stream<ScheduledNotification> get taps => _platformDatasource.taps;
+
+  @override
+  Future<ScheduledNotification?> getLaunchNotification() => _platformDatasource.getLaunchNotification();
 
   @override
   Future<NotificationSettings?> getNotificationSettings() => _settingsDatasource.getNotificationSettings();

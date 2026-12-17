@@ -84,11 +84,27 @@ void main() {
     });
   });
 
-  test('occurrence ids of different notifications do not overlap', () {
+  group('NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload', () {
+    test('returns the notification the payload names', () {
+      for (final notification in ScheduledNotification.values) {
+        expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload(notification.name), notification);
+      }
+    });
+
+    test('returns null without a payload or for an unknown one', () {
+      expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload(null), isNull);
+      expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload('unknown'), isNull);
+    });
+  });
+
+  test('occurrence ids do not overlap with each other or with the id of shown notifications', () {
     final ids = [
-      for (final notification in ScheduledNotification.values)
+      NotificationPlatformDatasourceImpl.shownNotificationId,
+      for (final notification in ScheduledNotification.values) ...[
+        notification.id,
         for (var i = 0; i < NotificationPlatformDatasourceImpl.windowsDailyOccurrences; i++)
           NotificationPlatformDatasourceImpl.occurrenceId(notification, i),
+      ],
     ];
 
     expect(ids.toSet(), hasLength(ids.length));

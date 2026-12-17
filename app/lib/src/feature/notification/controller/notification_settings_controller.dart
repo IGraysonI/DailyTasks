@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
@@ -47,6 +49,45 @@ final class NotificationSettingsController extends StateController<NotificationS
 
   /// The last reported reminder start per cycle; a cycle that was not reported yet counts as incomplete.
   final Map<TaskCycle, ReminderStart> _reminderStarts = {};
+
+  StreamSubscription<ScheduledNotification>? _tapSubscription;
+
+  /// Open the tasks of the notification whose tap launched the application, then of every tap on a notification
+  /// while the application runs (see [NotificationSettingsState.openCycle]).
+  /// Only the first call has an effect.
+  void listenToTaps() => handle(
+    () async {
+      if (_tapSubscription != null) return;
+      _tapSubscription = _notificationRepository.taps.listen(
+        (notification) => handle(() async => _openCycle(notification.cycle)),
+      );
+      final launchNotification = await _notificationRepository.getLaunchNotification();
+      if (launchNotification != null) _openCycle(launchNotification.cycle);
+    },
+    error: (error, _) async => setState(
+      NotificationSettingsState.idle(
+        notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
+        error: kDebugMode ? 'Failed to read the launch notification: $error' : 'Failed to read the launch notification',
+        message: 'Failed to read the launch notification',
+      ),
+    ),
+  );
+
+  void _openCycle(TaskCycle cycle) => setState(
+    NotificationSettingsState.idle(
+      notificationSettings: state.notificationSettings,
+      isPermissionGranted: state.isPermissionGranted,
+      openCycle: cycle,
+      message: 'Opening ${cycle.name} tasks',
+    ),
+  );
+
+  @override
+  void dispose() {
+    _tapSubscription?.cancel().ignore();
+    super.dispose();
+  }
 
   /// Load the stored notification settings into the state and check the notification permission statuses
   void checkNotificationPermissions() => handle(

@@ -6,6 +6,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- A tap on a scheduled notification opens the home screen on the tab of its cycle (daily or weekly), also when the tap launched the application: `NotificationPlatformDatasource.taps` and `getLaunchNotification`, `NotificationSettingsController.listenToTaps` with the one-shot state field `openCycle`, and the `tab` router argument (`HomeTab`) that `HomeScreen` follows and writes back on manual tab changes.
 - Reminders about incomplete tasks (ADR `2026-12-17-task-reminders`): daily at 20:00 and weekly on Sunday at 18:00, with their own settings switches (`enableDailyReminder`, `enableWeeklyReminder`). `NotificationSettingsController.updateCycleProgress` receives the completion state of each cycle from the task controllers (wired in initialization) and moves the reminder to the next cycle when all tasks are completed, or cancels it when the cycle has no tasks.
 - `notBefore` for `scheduleDaily` and `scheduleWeekly`: the first occurrence is the first one after it.
 - `TaskCycle` and `ReminderStart` enums.
@@ -28,6 +29,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- Notification plugin setup (initialization, Android channels) moved from `initialize_dependencies.dart` into `NotificationPlatformDatasourceImpl.initialize`; the two notification initialization steps are merged into "Prepare notifications", and `Dependencies.flutterLocalNotificationsPlugin` is removed.
+- The test notification uses the fixed id 0 instead of a random one, so it cannot replace a scheduled notification.
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
 - Removed `NotificationsScope.requestNotificationPermissions`; the permission dialog now calls `NotificationSettingsController.requestNotificationPermissions`.
 - `Routes` enum moved to `common/router/enum/routes.dart`.

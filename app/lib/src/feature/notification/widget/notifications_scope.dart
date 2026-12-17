@@ -1,9 +1,12 @@
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
+import 'package:daily_tasks/src/common/router/enum/home_tab.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:octopus/octopus.dart';
 
 /// {@template notifications_scope}
 /// NotificationsScope widget for managing notifications within the application.
@@ -49,7 +52,8 @@ class _NotificationsScopeState extends State<NotificationsScope> {
   void initState() {
     super.initState();
     _notificationSettingsController = Dependencies.of(context).notificationSettingsController
-      ..checkNotificationPermissions();
+      ..checkNotificationPermissions()
+      ..listenToTaps();
     _lifecycleListener = AppLifecycleListener(onResume: _notificationSettingsController.refreshPermissionStatus);
   }
 
@@ -74,11 +78,25 @@ class _NotificationsScopeState extends State<NotificationsScope> {
 
   /* #endregion */
 
+  /// Return to the home screen, closing screens and dialogs above it, and select the tab of [cycle].
+  void _openTasks(TaskCycle cycle) {
+    final tab = switch (cycle) {
+      TaskCycle.daily => HomeTab.daily,
+      TaskCycle.weekly => HomeTab.weekly,
+    };
+    final octopus = Octopus.instance;
+    Future<void>(() async {
+      await octopus.popAll();
+      await octopus.setArguments((arguments) => arguments[HomeTab.argument] = tab.name);
+    }).ignore();
+  }
+
   @override
   Widget build(BuildContext context) => StateConsumer<NotificationSettingsController, NotificationSettingsState>(
     controller: _notificationSettingsController,
     listener: (context, controller, previous, current) {
       if (current.isIdle && current.shouldRequestPermission) NotificationRequestDialog.show(this.context);
+      if (current.openCycle case final cycle?) _openTasks(cycle);
     },
     builder: (context, state, child) => _InheritedNotifications(
       controller: _notificationSettingsController,

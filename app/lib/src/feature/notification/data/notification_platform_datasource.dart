@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
@@ -5,13 +6,22 @@ import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
-import 'package:uuid/uuid.dart';
 
 /// {@template notification_platform_datasource}
 /// [NotificationPlatformDatasource] checks and requests the notification permission, shows notifications
 /// and schedules them in the operating system through the platform.
 /// {@endtemplate}
 abstract interface class NotificationPlatformDatasource {
+  /// Initialize the platform plugin, register the notification channels and start listening to taps.
+  /// Called once before any other method.
+  Future<void> initialize();
+
+  /// Taps on scheduled notifications while the application runs.
+  Stream<ScheduledNotification> get taps;
+
+  /// The scheduled notification whose tap launched the application, if any.
+  Future<ScheduledNotification?> getLaunchNotification();
+
   /// Whether the platform allows the application to show notifications.
   /// Always `true` on Windows and `false` on other platforms without a supported permission API.
   Future<bool> areNotificationsEnabled();
@@ -59,7 +69,11 @@ abstract interface class NotificationPlatformDatasource {
 /// they are scheduled again on every application start.
 final class NotificationPlatformDatasourceImpl implements NotificationPlatformDatasource {
   /// {@macro notification_platform_datasource}
-  const NotificationPlatformDatasourceImpl(this._plugin);
+  NotificationPlatformDatasourceImpl(this._plugin, {required InitializationSettings initializationSettings})
+    : _initializationSettings = initializationSettings;
+
+  /// Id of notifications shown at once; scheduled notifications use the ids of [ScheduledNotification].
+  static const shownNotificationId = 0;
 
   /// Daily occurrences scheduled ahead on Windows.
   static const windowsDailyOccurrences = 7;
@@ -68,6 +82,8 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   static const windowsWeeklyOccurrences = 4;
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final InitializationSettings _initializationSettings;
+  final StreamController<ScheduledNotification> _taps = StreamController<ScheduledNotification>.broadcast();
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -75,6 +91,36 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   /// Windows has no notification permission API: toasts are allowed unless the user turns them off
   /// in the system settings, which the plugin cannot read. The permission counts as granted.
   bool get _isWindows => _plugin.resolvePlatformSpecificImplementation<FlutterLocalNotificationsWindows>() != null;
+
+  @override
+  Future<void> initialize() async {
+    await _plugin.initialize(
+      settings: _initializationSettings,
+      onDidReceiveNotificationResponse: (response) {
+        if (scheduledNotificationFromPayload(response.payload) case final notification?) _taps.add(notification);
+      },
+    );
+    if (_android case final android?) {
+      for (final channel in NotificationChannel.values) {
+        await android.createNotificationChannel(channel.androidChannel);
+      }
+    }
+  }
+
+  @override
+  Stream<ScheduledNotification> get taps => _taps.stream;
+
+  @override
+  Future<ScheduledNotification?> getLaunchNotification() async {
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    return scheduledNotificationFromPayload(details.notificationResponse?.payload);
+  }
+
+  /// The scheduled notification a payload names; `null` for notifications without a target.
+  @visibleForTesting
+  static ScheduledNotification? scheduledNotificationFromPayload(String? payload) =>
+      payload == null ? null : ScheduledNotification.values.asNameMap()[payload];
 
   @override
   Future<bool> areNotificationsEnabled() async {
@@ -90,7 +136,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   @override
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel}) =>
-      _plugin.show(id: const Uuid().v4().hashCode, title: title, body: body, notificationDetails: channel.details);
+      _plugin.show(id: shownNotificationId, title: title, body: body, notificationDetails: channel.details);
 
   @override
   Future<void> scheduleDaily(
@@ -162,6 +208,8 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         body: body,
         scheduledDate: occurrences.first,
         notificationDetails: notification.channel.details,
+        // The payload names the notification, so a tap can open its tasks.
+        payload: notification.name,
         // Inexact scheduling needs no exact alarm permission; a delay of a few minutes is acceptable here.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: repeat,
@@ -175,6 +223,8 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         body: body,
         scheduledDate: occurrence,
         notificationDetails: notification.channel.details,
+        // The payload names the notification, so a tap can open its tasks.
+        payload: notification.name,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }

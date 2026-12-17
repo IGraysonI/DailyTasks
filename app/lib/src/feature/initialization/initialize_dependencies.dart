@@ -22,7 +22,6 @@ import 'package:daily_tasks/src/feature/notification/controller/notification_set
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
-import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
@@ -172,7 +171,7 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           ),
         );
       },
-      'Prepare local notifications service': (dependencies) async {
+      'Prepare notifications': (dependencies) async {
         // Scheduled notifications are set in local wall clock time.
         tz_data.initializeTimeZones();
         try {
@@ -182,36 +181,26 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           // An unknown zone (e.g. "Etc/Unknown" on Windows) keeps UTC: scheduled notifications arrive shifted.
           l.w('Local time zone is not available, scheduled notifications use UTC: $error', stackTrace);
         }
-        dependencies.flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-        const initializationSettingsAndroid = AndroidInitializationSettings('app_icon');
-        const initializationSettingsWindows = WindowsInitializationSettings(
-          appName: 'Daily Tasks',
-          appUserModelId: 'Com.DailyTasks.App',
-          guid: Config.windowsGuid,
-        );
-        const initializationSettings = InitializationSettings(
-          android: initializationSettingsAndroid,
-          windows: initializationSettingsWindows,
-        );
-        await dependencies.flutterLocalNotificationsPlugin.initialize(
-          settings: initializationSettings,
-          // TODO: Handle notification taps (route by payload); roadmap: "Open the relevant screen on notification tap"
-          // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
-          // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
-        );
-        final androidImplementation = dependencies.flutterLocalNotificationsPlugin
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-        if (androidImplementation != null)
-          for (final channel in NotificationChannel.values)
-            await androidImplementation.createNotificationChannel(channel.androidChannel);
-      },
-      'Prepare notification settings controller': (dependencies) async =>
-          dependencies.notificationSettingsController = NotificationSettingsController(
-            notificationRepository: NotificationRepositoryImpl(
-              NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
-              NotificationPlatformDatasourceImpl(dependencies.flutterLocalNotificationsPlugin),
+        final platformDatasource = NotificationPlatformDatasourceImpl(
+          FlutterLocalNotificationsPlugin(),
+          initializationSettings: const InitializationSettings(
+            android: AndroidInitializationSettings('app_icon'),
+            windows: WindowsInitializationSettings(
+              appName: 'Daily Tasks',
+              appUserModelId: 'Com.DailyTasks.App',
+              guid: Config.windowsGuid,
             ),
           ),
+        );
+        // A tap that launched the application is read later from the launch details, see `listenToTaps`.
+        await platformDatasource.initialize();
+        dependencies.notificationSettingsController = NotificationSettingsController(
+          notificationRepository: NotificationRepositoryImpl(
+            NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
+            platformDatasource,
+          ),
+        );
+      },
       'Connect task progress to reminders': (dependencies) {
         // The task features do not know about notifications: every loaded task list reports its completion state
         // to the notification controller, which decides about the reminders.

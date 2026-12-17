@@ -121,9 +121,7 @@ class _ThemeModeSelector extends StatelessWidget {
                   )
                   .toList(),
               onChanged: (value) => applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(
-                  applicationTheme: applicationSettings.applicationTheme!.copyWith(themeMode: value),
-                ),
+                applicationTheme: applicationSettings.applicationTheme!.copyWith(themeMode: value),
               ),
             ),
           ),
@@ -143,7 +141,6 @@ class _LocaleSelector extends StatefulWidget {
 class _LocaleSelectorState extends State<_LocaleSelector> {
   @override
   Widget build(BuildContext context) {
-    final applicationSettings = ApplicationSettingsScope.settingsOf(context);
     final applicationSettingsController = ApplicationSettingsScope.controllerOf(context);
     return SliverPadding(
       padding: ScaffoldPadding.of(context),
@@ -163,9 +160,7 @@ class _LocaleSelectorState extends State<_LocaleSelector> {
                   .map(
                     (locale) => DropdownMenuItem(
                       value: locale.languageCode,
-                      onTap: () => applicationSettingsController.updateApplicationSettings(
-                        applicationSettings.copyWith(locale: locale),
-                      ),
+                      onTap: () => applicationSettingsController.updateApplicationSettings(locale: locale),
                       child: Text(locale.toLanguageTag()),
                     ),
                   )
@@ -255,9 +250,7 @@ class _DailyTasksResetToggle extends StatelessWidget {
           trailing: Switch(
             value: applicationSettings.resetDailyTasksOnNewDayStart ?? true,
             onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(resetDailyTasksOnNewDayStart: value),
-              );
+              applicationSettingsController.updateApplicationSettings(resetDailyTasksOnNewDayStart: value);
             },
           ),
         ),
@@ -286,9 +279,7 @@ class _WeeklyTasksResetToggle extends StatelessWidget {
           trailing: Switch(
             value: applicationSettings.resetWeeklyTasksOnNewWeekStart ?? true,
             onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(resetWeeklyTasksOnNewWeekStart: value),
-              );
+              applicationSettingsController.updateApplicationSettings(resetWeeklyTasksOnNewWeekStart: value);
             },
           ),
         ),

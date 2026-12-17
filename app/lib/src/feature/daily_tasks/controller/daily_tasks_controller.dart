@@ -10,7 +10,7 @@ part 'daily_tasks_state.dart';
 /// {@template daily_tasks_controller}
 /// Controller for managing and viewing daily tasks.
 /// {@endtemplate}
-final class DailyTasksController extends StateController<DailyTasksState> with DroppableControllerHandler {
+final class DailyTasksController extends StateController<DailyTasksState> with SequentialControllerHandler {
   /// {@macro daily_tasks_controller}
   DailyTasksController({
     required DailyTasksRepository dailyTasksRepository,

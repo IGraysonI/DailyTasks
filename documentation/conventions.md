@@ -102,7 +102,7 @@ sealed class TasksState {
 
 ```dart
 final class TasksController extends StateController<TasksState> 
-    with DroppableControllerHandler {
+    with SequentialControllerHandler {
   TasksController({
     required TasksRepository tasksRepository,
     super.initialState = const TasksState.idle(
@@ -140,7 +140,8 @@ final class TasksController extends StateController<TasksState>
 **Key points:**
 - `StateController<T>` manages state via `setState()`
 - `handle()` wraps asynchronous operations with automatic error and processing-state handling
-- `DroppableControllerHandler` cancels previous operations when new requests arrive (FIFO)
+- `SequentialControllerHandler` queues operations and runs them one after another; `DroppableControllerHandler` is not used, because it silently drops an operation that arrives while another is running
+- An update method takes only the changed values and merges them into the state current when the operation runs, so queued updates do not overwrite each other
 - Methods work with the repository and update the state on success or error
 - The state has two main types: `idle` (ready) and `processing` (in progress)
 

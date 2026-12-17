@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -147,5 +149,23 @@ void main() {
       expect(controller.state.dailyTasks, tasks);
       expect(controller.state.error, isNotNull);
     });
+  });
+
+  test('runs an operation requested while another one is running', () async {
+    // The first operation is slow, so the second one arrives while it is still running.
+    final first = Completer<void>();
+    var calls = 0;
+    when(() => repository.getDailyTasks()).thenAnswer((_) async => []);
+    when(
+      () => repository.toggleTaskCompletetion(any()),
+    ).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
+
+    controller
+      ..toggleTaskCompletion(1)
+      ..toggleTaskCompletion(2);
+    first.complete();
+    await pumpEventQueue();
+
+    verify(() => repository.toggleTaskCompletetion(2)).called(1);
   });
 }

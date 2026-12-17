@@ -38,22 +38,18 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Turning daily or weekly notifications on checks the permission again and shows the permission dialog when it is not granted.
 - On Windows the notification permission counts as granted: the platform has no permission API, so the first-launch dialog is no longer shown there.
 - The notification permission status is read again when the application returns to the foreground (`NotificationSettingsController.refreshPermissionStatus`), so a change made in the system settings is reflected.
-- `NotificationSettingsController` runs operations sequentially (`SequentialControllerHandler`) instead of dropping those that arrive while another is running.
+- All controllers run operations sequentially (`SequentialControllerHandler`) instead of dropping those that arrive while another is running.
+- `ApplicationSettingsController.updateApplicationSettings` takes only the changed values and merges them into the current settings when the operation runs, as `NotificationSettingsController.updateNotificationSettings` does.
+- `conventions.md`: controllers use `SequentialControllerHandler`, and update methods take only the changed values.
 - `NotificationSettingsController.updateNotificationSettings` takes only the changed values (`enableDailyTasksNotifications`, `enableWeeklyTasksNotifications`) and merges them into the current settings when the operation runs, so quick consecutive updates do not overwrite each other.
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.
-- A notification shown, or a settings change made, while another notification operation was running was silently dropped.
+- An operation requested while another one of the same controller was running was silently dropped: a notification shown or a settings change made during another notification operation, a task completed or a reward deleted right after another, deleting logs while they load.
+- `ApplicationSettings` and `NotificationSettings` failed a debug assertion when described (`toString`, test failure messages): `FlagProperty` was created without `ifTrue`/`ifFalse`.
 - The same recursion in `copyWith` of `DailyTasksState`, `WeeklyTasksState`, `DailyTaskRewardsState`, `WeeklyTaskRewardsState` and `ApplicationSettingsState`; covered by state tests.
-
-### Removed
-- `LogBuffer`: it had no readers.
-- `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.
-- Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
-
-### Fixed
 - Dialogs opened through `Octopus.showDialog` (adding and editing tasks and rewards, the notification permission request) and `OctopusTools` in debug builds failed with "No MaterialLocalizations found" since the `material_ui` migration: octopus still uses `package:flutter/material`. `Application` registers `flutter_localizations`' `GlobalMaterialLocalizations.delegate` next to the `material_ui` one until octopus migrates.
 - The notification permission is requested on the first launch: the first launch flag was never stored on a fresh install, so it read as `null` and the request only happened after the user changed a notification setting. A missing flag now counts as the first launch.
 - Notification settings are loaded at startup: `checkNotificationPermissions` put the stored settings only into the permission decision, so the settings screen showed the defaults after every restart. Stored values now replace the defaults in the controller state, including the cleared first launch flag.
@@ -65,6 +61,11 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `NotificationsScope.settingsOf` with `listen: true` now rebuilds dependents when notification settings change.
 - Logs written during initialization after the database connection are now persisted.
 - `NoDataWidget` sizes its picture from the available space instead of the screen size, so it no longer overflows on desktop, in landscape or inside dialogs.
+
+### Removed
+- `LogBuffer`: it had no readers.
+- `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.
+- Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.
 
 # Example use
 ## [Unreleased]

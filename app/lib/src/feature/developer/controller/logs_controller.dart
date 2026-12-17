@@ -9,7 +9,7 @@ part 'logs_state.dart';
 /// {@template logs_controller}
 /// Controller for viewing and deleting stored application logs.
 /// {@endtemplate}
-final class LogsController extends StateController<LogsState> with DroppableControllerHandler {
+final class LogsController extends StateController<LogsState> with SequentialControllerHandler {
   /// {@macro logs_controller}
   LogsController({
     required LogsRepository logsRepository,

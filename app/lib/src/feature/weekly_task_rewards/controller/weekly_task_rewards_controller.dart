@@ -10,7 +10,7 @@ part 'weekly_task_rewards_state.dart';
 /// Controller for managing and viewing weekly task rewards.
 /// {@endtemplate}
 final class WeeklyTaskRewardsController extends StateController<WeeklyTaskRewardsState>
-    with DroppableControllerHandler {
+    with SequentialControllerHandler {
   /// {@macro weekly_task_rewards_controller}
   WeeklyTaskRewardsController({
     required WeeklyTaskRewardsRepository weeklyTaskRewardsRepository,

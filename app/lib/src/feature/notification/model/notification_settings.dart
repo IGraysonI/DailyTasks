@@ -59,9 +59,9 @@ class NotificationSettings with Diagnosticable {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     properties
-      ..add(FlagProperty('enableDailyTasksNotifications', value: enableDailyTasksNotifications))
-      ..add(FlagProperty('enableWeeklyTasksNotifications', value: enableWeeklyTasksNotifications))
-      ..add(FlagProperty('requestInitialPermissions', value: requestInitialPermissions));
+      ..add(DiagnosticsProperty<bool>('enableDailyTasksNotifications', enableDailyTasksNotifications))
+      ..add(DiagnosticsProperty<bool>('enableWeeklyTasksNotifications', enableWeeklyTasksNotifications))
+      ..add(DiagnosticsProperty<bool>('requestInitialPermissions', requestInitialPermissions));
     super.debugFillProperties(properties);
   }
 }

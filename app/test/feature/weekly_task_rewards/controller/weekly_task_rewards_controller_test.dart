@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_tasks/src/feature/weekly_task_rewards/controller/weekly_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/data/weekly_task_rewards_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -122,5 +124,23 @@ void main() {
       expect(controller.state.weeklyTaskRewards, rewards);
       expect(controller.state.error, isNotNull);
     });
+  });
+
+  test('runs an operation requested while another one is running', () async {
+    // The first operation is slow, so the second one arrives while it is still running.
+    final first = Completer<void>();
+    var calls = 0;
+    when(() => repository.getWeeklyTaskRewards()).thenAnswer((_) async => []);
+    when(
+      () => repository.deleteWeeklyTaskReward(any()),
+    ).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
+
+    controller
+      ..deleteWeeklyTaskReward(1)
+      ..deleteWeeklyTaskReward(2);
+    first.complete();
+    await pumpEventQueue();
+
+    verify(() => repository.deleteWeeklyTaskReward(2)).called(1);
   });
 }

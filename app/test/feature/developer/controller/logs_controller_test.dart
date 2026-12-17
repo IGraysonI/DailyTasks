@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_tasks/src/feature/developer/controller/logs_controller.dart';
 import 'package:daily_tasks/src/feature/developer/data/logs_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,5 +60,20 @@ void main() {
       expect(controller.state.logs, logs);
       expect(controller.state.error, isNotNull);
     });
+  });
+
+  test('deletes the logs when asked while they are being fetched', () async {
+    final logs = Completer<List<LogMessage>>();
+    when(() => repository.getLogs()).thenAnswer((_) => logs.future);
+    when(() => repository.deleteAllLogs()).thenAnswer((_) async {});
+
+    controller
+      ..fetchLogs()
+      ..deleteAllLogs();
+    logs.complete([_log('first')]);
+    await pumpEventQueue();
+
+    verify(() => repository.deleteAllLogs()).called(1);
+    expect(controller.state.logs, isEmpty);
   });
 }

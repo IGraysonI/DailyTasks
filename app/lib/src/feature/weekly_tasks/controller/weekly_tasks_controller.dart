@@ -10,7 +10,7 @@ part 'weekly_tasks_state.dart';
 /// {@template weekly_tasks_controller}
 /// Controller for managing and viewing weekly tasks.
 /// {@endtemplate}
-final class WeeklyTasksController extends StateController<WeeklyTasksState> with DroppableControllerHandler {
+final class WeeklyTasksController extends StateController<WeeklyTasksState> with SequentialControllerHandler {
   /// {@macro weekly_tasks_controller}
   WeeklyTasksController({
     required WeeklyTasksRepository weeklyTasksRepository,

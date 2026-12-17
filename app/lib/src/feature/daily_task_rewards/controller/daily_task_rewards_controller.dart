@@ -9,7 +9,7 @@ part 'daily_task_rewards_state.dart';
 /// {@template daily_task_rewards_controller}
 /// Controller for managing and viewing daily task rewards.
 /// {@endtemplate}
-final class DailyTaskRewardsController extends StateController<DailyTaskRewardsState> with DroppableControllerHandler {
+final class DailyTaskRewardsController extends StateController<DailyTaskRewardsState> with SequentialControllerHandler {
   /// {@macro daily_task_rewards_controller}
   DailyTaskRewardsController({
     required DailyTaskRewardsRepository dailyTaskRewardsRepository,

@@ -83,8 +83,8 @@ class ApplicationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<ApplicationTheme>('appTheme', applicationTheme))
       ..add(DiagnosticsProperty<Locale>('locale', locale))
       ..add(DoubleProperty('textScale', textScale))
-      ..add(FlagProperty('resetDailyTasksOnNewDayStart', value: resetDailyTasksOnNewDayStart))
-      ..add(FlagProperty('resetWeeklyTasksOnNewWeekStart', value: resetWeeklyTasksOnNewWeekStart));
+      ..add(DiagnosticsProperty<bool>('resetDailyTasksOnNewDayStart', resetDailyTasksOnNewDayStart))
+      ..add(DiagnosticsProperty<bool>('resetWeeklyTasksOnNewWeekStart', resetWeeklyTasksOnNewWeekStart));
     super.debugFillProperties(properties);
   }
 }

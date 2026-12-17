@@ -30,7 +30,7 @@ abstract interface class NotificationRepository {
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel});
 
   /// Show [notification] every day at [hour]:[minute] local time, replacing its previous schedule.
-  /// The first occurrence is the first one after [notBefore] when it is given.
+  /// The first occurrence is not earlier than [notBefore] when it is given.
   Future<void> scheduleDaily(
     ScheduledNotification notification, {
     required String title,
@@ -41,7 +41,7 @@ abstract interface class NotificationRepository {
   });
 
   /// Show [notification] every week on [weekday] at [hour]:[minute] local time, replacing its previous schedule.
-  /// The first occurrence is the first one after [notBefore] when it is given.
+  /// The first occurrence is not earlier than [notBefore] when it is given.
   Future<void> scheduleWeekly(
     ScheduledNotification notification, {
     required String title,

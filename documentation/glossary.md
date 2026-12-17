@@ -197,7 +197,7 @@ User settings of the application.
 An alert to the user about an event in the application.
 
 **Types:**
-- **Reminder** — a reminder about incomplete tasks of a cycle (daily at 20:00, weekly on Sunday at 18:00); moves to the next cycle when all tasks are completed
+- **Reminder** — a reminder about incomplete tasks of a cycle (daily at 20:00 and weekly on Sunday at 18:00 by default, the time is configurable); moves to the next cycle when all tasks are completed
 - **Daily Start** — a notification at the start of the day
 - **Weekly Start** — a notification at the start of the week
 - **Milestone** — reaching a certain level of progress (planned)

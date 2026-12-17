@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_equals_and_hash_code_on_mutable_classes
 
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:flutter/foundation.dart';
 
 /// {@template notification_settings}
@@ -12,8 +13,24 @@ class NotificationSettings with Diagnosticable {
     this.enableWeeklyTasksNotifications,
     this.enableDailyReminder,
     this.enableWeeklyReminder,
+    this.dayStartTime,
+    this.weekStartTime,
+    this.dailyReminderTime,
+    this.weeklyReminderTime,
     this.requestInitialPermissions,
   });
+
+  /// Default time of the start of day notification.
+  static const defaultDayStartTime = NotificationTime(9);
+
+  /// Default time of the start of week notification.
+  static const defaultWeekStartTime = NotificationTime(9);
+
+  /// Default time of the reminder about incomplete daily tasks.
+  static const defaultDailyReminderTime = NotificationTime(20);
+
+  /// Default time of the reminder about incomplete weekly tasks.
+  static const defaultWeeklyReminderTime = NotificationTime(18);
 
   /// The default notification settings.
   static const defaultSettings = NotificationSettings(
@@ -21,6 +38,10 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyTasksNotifications: true,
     enableDailyReminder: true,
     enableWeeklyReminder: true,
+    dayStartTime: defaultDayStartTime,
+    weekStartTime: defaultWeekStartTime,
+    dailyReminderTime: defaultDailyReminderTime,
+    weeklyReminderTime: defaultWeeklyReminderTime,
     requestInitialPermissions: true,
   );
 
@@ -36,6 +57,18 @@ class NotificationSettings with Diagnosticable {
   /// Enable the reminder about incomplete weekly tasks.
   final bool? enableWeeklyReminder;
 
+  /// Time of the start of day notification.
+  final NotificationTime? dayStartTime;
+
+  /// Time of the start of week notification, on Monday.
+  final NotificationTime? weekStartTime;
+
+  /// Time of the reminder about incomplete daily tasks.
+  final NotificationTime? dailyReminderTime;
+
+  /// Time of the reminder about incomplete weekly tasks, on Sunday.
+  final NotificationTime? weeklyReminderTime;
+
   /// Request initial notification permissions.
   final bool? requestInitialPermissions;
 
@@ -45,12 +78,20 @@ class NotificationSettings with Diagnosticable {
     bool? enableWeeklyTasksNotifications,
     bool? enableDailyReminder,
     bool? enableWeeklyReminder,
+    NotificationTime? dayStartTime,
+    NotificationTime? weekStartTime,
+    NotificationTime? dailyReminderTime,
+    NotificationTime? weeklyReminderTime,
     bool? requestInitialPermissions,
   }) => NotificationSettings(
     enableDailyTasksNotifications: enableDailyTasksNotifications ?? this.enableDailyTasksNotifications,
     enableWeeklyTasksNotifications: enableWeeklyTasksNotifications ?? this.enableWeeklyTasksNotifications,
     enableDailyReminder: enableDailyReminder ?? this.enableDailyReminder,
     enableWeeklyReminder: enableWeeklyReminder ?? this.enableWeeklyReminder,
+    dayStartTime: dayStartTime ?? this.dayStartTime,
+    weekStartTime: weekStartTime ?? this.weekStartTime,
+    dailyReminderTime: dailyReminderTime ?? this.dailyReminderTime,
+    weeklyReminderTime: weeklyReminderTime ?? this.weeklyReminderTime,
     requestInitialPermissions: requestInitialPermissions ?? this.requestInitialPermissions,
   );
 
@@ -62,6 +103,10 @@ class NotificationSettings with Diagnosticable {
         other.enableWeeklyTasksNotifications == enableWeeklyTasksNotifications &&
         other.enableDailyReminder == enableDailyReminder &&
         other.enableWeeklyReminder == enableWeeklyReminder &&
+        other.dayStartTime == dayStartTime &&
+        other.weekStartTime == weekStartTime &&
+        other.dailyReminderTime == dailyReminderTime &&
+        other.weeklyReminderTime == weeklyReminderTime &&
         other.requestInitialPermissions == requestInitialPermissions;
   }
 
@@ -71,6 +116,10 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyTasksNotifications,
     enableDailyReminder,
     enableWeeklyReminder,
+    dayStartTime,
+    weekStartTime,
+    dailyReminderTime,
+    weeklyReminderTime,
     requestInitialPermissions,
   );
 
@@ -81,6 +130,10 @@ class NotificationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<bool>('enableWeeklyTasksNotifications', enableWeeklyTasksNotifications))
       ..add(DiagnosticsProperty<bool>('enableDailyReminder', enableDailyReminder))
       ..add(DiagnosticsProperty<bool>('enableWeeklyReminder', enableWeeklyReminder))
+      ..add(DiagnosticsProperty<NotificationTime>('dayStartTime', dayStartTime))
+      ..add(DiagnosticsProperty<NotificationTime>('weekStartTime', weekStartTime))
+      ..add(DiagnosticsProperty<NotificationTime>('dailyReminderTime', dailyReminderTime))
+      ..add(DiagnosticsProperty<NotificationTime>('weeklyReminderTime', weeklyReminderTime))
       ..add(DiagnosticsProperty<bool>('requestInitialPermissions', requestInitialPermissions));
     super.debugFillProperties(properties);
   }

@@ -34,7 +34,7 @@ abstract interface class NotificationPlatformDatasource {
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel});
 
   /// Show [notification] every day at [hour]:[minute] local time, replacing its previous schedule.
-  /// The first occurrence is the first one after [notBefore] when it is given.
+  /// The first occurrence is not earlier than [notBefore] when it is given.
   Future<void> scheduleDaily(
     ScheduledNotification notification, {
     required String title,
@@ -46,7 +46,7 @@ abstract interface class NotificationPlatformDatasource {
 
   /// Show [notification] every week on [weekday] ([DateTime.monday]..[DateTime.sunday]) at [hour]:[minute]
   /// local time, replacing its previous schedule.
-  /// The first occurrence is the first one after [notBefore] when it is given.
+  /// The first occurrence is not earlier than [notBefore] when it is given.
   Future<void> scheduleWeekly(
     ScheduledNotification notification, {
     required String title,
@@ -64,9 +64,9 @@ abstract interface class NotificationPlatformDatasource {
 /// {@macro notification_platform_datasource}
 ///
 /// Scheduling is supported on Android and Windows; on other platforms it does nothing.
-/// Android repeats a schedule itself. Windows shows a scheduled toast only once, so the next
-/// [windowsDailyOccurrences] or [windowsWeeklyOccurrences] occurrences are scheduled one by one;
-/// they are scheduled again on every application start.
+/// Android repeats a schedule without `notBefore` itself. Windows shows a scheduled toast only once, and Android cannot
+/// delay the start of a repeating schedule, so in these cases the next [dailyOccurrences] or [weeklyOccurrences]
+/// occurrences are scheduled one by one; they are scheduled again on every application start.
 final class NotificationPlatformDatasourceImpl implements NotificationPlatformDatasource {
   /// {@macro notification_platform_datasource}
   NotificationPlatformDatasourceImpl(this._plugin, {required InitializationSettings initializationSettings})
@@ -75,11 +75,11 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   /// Id of notifications shown at once; scheduled notifications use the ids of [ScheduledNotification].
   static const shownNotificationId = 0;
 
-  /// Daily occurrences scheduled ahead on Windows.
-  static const windowsDailyOccurrences = 7;
+  /// Daily occurrences scheduled ahead when they are scheduled one by one.
+  static const dailyOccurrences = 7;
 
-  /// Weekly occurrences scheduled ahead on Windows.
-  static const windowsWeeklyOccurrences = 4;
+  /// Weekly occurrences scheduled ahead when they are scheduled one by one.
+  static const weeklyOccurrences = 4;
 
   final FlutterLocalNotificationsPlugin _plugin;
   final InitializationSettings _initializationSettings;
@@ -150,13 +150,9 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     notification,
     title: title,
     body: body,
-    occurrences: scheduledOccurrences(
-      _scheduleFrom(notBefore),
-      hour: hour,
-      minute: minute,
-      count: _isWindows ? windowsDailyOccurrences : 1,
-    ),
-    repeat: DateTimeComponents.time,
+    hour: hour,
+    minute: minute,
+    notBefore: notBefore,
   );
 
   @override
@@ -172,90 +168,92 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     notification,
     title: title,
     body: body,
-    occurrences: scheduledOccurrences(
-      _scheduleFrom(notBefore),
-      weekday: weekday,
-      hour: hour,
-      minute: minute,
-      count: _isWindows ? windowsWeeklyOccurrences : 1,
-    ),
-    repeat: DateTimeComponents.dayOfWeekAndTime,
+    weekday: weekday,
+    hour: hour,
+    minute: minute,
+    notBefore: notBefore,
   );
 
   @override
   Future<void> cancelScheduled(ScheduledNotification notification) async {
     if (_android == null && !_isWindows) return;
     await _plugin.cancel(id: notification.id);
-    for (var i = 0; i < math.max(windowsDailyOccurrences, windowsWeeklyOccurrences); i++) {
+    for (var i = 0; i < math.max(dailyOccurrences, weeklyOccurrences); i++) {
       await _plugin.cancel(id: occurrenceId(notification, i));
     }
   }
 
+  /// Schedule [notification] every day, or every week on [weekday].
   Future<void> _schedule(
     ScheduledNotification notification, {
     required String title,
     required String body,
-    required List<tz.TZDateTime> occurrences,
-    required DateTimeComponents repeat,
+    required int hour,
+    required int minute,
+    int? weekday,
+    DateTime? notBefore,
   }) async {
     if (_android == null && !_isWindows) return;
-    // Scheduling the same id again may add a second toast on Windows, so the previous schedule is removed first.
+    // Scheduling the same id again may add a second toast on Windows, and the occurrences scheduled one by one have
+    // their own ids, so the previous schedule is removed first.
     await cancelScheduled(notification);
-    if (_android != null) {
-      await _plugin.zonedSchedule(
-        id: notification.id,
-        title: title,
-        body: body,
-        scheduledDate: occurrences.first,
-        notificationDetails: notification.channel.details,
-        // The payload names the notification, so a tap can open its tasks.
-        payload: notification.name,
-        // Inexact scheduling needs no exact alarm permission; a delay of a few minutes is acceptable here.
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: repeat,
-      );
-      return;
-    }
+    // The Android plugin ignores the date of a repeating schedule and starts it at the next matching time, so a
+    // schedule with [notBefore] cannot repeat itself.
+    final repeats = _android != null && notBefore == null;
+    final occurrences = scheduledOccurrences(
+      tz.TZDateTime.now(tz.local),
+      notBefore: notBefore == null ? null : tz.TZDateTime.from(notBefore, tz.local),
+      weekday: weekday,
+      hour: hour,
+      minute: minute,
+      count: switch (weekday) {
+        _ when repeats => 1,
+        null => dailyOccurrences,
+        _ => weeklyOccurrences,
+      },
+    );
     for (final (index, occurrence) in occurrences.indexed) {
       await _plugin.zonedSchedule(
-        id: occurrenceId(notification, index),
+        id: repeats ? notification.id : occurrenceId(notification, index),
         title: title,
         body: body,
         scheduledDate: occurrence,
         notificationDetails: notification.channel.details,
         // The payload names the notification, so a tap can open its tasks.
         payload: notification.name,
+        // Inexact scheduling needs no exact alarm permission; a delay of a few minutes is acceptable here.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: switch (weekday) {
+          _ when !repeats => null,
+          null => DateTimeComponents.time,
+          _ => DateTimeComponents.dayOfWeekAndTime,
+        },
       );
     }
   }
 
-  /// Occurrences are searched after the current time, or after [notBefore] when it is later.
-  static tz.TZDateTime _scheduleFrom(DateTime? notBefore) {
-    final now = tz.TZDateTime.now(tz.local);
-    if (notBefore == null) return now;
-    final from = tz.TZDateTime.from(notBefore, tz.local);
-    return from.isAfter(now) ? from : now;
-  }
-
-  /// Id of the [index]-th occurrence of [notification] scheduled one by one on Windows.
+  /// Id of the [index]-th occurrence of [notification] when the occurrences are scheduled one by one.
   @visibleForTesting
   static int occurrenceId(ScheduledNotification notification, int index) => notification.id * 100 + index;
 
-  /// The next [count] occurrences after [now] at [hour]:[minute]: every day, or every week on [weekday].
+  /// The next [count] occurrences at [hour]:[minute], every day or every week on [weekday]:
+  /// after [now] and, when [notBefore] is given, not earlier than it.
   /// Occurrences keep the wall clock time across daylight saving changes.
   @visibleForTesting
   static List<tz.TZDateTime> scheduledOccurrences(
     tz.TZDateTime now, {
     required int hour,
     required int minute,
+    tz.TZDateTime? notBefore,
     int? weekday,
     int count = 1,
   }) {
+    final from = notBefore != null && notBefore.isAfter(now) ? notBefore : now;
     final period = weekday == null ? 1 : DateTime.daysPerWeek;
-    var firstDay = weekday == null ? 0 : (weekday - now.weekday) % DateTime.daysPerWeek;
-    if (!_at(now, firstDay, hour, minute).isAfter(now)) firstDay += period;
-    return [for (var i = 0; i < count; i++) _at(now, firstDay + i * period, hour, minute)];
+    var firstDay = weekday == null ? 0 : (weekday - from.weekday) % DateTime.daysPerWeek;
+    final first = _at(from, firstDay, hour, minute);
+    if (!first.isAfter(now) || first.isBefore(from)) firstDay += period;
+    return [for (var i = 0; i < count; i++) _at(from, firstDay + i * period, hour, minute)];
   }
 
   /// [hour]:[minute] on the day [dayOffset] days after [date], in the location of [date].

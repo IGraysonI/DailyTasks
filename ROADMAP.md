@@ -5,7 +5,8 @@
 
 * Notifications
    * Verify scheduled toasts on Windows when the application is closed (not MSIX-packaged)
-   * Configurable notification times (start of day/week at 09:00, reminders at 20:00 and Sunday 18:00)
+   * Several reminders per cycle
+   * Quiet hours
 
 * UI
    * Improved task visualization (e.g., progress bars, color coding)

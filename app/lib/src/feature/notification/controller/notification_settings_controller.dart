@@ -8,6 +8,7 @@ import 'package:daily_tasks/src/feature/notification/enum/reminder_start.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:flutter/foundation.dart';
 
 part 'notification_settings_state.dart';
@@ -29,20 +30,8 @@ final class NotificationSettingsController extends StateController<NotificationS
   }) : _notificationRepository = notificationRepository,
        _now = now;
 
-  /// Local hour of the start of day and start of week notifications.
-  static const notificationHour = 9;
-
-  /// Local minute of the start of day and start of week notifications.
-  static const notificationMinute = 0;
-
-  /// Local hour of the reminder about incomplete daily tasks.
-  static const dailyReminderHour = 20;
-
   /// Day of the reminder about incomplete weekly tasks: the last day of the weekly cycle.
   static const weeklyReminderWeekday = DateTime.sunday;
-
-  /// Local hour of the reminder about incomplete weekly tasks.
-  static const weeklyReminderHour = 18;
 
   final NotificationRepository _notificationRepository;
   final DateTime Function() _now;
@@ -124,6 +113,10 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyTasksNotifications: stored?.enableWeeklyTasksNotifications,
         enableDailyReminder: stored?.enableDailyReminder,
         enableWeeklyReminder: stored?.enableWeeklyReminder,
+        dayStartTime: stored?.dayStartTime,
+        weekStartTime: stored?.weekStartTime,
+        dailyReminderTime: stored?.dailyReminderTime,
+        weeklyReminderTime: stored?.weeklyReminderTime,
         requestInitialPermissions: requestInitialPermissions,
       );
       setState(
@@ -236,6 +229,10 @@ final class NotificationSettingsController extends StateController<NotificationS
     bool? enableWeeklyTasksNotifications,
     bool? enableDailyReminder,
     bool? enableWeeklyReminder,
+    NotificationTime? dayStartTime,
+    NotificationTime? weekStartTime,
+    NotificationTime? dailyReminderTime,
+    NotificationTime? weeklyReminderTime,
   }) => handle(
     () async {
       final previous = state.notificationSettings;
@@ -251,6 +248,10 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
         enableDailyReminder: enableDailyReminder,
         enableWeeklyReminder: enableWeeklyReminder,
+        dayStartTime: dayStartTime,
+        weekStartTime: weekStartTime,
+        dailyReminderTime: dailyReminderTime,
+        weeklyReminderTime: weeklyReminderTime,
       );
       // The DataSource writes only non-null fields.
       await _notificationRepository.setNotificationSettings(changes);
@@ -259,6 +260,10 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
         enableDailyReminder: enableDailyReminder,
         enableWeeklyReminder: enableWeeklyReminder,
+        dayStartTime: dayStartTime,
+        weekStartTime: weekStartTime,
+        dailyReminderTime: dailyReminderTime,
+        weeklyReminderTime: weeklyReminderTime,
       );
       final turnedOn =
           (enableDailyTasksNotifications == true && previous.enableDailyTasksNotifications != true) ||
@@ -334,12 +339,13 @@ final class NotificationSettingsController extends StateController<NotificationS
         if (!(settings.enableDailyReminder ?? true) || start == ReminderStart.none) {
           return _notificationRepository.cancelScheduled(ScheduledNotification.dailyReminder);
         }
+        final time = settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime;
         await _notificationRepository.scheduleDaily(
           ScheduledNotification.dailyReminder,
           title: 'Daily tasks',
           body: 'You have unfinished daily tasks.',
-          hour: dailyReminderHour,
-          minute: 0,
+          hour: time.hour,
+          minute: time.minute,
           // Tomorrow 00:00: the start of the next daily cycle.
           notBefore: start == ReminderStart.nextCycle ? DateTime(now.year, now.month, now.day + 1) : null,
         );
@@ -347,13 +353,14 @@ final class NotificationSettingsController extends StateController<NotificationS
         if (!(settings.enableWeeklyReminder ?? true) || start == ReminderStart.none) {
           return _notificationRepository.cancelScheduled(ScheduledNotification.weeklyReminder);
         }
+        final time = settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime;
         await _notificationRepository.scheduleWeekly(
           ScheduledNotification.weeklyReminder,
           title: 'Weekly tasks',
           body: 'You have unfinished weekly tasks.',
           weekday: weeklyReminderWeekday,
-          hour: weeklyReminderHour,
-          minute: 0,
+          hour: time.hour,
+          minute: time.minute,
           // Next Monday 00:00: the start of the next weekly cycle.
           notBefore: start == ReminderStart.nextCycle
               ? DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday) + DateTime.daysPerWeek)
@@ -369,24 +376,26 @@ final class NotificationSettingsController extends StateController<NotificationS
   Future<void> _syncSchedules(NotificationSettings settings) async {
     // Settings that are not stored count as enabled, as in the settings screen.
     if (settings.enableDailyTasksNotifications ?? true) {
+      final time = settings.dayStartTime ?? NotificationSettings.defaultDayStartTime;
       await _notificationRepository.scheduleDaily(
         ScheduledNotification.dayStart,
         title: 'New day',
         body: 'Your daily tasks are ready.',
-        hour: notificationHour,
-        minute: notificationMinute,
+        hour: time.hour,
+        minute: time.minute,
       );
     } else {
       await _notificationRepository.cancelScheduled(ScheduledNotification.dayStart);
     }
     if (settings.enableWeeklyTasksNotifications ?? true) {
+      final time = settings.weekStartTime ?? NotificationSettings.defaultWeekStartTime;
       await _notificationRepository.scheduleWeekly(
         ScheduledNotification.weekStart,
         title: 'New week',
         body: 'Your weekly tasks are ready.',
         weekday: DateTime.monday,
-        hour: notificationHour,
-        minute: notificationMinute,
+        hour: time.hour,
+        minute: time.minute,
       );
     } else {
       await _notificationRepository.cancelScheduled(ScheduledNotification.weekStart);

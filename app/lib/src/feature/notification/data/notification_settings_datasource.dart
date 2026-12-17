@@ -1,5 +1,6 @@
 import 'package:daily_tasks/src/common/util/persisted_entry.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// {@template notification_settings_datasource}
@@ -62,6 +63,27 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     key: '$key.enableWeeklyReminder',
   );
 
+  // Times are stored as minutes since midnight.
+  late final _dayStartTime = IntPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.dayStartTime',
+  );
+
+  late final _weekStartTime = IntPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.weekStartTime',
+  );
+
+  late final _dailyReminderTime = IntPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.dailyReminderTime',
+  );
+
+  late final _weeklyReminderTime = IntPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.weeklyReminderTime',
+  );
+
   late final _requestInitialPermissions = BoolPreferencesEntry(
     sharedPreferences: sharedPreferences,
     key: '$key.requestInitialPermissions',
@@ -73,11 +95,19 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     final enableWeeklyTasksNotifications = await _enableWeeklyTasksNotifications.read();
     final enableDailyReminder = await _enableDailyReminder.read();
     final enableWeeklyReminder = await _enableWeeklyReminder.read();
+    final dayStartTime = NotificationTime.fromMinutesOfDay(await _dayStartTime.read());
+    final weekStartTime = NotificationTime.fromMinutesOfDay(await _weekStartTime.read());
+    final dailyReminderTime = NotificationTime.fromMinutesOfDay(await _dailyReminderTime.read());
+    final weeklyReminderTime = NotificationTime.fromMinutesOfDay(await _weeklyReminderTime.read());
     final requestInitialPermissions = await _requestInitialPermissions.read();
     if (enableDailyTasksNotifications == null &&
         enableWeeklyTasksNotifications == null &&
         enableDailyReminder == null &&
         enableWeeklyReminder == null &&
+        dayStartTime == null &&
+        weekStartTime == null &&
+        dailyReminderTime == null &&
+        weeklyReminderTime == null &&
         requestInitialPermissions == null) {
       return null;
     }
@@ -86,6 +116,10 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
       enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
       enableDailyReminder: enableDailyReminder,
       enableWeeklyReminder: enableWeeklyReminder,
+      dayStartTime: dayStartTime,
+      weekStartTime: weekStartTime,
+      dailyReminderTime: dailyReminderTime,
+      weeklyReminderTime: weeklyReminderTime,
       requestInitialPermissions: requestInitialPermissions,
     );
   }
@@ -96,6 +130,10 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     _enableWeeklyTasksNotifications.remove(),
     _enableDailyReminder.remove(),
     _enableWeeklyReminder.remove(),
+    _dayStartTime.remove(),
+    _weekStartTime.remove(),
+    _dailyReminderTime.remove(),
+    _weeklyReminderTime.remove(),
     _requestInitialPermissions.remove(),
   ).wait;
 
@@ -112,6 +150,18 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     }
     if (value.enableWeeklyReminder != null) {
       await _enableWeeklyReminder.set(value.enableWeeklyReminder!);
+    }
+    if (value.dayStartTime != null) {
+      await _dayStartTime.set(value.dayStartTime!.minutesOfDay);
+    }
+    if (value.weekStartTime != null) {
+      await _weekStartTime.set(value.weekStartTime!.minutesOfDay);
+    }
+    if (value.dailyReminderTime != null) {
+      await _dailyReminderTime.set(value.dailyReminderTime!.minutesOfDay);
+    }
+    if (value.weeklyReminderTime != null) {
+      await _weeklyReminderTime.set(value.weeklyReminderTime!.minutesOfDay);
     }
     if (value.requestInitialPermissions != null) {
       await _requestInitialPermissions.set(value.requestInitialPermissions!);

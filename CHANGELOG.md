@@ -6,9 +6,10 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- Configurable times of the start of day, start of week and reminder notifications: a tap on a notification row in the settings opens a time picker. `NotificationTime` and the fields `dayStartTime`, `weekStartTime`, `dailyReminderTime` and `weeklyReminderTime` of `NotificationSettings`, stored as minutes since midnight; a missing or invalid value falls back to the default (09:00, 09:00, 20:00, 18:00).
 - A tap on a scheduled notification opens the home screen on the tab of its cycle (daily or weekly), also when the tap launched the application: `NotificationPlatformDatasource.taps` and `getLaunchNotification`, `NotificationSettingsController.listenToTaps` with the one-shot state field `openCycle`, and the `tab` router argument (`HomeTab`) that `HomeScreen` follows and writes back on manual tab changes.
 - Reminders about incomplete tasks (ADR `2026-12-17-task-reminders`): daily at 20:00 and weekly on Sunday at 18:00, with their own settings switches (`enableDailyReminder`, `enableWeeklyReminder`). `NotificationSettingsController.updateCycleProgress` receives the completion state of each cycle from the task controllers (wired in initialization) and moves the reminder to the next cycle when all tasks are completed, or cancels it when the cycle has no tasks.
-- `notBefore` for `scheduleDaily` and `scheduleWeekly`: the first occurrence is the first one after it.
+- `notBefore` for `scheduleDaily` and `scheduleWeekly`: the first occurrence is not earlier than it.
 - `TaskCycle` and `ReminderStart` enums.
 - Start of day (daily, 09:00) and start of week (Monday, 09:00) notifications, scheduled in the operating system by `NotificationSettingsController` according to the notification settings (ADR `2026-12-15-scheduled-notifications`). Android repeats the schedule itself with inexact scheduling; Windows schedules the next 7 daily and 4 weekly occurrences and renews them on every start.
 - `ScheduledNotification` enum with stable ids for scheduled notifications.
@@ -51,6 +52,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- On Android the reminder of a completed cycle was still shown in that cycle: the plugin ignores the date of a repeating schedule. A schedule with `notBefore` is now scheduled as single occurrences (7 daily or 4 weekly), as on Windows.
 - The notification permission dialog reopened after "Request Permission", after "Not Now" and on every settings change: `shouldRequestPermission` is now set only by the state that decided to ask.
 - `NotificationSettingsState.copyWith` called itself recursively.
 - An operation requested while another one of the same controller was running was silently dropped: a notification shown or a settings change made during another notification operation, a task completed or a reward deleted right after another, deleting logs while they load.

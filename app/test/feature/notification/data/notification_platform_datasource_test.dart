@@ -1,8 +1,37 @@
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
+class _FakeAndroidPlugin extends Fake implements AndroidFlutterLocalNotificationsPlugin {}
+
+typedef _Scheduled = ({int id, tz.TZDateTime date, DateTimeComponents? repeat});
+
+/// Records what reaches the plugin on Android.
+class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
+  final List<_Scheduled> scheduled = [];
+
+  @override
+  T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() =>
+      T == AndroidFlutterLocalNotificationsPlugin ? _FakeAndroidPlugin() as T : null;
+
+  @override
+  Future<void> cancel({required int id, String? tag}) async => scheduled.removeWhere((item) => item.id == id);
+
+  @override
+  Future<void> zonedSchedule({
+    required int id,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails notificationDetails,
+    required AndroidScheduleMode androidScheduleMode,
+    String? title,
+    String? body,
+    String? payload,
+    DateTimeComponents? matchDateTimeComponents,
+  }) async => scheduled.add((id: id, date: scheduledDate, repeat: matchDateTimeComponents));
+}
 
 void main() {
   late tz.Location berlin;
@@ -63,24 +92,33 @@ void main() {
     });
   });
 
-  group('NotificationPlatformDatasourceImpl.scheduledOccurrences from the next cycle', () {
-    test('a daily reminder searched from tomorrow 00:00 is tomorrow', () {
-      expect(
-        NotificationPlatformDatasourceImpl.scheduledOccurrences(at(2026, 12, 17), hour: 20, minute: 0),
-        [at(2026, 12, 17, 20)],
-      );
+  group('NotificationPlatformDatasourceImpl.scheduledOccurrences with notBefore', () {
+    final now = DateTime(2026, 12, 16, 12);
+
+    List<tz.TZDateTime> from(tz.TZDateTime notBefore, {required int hour, int? weekday}) =>
+        NotificationPlatformDatasourceImpl.scheduledOccurrences(
+          at(now.year, now.month, now.day, now.hour),
+          notBefore: notBefore,
+          weekday: weekday,
+          hour: hour,
+          minute: 0,
+        );
+
+    test('a daily reminder from tomorrow 00:00 is tomorrow', () {
+      expect(from(at(2026, 12, 17), hour: 20), [at(2026, 12, 17, 20)]);
     });
 
-    test('a Sunday reminder searched from next Monday 00:00 is the Sunday after it', () {
-      expect(
-        NotificationPlatformDatasourceImpl.scheduledOccurrences(
-          at(2026, 12, 21),
-          weekday: DateTime.sunday,
-          hour: 18,
-          minute: 0,
-        ),
-        [at(2026, 12, 27, 18)],
-      );
+    test('an occurrence exactly at notBefore counts', () {
+      expect(from(at(2026, 12, 17), hour: 0), [at(2026, 12, 17)]);
+    });
+
+    test('a Sunday reminder from next Monday 00:00 is the Sunday after it', () {
+      expect(from(at(2026, 12, 21), hour: 18, weekday: DateTime.sunday), [at(2026, 12, 27, 18)]);
+    });
+
+    test('notBefore in the past has no effect', () {
+      expect(from(at(2026, 12, 1), hour: 20), [at(2026, 12, 16, 20)]);
+      expect(from(at(2026, 12, 1), hour: 12), [at(2026, 12, 17, 12)]);
     });
   });
 
@@ -97,12 +135,56 @@ void main() {
     });
   });
 
+  group('NotificationPlatformDatasourceImpl on Android', () {
+    late _FakePlugin plugin;
+    late NotificationPlatformDatasource datasource;
+
+    setUp(() {
+      tz.setLocalLocation(berlin);
+      plugin = _FakePlugin();
+      datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+    });
+
+    Future<void> scheduleDaily({DateTime? notBefore}) => datasource.scheduleDaily(
+      ScheduledNotification.dailyReminder,
+      title: 'Title',
+      body: 'Body',
+      hour: 20,
+      minute: 0,
+      notBefore: notBefore,
+    );
+
+    test('repeats a schedule without notBefore itself', () async {
+      await scheduleDaily();
+
+      expect(plugin.scheduled.single.repeat, DateTimeComponents.time);
+    });
+
+    test('does not repeat a schedule with notBefore, because the plugin would ignore its date', () async {
+      final now = tz.TZDateTime.now(berlin);
+      final tomorrow = tz.TZDateTime(berlin, now.year, now.month, now.day + 1);
+
+      await scheduleDaily(notBefore: tomorrow);
+
+      expect(plugin.scheduled, hasLength(NotificationPlatformDatasourceImpl.dailyOccurrences));
+      expect(plugin.scheduled.map((item) => item.repeat), everyElement(isNull));
+      expect(plugin.scheduled.first.date, tz.TZDateTime(berlin, now.year, now.month, now.day + 1, 20));
+    });
+
+    test('scheduling again replaces the occurrences scheduled one by one', () async {
+      await scheduleDaily(notBefore: tz.TZDateTime.now(berlin).add(const Duration(days: 1)));
+      await scheduleDaily();
+
+      expect(plugin.scheduled, hasLength(1));
+    });
+  });
+
   test('occurrence ids do not overlap with each other or with the id of shown notifications', () {
     final ids = [
       NotificationPlatformDatasourceImpl.shownNotificationId,
       for (final notification in ScheduledNotification.values) ...[
         notification.id,
-        for (var i = 0; i < NotificationPlatformDatasourceImpl.windowsDailyOccurrences; i++)
+        for (var i = 0; i < NotificationPlatformDatasourceImpl.dailyOccurrences; i++)
           NotificationPlatformDatasourceImpl.occurrenceId(notification, i),
       ],
     ];

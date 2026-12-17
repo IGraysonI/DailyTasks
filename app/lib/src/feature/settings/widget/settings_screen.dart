@@ -1,3 +1,5 @@
+import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
 import 'package:localization/localization.dart';
@@ -78,10 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         // --- Notifications --- //
         const GroupSeparator(title: 'Notifications'),
-        const _DailyNotificationSettings(),
-        const _WeeklyNotificationSettings(),
-        const _DailyReminderSettings(),
-        const _WeeklyReminderSettings(),
+        const _NotificationSettings(),
 
         // --- Tasks reset --- //
         const GroupSeparator(title: 'Tasks reset'),
@@ -176,115 +175,94 @@ class _LocaleSelectorState extends State<_LocaleSelector> {
   }
 }
 
-class _DailyNotificationSettings extends StatelessWidget {
-  const _DailyNotificationSettings();
+class _NotificationSettings extends StatelessWidget {
+  const _NotificationSettings();
 
   @override
   Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
+    final settings = NotificationsScope.settingsOf(context);
+    final controller = NotificationsScope.controllerOf(context);
     return SliverPadding(
       padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Daily Notifications'),
-          subtitle: const Text(
-            'A notification at 09:00 when a new day starts.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      sliver: SliverList.list(
+        children: [
+          _NotificationSettingTile(
+            title: 'Daily Notifications',
+            description: (time) => 'A notification at $time when a new day starts.',
+            time: settings.dayStartTime ?? NotificationSettings.defaultDayStartTime,
+            isEnabled: settings.enableDailyTasksNotifications ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyTasksNotifications: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(dayStartTime: time),
           ),
-          trailing: Switch(
-            value: notificationSettings.enableDailyTasksNotifications ?? true,
-            onChanged: (value) =>
-                notificationSettingsController.updateNotificationSettings(enableDailyTasksNotifications: value),
+          _NotificationSettingTile(
+            title: 'Weekly Notifications',
+            description: (time) => 'A notification on Monday at $time when a new week starts.',
+            time: settings.weekStartTime ?? NotificationSettings.defaultWeekStartTime,
+            isEnabled: settings.enableWeeklyTasksNotifications ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyTasksNotifications: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(weekStartTime: time),
           ),
-        ),
+          _NotificationSettingTile(
+            title: 'Daily Reminder',
+            description: (time) => 'A reminder at $time while daily tasks are unfinished.',
+            time: settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime,
+            isEnabled: settings.enableDailyReminder ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyReminder: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(dailyReminderTime: time),
+          ),
+          _NotificationSettingTile(
+            title: 'Weekly Reminder',
+            description: (time) => 'A reminder on Sunday at $time while weekly tasks are unfinished.',
+            time: settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime,
+            isEnabled: settings.enableWeeklyReminder ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyReminder: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(weeklyReminderTime: time),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _WeeklyNotificationSettings extends StatelessWidget {
-  const _WeeklyNotificationSettings();
+/// Switch of one notification; a tap on the tile changes the time while the notification is enabled.
+class _NotificationSettingTile extends StatelessWidget {
+  const _NotificationSettingTile({
+    required this.title,
+    required this.description,
+    required this.time,
+    required this.isEnabled,
+    required this.onEnabledChanged,
+    required this.onTimeChanged,
+  });
+
+  final String title;
+
+  /// Builds the description from the time formatted for the device.
+  final String Function(String time) description;
+  final NotificationTime time;
+  final bool isEnabled;
+  final ValueChanged<bool> onEnabledChanged;
+  final ValueChanged<NotificationTime> onTimeChanged;
+
+  Future<void> _pickTime(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: time.hour, minute: time.minute),
+    );
+    if (picked != null) onTimeChanged(NotificationTime(picked.hour, picked.minute));
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Weekly Notifications'),
-          subtitle: const Text(
-            'A notification on Monday at 09:00 when a new week starts.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Switch(
-            value: notificationSettings.enableWeeklyTasksNotifications ?? true,
-            onChanged: (value) =>
-                notificationSettingsController.updateNotificationSettings(enableWeeklyTasksNotifications: value),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DailyReminderSettings extends StatelessWidget {
-  const _DailyReminderSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Daily Reminder'),
-          subtitle: const Text(
-            'A reminder at 20:00 while daily tasks are unfinished.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Switch(
-            value: notificationSettings.enableDailyReminder ?? true,
-            onChanged: (value) => notificationSettingsController.updateNotificationSettings(enableDailyReminder: value),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeeklyReminderSettings extends StatelessWidget {
-  const _WeeklyReminderSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Weekly Reminder'),
-          subtitle: const Text(
-            'A reminder on Sunday at 18:00 while weekly tasks are unfinished.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Switch(
-            value: notificationSettings.enableWeeklyReminder ?? true,
-            onChanged: (value) =>
-                notificationSettingsController.updateNotificationSettings(enableWeeklyReminder: value),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+    title: Text(title),
+    subtitle: Text(
+      description(TimeOfDay(hour: time.hour, minute: time.minute).format(context)),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    onTap: isEnabled ? () => _pickTime(context).ignore() : null,
+    trailing: Switch(value: isEnabled, onChanged: onEnabledChanged),
+  );
 }
 
 class _DailyTasksResetToggle extends StatelessWidget {

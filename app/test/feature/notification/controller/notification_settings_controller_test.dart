@@ -6,6 +6,7 @@ import 'package:daily_tasks/src/feature/notification/enum/notification_channel.d
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -57,8 +58,8 @@ void main() {
       ScheduledNotification.dayStart,
       title: any(named: 'title'),
       body: any(named: 'body'),
-      hour: NotificationSettingsController.notificationHour,
-      minute: NotificationSettingsController.notificationMinute,
+      hour: 9,
+      minute: 0,
     ),
   ).called(1);
 
@@ -68,8 +69,8 @@ void main() {
       title: any(named: 'title'),
       body: any(named: 'body'),
       weekday: DateTime.monday,
-      hour: NotificationSettingsController.notificationHour,
-      minute: NotificationSettingsController.notificationMinute,
+      hour: 9,
+      minute: 0,
     ),
   ).called(1);
 
@@ -321,7 +322,7 @@ void main() {
         ScheduledNotification.dailyReminder,
         title: any(named: 'title'),
         body: any(named: 'body'),
-        hour: NotificationSettingsController.dailyReminderHour,
+        hour: 20,
         minute: 0,
         notBefore: notBefore,
       ),
@@ -333,7 +334,7 @@ void main() {
         title: any(named: 'title'),
         body: any(named: 'body'),
         weekday: DateTime.sunday,
-        hour: NotificationSettingsController.weeklyReminderHour,
+        hour: 18,
         minute: 0,
         notBefore: notBefore,
       ),
@@ -482,6 +483,73 @@ void main() {
       await pumpEventQueue();
 
       expect(taps.hasListener, isFalse);
+    });
+  });
+
+  group('NotificationSettingsController notification times', () {
+    void verifyDaily(ScheduledNotification notification, NotificationTime time) => verify(
+      () => repository.scheduleDaily(
+        notification,
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        hour: time.hour,
+        minute: time.minute,
+        notBefore: any(named: 'notBefore'),
+      ),
+    ).called(1);
+
+    void verifyWeekly(ScheduledNotification notification, int weekday, NotificationTime time) => verify(
+      () => repository.scheduleWeekly(
+        notification,
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        weekday: weekday,
+        hour: time.hour,
+        minute: time.minute,
+        notBefore: any(named: 'notBefore'),
+      ),
+    ).called(1);
+
+    test('stored times are used on start', () async {
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(
+          dayStartTime: NotificationTime(6, 10),
+          weekStartTime: NotificationTime(7, 20),
+          dailyReminderTime: NotificationTime(21, 30),
+          weeklyReminderTime: NotificationTime(17, 40),
+          requestInitialPermissions: false,
+        ),
+      );
+
+      verifyDaily(ScheduledNotification.dayStart, const NotificationTime(6, 10));
+      verifyWeekly(ScheduledNotification.weekStart, DateTime.monday, const NotificationTime(7, 20));
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(21, 30));
+      verifyWeekly(ScheduledNotification.weeklyReminder, DateTime.sunday, const NotificationTime(17, 40));
+    });
+
+    test('a changed time is stored and rescheduled without asking for the permission', () async {
+      controller.updateNotificationSettings(dailyReminderTime: const NotificationTime(21, 30));
+      await pumpEventQueue();
+
+      verify(
+        () => repository.setNotificationSettings(
+          const NotificationSettings(dailyReminderTime: NotificationTime(21, 30)),
+        ),
+      ).called(1);
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(21, 30));
+      verifyNever(() => repository.areNotificationsEnabled());
+      expect(controller.state.shouldRequestPermission, isFalse);
+    });
+
+    test('two quick time changes are both applied', () async {
+      controller
+        ..updateNotificationSettings(dayStartTime: const NotificationTime(6))
+        ..updateNotificationSettings(weekStartTime: const NotificationTime(7));
+      await pumpEventQueue();
+
+      expect(controller.state.notificationSettings.dayStartTime, const NotificationTime(6));
+      expect(controller.state.notificationSettings.weekStartTime, const NotificationTime(7));
     });
   });
 

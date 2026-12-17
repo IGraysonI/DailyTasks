@@ -63,6 +63,27 @@ void main() {
     });
   });
 
+  group('NotificationPlatformDatasourceImpl.scheduledOccurrences from the next cycle', () {
+    test('a daily reminder searched from tomorrow 00:00 is tomorrow', () {
+      expect(
+        NotificationPlatformDatasourceImpl.scheduledOccurrences(at(2026, 12, 17), hour: 20, minute: 0),
+        [at(2026, 12, 17, 20)],
+      );
+    });
+
+    test('a Sunday reminder searched from next Monday 00:00 is the Sunday after it', () {
+      expect(
+        NotificationPlatformDatasourceImpl.scheduledOccurrences(
+          at(2026, 12, 21),
+          weekday: DateTime.sunday,
+          hour: 18,
+          minute: 0,
+        ),
+        [at(2026, 12, 27, 18)],
+      );
+    });
+  });
+
   test('occurrence ids of different notifications do not overlap', () {
     final ids = [
       for (final notification in ScheduledNotification.values)

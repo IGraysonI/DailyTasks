@@ -20,6 +20,8 @@ void main() {
       const settings = NotificationSettings(
         enableDailyTasksNotifications: true,
         enableWeeklyTasksNotifications: false,
+        enableDailyReminder: false,
+        enableWeeklyReminder: true,
         requestInitialPermissions: false,
       );
 

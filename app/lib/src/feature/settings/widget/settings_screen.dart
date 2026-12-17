@@ -80,6 +80,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const GroupSeparator(title: 'Notifications'),
         const _DailyNotificationSettings(),
         const _WeeklyNotificationSettings(),
+        const _DailyReminderSettings(),
+        const _WeeklyReminderSettings(),
 
         // --- Tasks reset --- //
         const GroupSeparator(title: 'Tasks reset'),
@@ -223,6 +225,61 @@ class _WeeklyNotificationSettings extends StatelessWidget {
             value: notificationSettings.enableWeeklyTasksNotifications ?? true,
             onChanged: (value) =>
                 notificationSettingsController.updateNotificationSettings(enableWeeklyTasksNotifications: value),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyReminderSettings extends StatelessWidget {
+  const _DailyReminderSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final notificationSettings = NotificationsScope.settingsOf(context);
+    final notificationSettingsController = NotificationsScope.controllerOf(context);
+    return SliverPadding(
+      padding: ScaffoldPadding.of(context),
+      sliver: SliverToBoxAdapter(
+        child: ListTile(
+          title: const Text('Daily Reminder'),
+          subtitle: const Text(
+            'A reminder at 20:00 while daily tasks are unfinished.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Switch(
+            value: notificationSettings.enableDailyReminder ?? true,
+            onChanged: (value) => notificationSettingsController.updateNotificationSettings(enableDailyReminder: value),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyReminderSettings extends StatelessWidget {
+  const _WeeklyReminderSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final notificationSettings = NotificationsScope.settingsOf(context);
+    final notificationSettingsController = NotificationsScope.controllerOf(context);
+    return SliverPadding(
+      padding: ScaffoldPadding.of(context),
+      sliver: SliverToBoxAdapter(
+        child: ListTile(
+          title: const Text('Weekly Reminder'),
+          subtitle: const Text(
+            'A reminder on Sunday at 18:00 while weekly tasks are unfinished.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Switch(
+            value: notificationSettings.enableWeeklyReminder ?? true,
+            onChanged: (value) =>
+                notificationSettingsController.updateNotificationSettings(enableWeeklyReminder: value),
           ),
         ),
       ),

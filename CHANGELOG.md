@@ -6,6 +6,9 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- Reminders about incomplete tasks (ADR `2026-12-17-task-reminders`): daily at 20:00 and weekly on Sunday at 18:00, with their own settings switches (`enableDailyReminder`, `enableWeeklyReminder`). `NotificationSettingsController.updateCycleProgress` receives the completion state of each cycle from the task controllers (wired in initialization) and moves the reminder to the next cycle when all tasks are completed, or cancels it when the cycle has no tasks.
+- `notBefore` for `scheduleDaily` and `scheduleWeekly`: the first occurrence is the first one after it.
+- `TaskCycle` and `ReminderStart` enums.
 - Start of day (daily, 09:00) and start of week (Monday, 09:00) notifications, scheduled in the operating system by `NotificationSettingsController` according to the notification settings (ADR `2026-12-15-scheduled-notifications`). Android repeats the schedule itself with inexact scheduling; Windows schedules the next 7 daily and 4 weekly occurrences and renews them on every start.
 - `ScheduledNotification` enum with stable ids for scheduled notifications.
 - `flutter_timezone` and `timezone` dependencies; the local time zone is set during initialization (UTC with a logged warning when it cannot be resolved).

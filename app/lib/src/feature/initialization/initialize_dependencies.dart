@@ -23,6 +23,7 @@ import 'package:daily_tasks/src/feature/notification/data/notification_platform_
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
@@ -194,7 +195,7 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         );
         await dependencies.flutterLocalNotificationsPlugin.initialize(
           settings: initializationSettings,
-          // TODO: Handle notification taps (route by payload) when task reminders are implemented
+          // TODO: Handle notification taps (route by payload); roadmap: "Open the relevant screen on notification tap"
           // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
           // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
         );
@@ -211,5 +212,30 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
               NotificationPlatformDatasourceImpl(dependencies.flutterLocalNotificationsPlugin),
             ),
           ),
+      'Connect task progress to reminders': (dependencies) {
+        // The task features do not know about notifications: every loaded task list reports its completion state
+        // to the notification controller, which decides about the reminders.
+        final notificationSettingsController = dependencies.notificationSettingsController;
+        final dailyTasksController = dependencies.dailyTasksController;
+        final weeklyTasksController = dependencies.weeklyTasksController;
+        dailyTasksController.addListener(() {
+          final state = dailyTasksController.state;
+          if (!state.isIdle) return;
+          notificationSettingsController.updateCycleProgress(
+            TaskCycle.daily,
+            total: state.dailyTasks.length,
+            completed: state.dailyTasks.where((task) => task.isCompleted).length,
+          );
+        });
+        weeklyTasksController.addListener(() {
+          final state = weeklyTasksController.state;
+          if (!state.isIdle) return;
+          notificationSettingsController.updateCycleProgress(
+            TaskCycle.weekly,
+            total: state.weeklyTasks.length,
+            completed: state.weeklyTasks.where((task) => task.isCompleted).length,
+          );
+        });
+      },
       'Log app initialized': (_) {},
     };

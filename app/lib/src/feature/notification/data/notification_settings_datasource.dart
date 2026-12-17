@@ -52,6 +52,16 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     key: '$key.enableWeeklyTasksNotifications',
   );
 
+  late final _enableDailyReminder = BoolPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.enableDailyReminder',
+  );
+
+  late final _enableWeeklyReminder = BoolPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.enableWeeklyReminder',
+  );
+
   late final _requestInitialPermissions = BoolPreferencesEntry(
     sharedPreferences: sharedPreferences,
     key: '$key.requestInitialPermissions',
@@ -61,15 +71,21 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
   Future<NotificationSettings?> read() async {
     final enableDailyTasksNotifications = await _enableDailyTasksNotifications.read();
     final enableWeeklyTasksNotifications = await _enableWeeklyTasksNotifications.read();
+    final enableDailyReminder = await _enableDailyReminder.read();
+    final enableWeeklyReminder = await _enableWeeklyReminder.read();
     final requestInitialPermissions = await _requestInitialPermissions.read();
     if (enableDailyTasksNotifications == null &&
         enableWeeklyTasksNotifications == null &&
+        enableDailyReminder == null &&
+        enableWeeklyReminder == null &&
         requestInitialPermissions == null) {
       return null;
     }
     return NotificationSettings(
       enableDailyTasksNotifications: enableDailyTasksNotifications,
       enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
+      enableDailyReminder: enableDailyReminder,
+      enableWeeklyReminder: enableWeeklyReminder,
       requestInitialPermissions: requestInitialPermissions,
     );
   }
@@ -78,6 +94,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
   Future<void> remove() async => await (
     _enableDailyTasksNotifications.remove(),
     _enableWeeklyTasksNotifications.remove(),
+    _enableDailyReminder.remove(),
+    _enableWeeklyReminder.remove(),
     _requestInitialPermissions.remove(),
   ).wait;
 
@@ -88,6 +106,12 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     }
     if (value.enableWeeklyTasksNotifications != null) {
       await _enableWeeklyTasksNotifications.set(value.enableWeeklyTasksNotifications!);
+    }
+    if (value.enableDailyReminder != null) {
+      await _enableDailyReminder.set(value.enableDailyReminder!);
+    }
+    if (value.enableWeeklyReminder != null) {
+      await _enableWeeklyReminder.set(value.enableWeeklyReminder!);
     }
     if (value.requestInitialPermissions != null) {
       await _requestInitialPermissions.set(value.requestInitialPermissions!);

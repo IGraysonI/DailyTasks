@@ -24,15 +24,18 @@ abstract interface class NotificationRepository {
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel});
 
   /// Show [notification] every day at [hour]:[minute] local time, replacing its previous schedule.
+  /// The first occurrence is the first one after [notBefore] when it is given.
   Future<void> scheduleDaily(
     ScheduledNotification notification, {
     required String title,
     required String body,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   });
 
   /// Show [notification] every week on [weekday] at [hour]:[minute] local time, replacing its previous schedule.
+  /// The first occurrence is the first one after [notBefore] when it is given.
   Future<void> scheduleWeekly(
     ScheduledNotification notification, {
     required String title,
@@ -40,6 +43,7 @@ abstract interface class NotificationRepository {
     required int weekday,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   });
 
   /// Cancel every scheduled occurrence of [notification].
@@ -78,7 +82,15 @@ final class NotificationRepositoryImpl implements NotificationRepository {
     required String body,
     required int hour,
     required int minute,
-  }) => _platformDatasource.scheduleDaily(notification, title: title, body: body, hour: hour, minute: minute);
+    DateTime? notBefore,
+  }) => _platformDatasource.scheduleDaily(
+    notification,
+    title: title,
+    body: body,
+    hour: hour,
+    minute: minute,
+    notBefore: notBefore,
+  );
 
   @override
   Future<void> scheduleWeekly(
@@ -88,6 +100,7 @@ final class NotificationRepositoryImpl implements NotificationRepository {
     required int weekday,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   }) => _platformDatasource.scheduleWeekly(
     notification,
     title: title,
@@ -95,6 +108,7 @@ final class NotificationRepositoryImpl implements NotificationRepository {
     weekday: weekday,
     hour: hour,
     minute: minute,
+    notBefore: notBefore,
   );
 
   @override

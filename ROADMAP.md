@@ -5,8 +5,7 @@
 
 * Notifications
    * Verify scheduled toasts on Windows when the application is closed (not MSIX-packaged)
-   * Configurable time for the start of day/week notifications (fixed at 09:00)
-   * Reminders: scope decision in documentation/adr/, then implementation
+   * Configurable notification times (start of day/week at 09:00, reminders at 20:00 and Sunday 18:00)
    * Open the relevant screen on notification tap
 
 * UI

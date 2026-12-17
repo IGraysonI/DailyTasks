@@ -10,7 +10,13 @@ enum ScheduledNotification {
   dayStart(id: 1, channel: NotificationChannel.dailyTasks),
 
   /// Start of a new week.
-  weekStart(id: 2, channel: NotificationChannel.weeklyTasks);
+  weekStart(id: 2, channel: NotificationChannel.weeklyTasks),
+
+  /// Reminder about incomplete daily tasks.
+  dailyReminder(id: 3, channel: NotificationChannel.dailyTasks),
+
+  /// Reminder about incomplete weekly tasks.
+  weeklyReminder(id: 4, channel: NotificationChannel.weeklyTasks);
 
   /// {@macro scheduled_notification}
   const ScheduledNotification({required this.id, required this.channel});

@@ -4,11 +4,15 @@ import 'package:daily_tasks/src/feature/notification/controller/notification_set
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockNotificationRepository extends Mock implements NotificationRepository {}
+
+// A Wednesday.
+final _now = DateTime(2026, 12, 16, 12);
 
 void main() {
   late _MockNotificationRepository repository;
@@ -30,6 +34,7 @@ void main() {
         body: any(named: 'body'),
         hour: any(named: 'hour'),
         minute: any(named: 'minute'),
+        notBefore: any(named: 'notBefore'),
       ),
     ).thenAnswer((_) async {});
     when(
@@ -40,10 +45,11 @@ void main() {
         weekday: any(named: 'weekday'),
         hour: any(named: 'hour'),
         minute: any(named: 'minute'),
+        notBefore: any(named: 'notBefore'),
       ),
     ).thenAnswer((_) async {});
     when(() => repository.cancelScheduled(any())).thenAnswer((_) async {});
-    controller = NotificationSettingsController(notificationRepository: repository);
+    controller = NotificationSettingsController(notificationRepository: repository, now: () => _now);
   });
 
   void verifyDailyScheduled() => verify(
@@ -301,6 +307,118 @@ void main() {
 
       expect(controller.state.notificationSettings.enableWeeklyTasksNotifications, isFalse);
       expect(controller.state.error, isNotNull);
+    });
+  });
+
+  group('NotificationSettingsController reminders', () {
+    Future<void> report(TaskCycle cycle, {required int total, required int completed}) async {
+      controller.updateCycleProgress(cycle, total: total, completed: completed);
+      await pumpEventQueue();
+    }
+
+    void verifyDailyReminder({DateTime? notBefore, int times = 1}) => verify(
+      () => repository.scheduleDaily(
+        ScheduledNotification.dailyReminder,
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        hour: NotificationSettingsController.dailyReminderHour,
+        minute: 0,
+        notBefore: notBefore,
+      ),
+    ).called(times);
+
+    void verifyWeeklyReminder({DateTime? notBefore}) => verify(
+      () => repository.scheduleWeekly(
+        ScheduledNotification.weeklyReminder,
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        weekday: DateTime.sunday,
+        hour: NotificationSettingsController.weeklyReminderHour,
+        minute: 0,
+        notBefore: notBefore,
+      ),
+    ).called(1);
+
+    test('are scheduled from the current cycle on start before any tasks are reported', () async {
+      await check(isGranted: true);
+
+      verifyDailyReminder();
+      verifyWeeklyReminder();
+    });
+
+    test('move to the next cycle when all tasks of the cycle are completed', () async {
+      await report(TaskCycle.daily, total: 2, completed: 2);
+      await report(TaskCycle.weekly, total: 3, completed: 3);
+
+      // Tomorrow 00:00 and next Monday 00:00 after Wednesday 2026-12-16.
+      verifyDailyReminder(notBefore: DateTime(2026, 12, 17));
+      verifyWeeklyReminder(notBefore: DateTime(2026, 12, 21));
+    });
+
+    test('return to the current cycle when a task becomes incomplete again', () async {
+      await report(TaskCycle.daily, total: 2, completed: 2);
+      await report(TaskCycle.daily, total: 2, completed: 1);
+
+      verifyDailyReminder(notBefore: DateTime(2026, 12, 17));
+      verifyDailyReminder();
+    });
+
+    test('are cancelled when the cycle has no tasks', () async {
+      await report(TaskCycle.daily, total: 0, completed: 0);
+
+      verify(() => repository.cancelScheduled(ScheduledNotification.dailyReminder)).called(1);
+    });
+
+    test('are not rescheduled when the completion state does not change', () async {
+      await report(TaskCycle.daily, total: 2, completed: 1);
+      await report(TaskCycle.daily, total: 3, completed: 1);
+
+      verifyDailyReminder();
+    });
+
+    test('are cancelled when turned off and stay cancelled on later reports', () async {
+      when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
+      controller.updateNotificationSettings(enableDailyReminder: false);
+      await pumpEventQueue();
+      await report(TaskCycle.daily, total: 2, completed: 2);
+
+      verify(() => repository.cancelScheduled(ScheduledNotification.dailyReminder)).called(2);
+      verifyNever(
+        () => repository.scheduleDaily(
+          ScheduledNotification.dailyReminder,
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      );
+    });
+
+    test('keep the reported completion state when the schedules are synchronised on start', () async {
+      await report(TaskCycle.daily, total: 2, completed: 2);
+      await check(isGranted: true);
+
+      verifyDailyReminder(notBefore: DateTime(2026, 12, 17), times: 2);
+    });
+
+    test('are rescheduled on the next report after a failure', () async {
+      when(
+        () => repository.scheduleDaily(
+          ScheduledNotification.dailyReminder,
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      ).thenThrow(Exception('platform error'));
+      await report(TaskCycle.daily, total: 2, completed: 1);
+      expect(controller.state.error, isNotNull);
+
+      await report(TaskCycle.daily, total: 2, completed: 1);
+
+      verifyDailyReminder(times: 2);
     });
   });
 

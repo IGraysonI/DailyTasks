@@ -24,16 +24,19 @@ abstract interface class NotificationPlatformDatasource {
   Future<void> showNotification({required String title, required String body, required NotificationChannel channel});
 
   /// Show [notification] every day at [hour]:[minute] local time, replacing its previous schedule.
+  /// The first occurrence is the first one after [notBefore] when it is given.
   Future<void> scheduleDaily(
     ScheduledNotification notification, {
     required String title,
     required String body,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   });
 
   /// Show [notification] every week on [weekday] ([DateTime.monday]..[DateTime.sunday]) at [hour]:[minute]
   /// local time, replacing its previous schedule.
+  /// The first occurrence is the first one after [notBefore] when it is given.
   Future<void> scheduleWeekly(
     ScheduledNotification notification, {
     required String title,
@@ -41,6 +44,7 @@ abstract interface class NotificationPlatformDatasource {
     required int weekday,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   });
 
   /// Cancel every scheduled occurrence of [notification].
@@ -95,12 +99,13 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     required String body,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   }) => _schedule(
     notification,
     title: title,
     body: body,
     occurrences: scheduledOccurrences(
-      tz.TZDateTime.now(tz.local),
+      _scheduleFrom(notBefore),
       hour: hour,
       minute: minute,
       count: _isWindows ? windowsDailyOccurrences : 1,
@@ -116,12 +121,13 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     required int weekday,
     required int hour,
     required int minute,
+    DateTime? notBefore,
   }) => _schedule(
     notification,
     title: title,
     body: body,
     occurrences: scheduledOccurrences(
-      tz.TZDateTime.now(tz.local),
+      _scheduleFrom(notBefore),
       weekday: weekday,
       hour: hour,
       minute: minute,
@@ -172,6 +178,14 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
+  }
+
+  /// Occurrences are searched after the current time, or after [notBefore] when it is later.
+  static tz.TZDateTime _scheduleFrom(DateTime? notBefore) {
+    final now = tz.TZDateTime.now(tz.local);
+    if (notBefore == null) return now;
+    final from = tz.TZDateTime.from(notBefore, tz.local);
+    return from.isAfter(now) ? from : now;
   }
 
   /// Id of the [index]-th occurrence of [notification] scheduled one by one on Windows.

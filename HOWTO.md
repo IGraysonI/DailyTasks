@@ -56,11 +56,14 @@ The application id is `com.grayson.dailytasks` on Android and the notification a
 
 ### Android (APK)
 
-Create the release key once and keep it outside the repository; losing it means updates can no longer be installed over the existing application:
+Create the release key once and keep it outside the repository; losing it means updates can no longer be installed over the existing application. `keytool` comes with the JDK bundled in Android Studio and is not on `PATH`; it does not create the target folder (PowerShell):
 
-```bash
-keytool -genkey -v -keystore C:/Users/<user>/keys/dailytasks-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias dailytasks
+```powershell
+New-Item -ItemType Directory -Force C:\Users\<user>\keys
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v -keystore C:/Users/<user>/keys/dailytasks-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias dailytasks
 ```
+
+It asks for the store password, the owner details and the key password; Enter at the key password prompt reuses the store password.
 
 Create `app/android/key.properties` (ignored by git):
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds remove resources that no code references by id. The notification icon is referenced only by name
+     from Dart (AndroidInitializationSettings('app_icon')), so it is kept explicitly. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/app_icon" />

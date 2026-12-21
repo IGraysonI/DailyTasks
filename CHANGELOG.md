@@ -57,6 +57,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- Android release builds failed to start ("Prepare notifications": `invalid_icon`): resource shrinking removed the notification icon `app_icon`, which only Dart references by name. `res/raw/keep.xml` keeps it.
 - Task lists stayed those of the previous cycle when the application was open or in the background at midnight: the reset services changed the tasks without the task controllers. `DailyTasksResetService.resets` and `WeeklyTasksResetService.resets` report every reset, and initialization loads the list again. A reset that a sleeping device delayed happens when the application returns to the foreground (`resume`).
 - After an application start the weekly reminder ignored completed weekly tasks, and a week without tasks, until the weekly tab was opened: only the open tab loaded its tasks. Initialization now loads the daily and weekly tasks itself, after waiting for the daily and weekly resets (`ApplicationSettingsController.fetchServiceStatuses` returns a `Future`). Progress reported before the notification settings are loaded is only remembered.
 - Tasks could be read at startup before the reset of a new day or week had finished.

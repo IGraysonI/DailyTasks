@@ -34,7 +34,6 @@
       * Task resets at midnight while the application stays open or in the background
 
 * Publishing
-   * Java 25 compatible Android build: Gradle 9.1+ with a matching Android Gradle plugin and Kotlin plugin
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
    * Generate release notes automatically
 

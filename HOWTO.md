@@ -79,7 +79,7 @@ flutter build apk --release
 # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Gradle 8.13 does not run on Java 25, which the latest Android Studio bundles. Point Flutter to a JDK 17 or 21: `flutter config --jdk-dir="<path to JDK>"`.
+The build runs on the JDK bundled with Android Studio (Java 25) with Gradle 9.5.0, Android Gradle plugin 9.3.1 and Kotlin 2.4.20, the versions of the Flutter templates. Plugins that apply the Kotlin Gradle plugin themselves are reported as a warning during the build; future Flutter versions will reject them, so update such plugins when the warning appears.
 
 ### Windows (EXE)
 

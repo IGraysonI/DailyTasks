@@ -30,6 +30,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- Android build on Java 25 (the JDK of Android Studio): Gradle 9.5.0 (was 8.13), Android Gradle plugin 9.3.1 (was 8.11.1), Kotlin 2.4.20 (was 2.2.10), as in the Flutter templates; `kotlinOptions` replaced by `kotlin.compilerOptions`, the `kotlin-android` plugin is no longer applied by the app module. `shared_preferences_android` 2.4.28 and `url_launcher_android` 6.3.35, which no longer apply the Kotlin Gradle plugin themselves.
 - Application identity: Android `applicationId` and `namespace` `com.grayson.dailytasks` (was `com.example.daily_tasks`), Windows notification app id `com.grayson.dailytasks` (was `Com.DailyTasks.App`), and "Daily Tasks" as the Android label, the Windows window title and product name. An installed Android build with the old id stays a separate application; Windows notification preferences are reset.
 - Android release builds are signed with the key from `app/android/key.properties` when it exists, otherwise with the debug key; see "Build release versions" in `HOWTO.md`.
 - `DailyTasksResetService` and `WeeklyTasksResetService` use the task repositories instead of the DataSources; the repositories gain `getLastResetDate` and `setLastResetDate`. Convention: no class outside the data layer uses a DataSource.

@@ -194,7 +194,7 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
             android: AndroidInitializationSettings('app_icon'),
             windows: WindowsInitializationSettings(
               appName: 'Daily Tasks',
-              appUserModelId: 'Com.DailyTasks.App',
+              appUserModelId: 'com.grayson.dailytasks',
               guid: Config.windowsGuid,
             ),
           ),

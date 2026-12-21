@@ -34,7 +34,7 @@ Future<void> _desktopInitialization() async {
     titleBarStyle: TitleBarStyle.hidden,
     alwaysOnTop: false,
     fullScreen: false,
-    title: 'Application',
+    title: 'Daily Tasks',
   );
   await windowManager.waitUntilReadyToShow(windowOptions, () async {
     if (io.Platform.isMacOS) await windowManager.setMovable(true);

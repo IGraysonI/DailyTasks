@@ -30,6 +30,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- Application identity: Android `applicationId` and `namespace` `com.grayson.dailytasks` (was `com.example.daily_tasks`), Windows notification app id `com.grayson.dailytasks` (was `Com.DailyTasks.App`), and "Daily Tasks" as the Android label, the Windows window title and product name. An installed Android build with the old id stays a separate application; Windows notification preferences are reset.
+- Android release builds are signed with the key from `app/android/key.properties` when it exists, otherwise with the debug key; see "Build release versions" in `HOWTO.md`.
 - `DailyTasksResetService` and `WeeklyTasksResetService` use the task repositories instead of the DataSources; the repositories gain `getLastResetDate` and `setLastResetDate`. Convention: no class outside the data layer uses a DataSource.
 - The initialization step "Connect task progress to reminders" is renamed "Connect task lists to resets and reminders".
 - Notification plugin setup (initialization, Android channels) moved from `initialize_dependencies.dart` into `NotificationPlatformDatasourceImpl.initialize`; the two notification initialization steps are merged into "Prepare notifications", and `Dependencies.flutterLocalNotificationsPlugin` is removed.

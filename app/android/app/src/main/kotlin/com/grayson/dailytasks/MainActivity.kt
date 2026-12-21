@@ -1,4 +1,4 @@
-package com.example.daily_tasks
+package com.grayson.dailytasks
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -28,6 +28,12 @@ abstract interface class DailyTasksRepository {
 
   /// Set the all daily tasks as not completed on new day.
   Future<void> resetDailyTasks();
+
+  /// Get the time of the last reset as milliseconds since epoch.
+  Future<int?> getLastResetDate();
+
+  /// Store the time of the last reset as milliseconds since epoch.
+  Future<void> setLastResetDate(int timestamp);
 }
 
 /// {@macro daily_tasks_repository}
@@ -62,4 +68,10 @@ final class DailyTasksRepositoryImpl implements DailyTasksRepository {
 
   @override
   Future<void> resetDailyTasks() => dailyTasksDatasource.resetDailyTasks();
+
+  @override
+  Future<int?> getLastResetDate() => dailyTasksDatasource.getLastResetDate();
+
+  @override
+  Future<void> setLastResetDate(int timestamp) => dailyTasksDatasource.setLastResetDate(timestamp);
 }

@@ -35,6 +35,7 @@ import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_datasourc
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
 import 'package:database/database.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:l/l.dart';
@@ -108,16 +109,20 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
       // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
       'Initialize daily tasks reset service': (dependencies) async =>
           dependencies.dailyTasksResetService = DailyTasksResetService(
-            dailyTasksDatasource: DailyTasksDatasourceImpl(
-              SqlDatabaseSource(dependencies.database),
-              dependencies.sharedPreferences,
+            dailyTasksRepository: DailyTasksRepositoryImpl(
+              DailyTasksDatasourceImpl(
+                SqlDatabaseSource(dependencies.database),
+                dependencies.sharedPreferences,
+              ),
             ),
           ),
       'Prepare weekly tasks reset service': (dependencies) async =>
           dependencies.weeklyTasksResetService = WeeklyTasksResetService(
-            weeklyTasksDatasource: WeeklyTasksDatasourceImpl(
-              SqlDatabaseSource(dependencies.database),
-              dependencies.sharedPreferences,
+            weeklyTasksRepository: WeeklyTasksRepositoryImpl(
+              WeeklyTasksDatasourceImpl(
+                SqlDatabaseSource(dependencies.database),
+                dependencies.sharedPreferences,
+              ),
             ),
           ),
       'Prepare application settings controller': (dependencies) async {
@@ -203,7 +208,7 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           ),
         );
       },
-      'Connect task progress to reminders': (dependencies) {
+      'Connect task lists to resets and reminders': (dependencies) {
         // The task features do not know about notifications: every loaded task list reports its completion state
         // to the notification controller, which decides about the reminders.
         final notificationSettingsController = dependencies.notificationSettingsController;
@@ -230,6 +235,18 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         // A screen loads its tasks only when its tab is opened; the reminders need both cycles from the start.
         dailyTasksController.fetchDailyTasks();
         weeklyTasksController.fetchWeeklyTasks();
+        // A reset changes the tasks in storage; the lists are loaded again, which also reports the new progress.
+        final dailyTasksResetService = dependencies.dailyTasksResetService;
+        final weeklyTasksResetService = dependencies.weeklyTasksResetService;
+        dailyTasksResetService.resets.listen((_) => dailyTasksController.fetchDailyTasks());
+        weeklyTasksResetService.resets.listen((_) => weeklyTasksController.fetchWeeklyTasks());
+        // A reset timer may be late after the device slept; a due reset happens when the application returns.
+        AppLifecycleListener(
+          onResume: () {
+            dailyTasksResetService.resume().ignore();
+            weeklyTasksResetService.resume().ignore();
+          },
+        );
       },
       'Log app initialized': (_) {},
     };

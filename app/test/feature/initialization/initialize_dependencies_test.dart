@@ -93,5 +93,21 @@ void main() {
       expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);
       expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isFalse);
     });
+
+    test('loads the tasks again after a reset while the application runs', () async {
+      final dependencies = await start(lastReset: DateTime.now());
+      // A new cycle started while the application was in the background.
+      final weekAgo = DateTime.now().subtract(const Duration(days: 8)).millisecondsSinceEpoch;
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt('daily_tasks.last_reset_date', weekAgo);
+      await preferences.setInt('weekly_tasks.last_reset_date', weekAgo);
+
+      await dependencies.dailyTasksResetService.resume();
+      await dependencies.weeklyTasksResetService.resume();
+      await pumpEventQueue();
+
+      expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);
+      expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isFalse);
+    });
   });
 }

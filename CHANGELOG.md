@@ -30,6 +30,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- `DailyTasksResetService` and `WeeklyTasksResetService` use the task repositories instead of the DataSources; the repositories gain `getLastResetDate` and `setLastResetDate`. Convention: no class outside the data layer uses a DataSource.
+- The initialization step "Connect task progress to reminders" is renamed "Connect task lists to resets and reminders".
 - Notification plugin setup (initialization, Android channels) moved from `initialize_dependencies.dart` into `NotificationPlatformDatasourceImpl.initialize`; the two notification initialization steps are merged into "Prepare notifications", and `Dependencies.flutterLocalNotificationsPlugin` is removed.
 - The test notification uses the fixed id 0 instead of a random one, so it cannot replace a scheduled notification.
 - Showing notifications moved from `NotificationsScope` to `NotificationSettingsController.showNotification`, which accepts a `NotificationChannel` (defaults to `general`); the scope no longer exposes the notification plugin.
@@ -52,6 +54,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- Task lists stayed those of the previous cycle when the application was open or in the background at midnight: the reset services changed the tasks without the task controllers. `DailyTasksResetService.resets` and `WeeklyTasksResetService.resets` report every reset, and initialization loads the list again. A reset that a sleeping device delayed happens when the application returns to the foreground (`resume`).
 - After an application start the weekly reminder ignored completed weekly tasks, and a week without tasks, until the weekly tab was opened: only the open tab loaded its tasks. Initialization now loads the daily and weekly tasks itself, after waiting for the daily and weekly resets (`ApplicationSettingsController.fetchServiceStatuses` returns a `Future`). Progress reported before the notification settings are loaded is only remembered.
 - Tasks could be read at startup before the reset of a new day or week had finished.
 - On Android the reminder of a completed cycle was still shown in that cycle: the plugin ignores the date of a repeating schedule. A schedule with `notBefore` is now scheduled as single occurrences (7 daily or 4 weekly), as on Windows.
@@ -73,6 +76,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `NoDataWidget` sizes its picture from the available space instead of the screen size, so it no longer overflows on desktop, in landscape or inside dialogs.
 
 ### Removed
+- Unused `forceResetTasks` of both reset services; a manual reset goes through the task controllers.
 - `LogBuffer`: it had no readers.
 - `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.
 - Outdated generated tests in `packages/database`, `packages/client`, `packages/localization` and `packages/ui`.

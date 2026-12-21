@@ -4,7 +4,6 @@
    * Running in the tray
 
 * Notifications
-   * Verify scheduled toasts on Windows when the application is closed (not MSIX-packaged)
    * Several reminders per cycle
    * Quiet hours
 
@@ -12,9 +11,6 @@
    * Improved task visualization (e.g., progress bars, color coding)
    * Customizable themes and layouts
    * Responsive design for mobile and desktop
-   * Progress bar support for total task weight above 15
-   * Confirmation dialog for "Delete all" actions
-   * Fix goal weight input in reward dialogs (controller recreated on rebuild)
    * Arknights-style task and reward dialogs
    * Bundle Arknights-style fonts
    * Readable developer JSON viewer in dark theme
@@ -29,6 +25,13 @@
    * Update vision.md and domain_structure.md for the UI layer and theme changes
    * Record the Arknights theme decision in documentation/adr/
    * Describe config_example.dart setup in HOWTO.md
+
+* Testing
+   * Device tests of release builds: APK on an Android device, EXE on Windows
+      * Scheduled notifications and reminders, including a completed cycle and a restart without opening the weekly tab
+      * Windows toasts while the application is closed (not MSIX-packaged)
+      * Notification taps opening the tab of their cycle, also when the tap launches the application
+      * Task resets at midnight while the application stays open or in the background
 
 * Publishing
    * Change applicationId in build.gradle.kts and the Windows notification app identity (`Com.DailyTasks.App`); changing the latter resets the Windows notification preferences of the app

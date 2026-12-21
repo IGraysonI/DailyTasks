@@ -1,27 +1,27 @@
 import 'dart:async';
 
-import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_service.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
 import 'package:daily_tasks/src/feature/settings/model/application_settings.dart';
-import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockApplicationSettingsRepository extends Mock implements ApplicationSettingsRepository {}
 
-class _MockDailyTasksDatasource extends Mock implements DailyTasksDatasource {}
+class _MockDailyTasksRepository extends Mock implements DailyTasksRepository {}
 
-class _MockWeeklyTasksDatasource extends Mock implements WeeklyTasksDatasource {}
+class _MockWeeklyTasksRepository extends Mock implements WeeklyTasksRepository {}
 
 const _noReset = ApplicationSettings(resetDailyTasksOnNewDayStart: false, resetWeeklyTasksOnNewWeekStart: false);
 
 void main() {
   late _MockApplicationSettingsRepository repository;
-  late _MockDailyTasksDatasource dailyTasksDatasource;
-  late _MockWeeklyTasksDatasource weeklyTasksDatasource;
+  late _MockDailyTasksRepository dailyTasksRepository;
+  late _MockWeeklyTasksRepository weeklyTasksRepository;
   // The reset services are final classes and cannot be mocked; they run for real over mocked datasources.
   late DailyTasksResetService dailyTasksResetService;
   late WeeklyTasksResetService weeklyTasksResetService;
@@ -31,10 +31,10 @@ void main() {
 
   setUp(() {
     repository = _MockApplicationSettingsRepository();
-    dailyTasksDatasource = _MockDailyTasksDatasource();
-    weeklyTasksDatasource = _MockWeeklyTasksDatasource();
-    dailyTasksResetService = DailyTasksResetService(dailyTasksDatasource: dailyTasksDatasource);
-    weeklyTasksResetService = WeeklyTasksResetService(weeklyTasksDatasource: weeklyTasksDatasource);
+    dailyTasksRepository = _MockDailyTasksRepository();
+    weeklyTasksRepository = _MockWeeklyTasksRepository();
+    dailyTasksResetService = DailyTasksResetService(dailyTasksRepository: dailyTasksRepository);
+    weeklyTasksResetService = WeeklyTasksResetService(weeklyTasksRepository: weeklyTasksRepository);
     controller = ApplicationSettingsController(
       applicationSettingsRepository: repository,
       dailyTasksResetService: dailyTasksResetService,
@@ -67,25 +67,25 @@ void main() {
       controller.updateApplicationSettings(resetDailyTasksOnNewDayStart: false, resetWeeklyTasksOnNewWeekStart: false);
       await pumpEventQueue();
 
-      verifyNever(() => dailyTasksDatasource.resetDailyTasks());
-      verifyNever(() => weeklyTasksDatasource.resetWeeklyTasks());
+      verifyNever(() => dailyTasksRepository.resetDailyTasks());
+      verifyNever(() => weeklyTasksRepository.resetWeeklyTasks());
     });
 
     test('resets tasks that were never reset when resets are turned on', () async {
       when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
-      when(() => dailyTasksDatasource.getLastResetDate()).thenAnswer((_) async => null);
-      when(() => dailyTasksDatasource.resetDailyTasks()).thenAnswer((_) async {});
-      when(() => dailyTasksDatasource.setLastResetDate(any())).thenAnswer((_) async {});
-      when(() => weeklyTasksDatasource.getLastResetDate()).thenAnswer((_) async => null);
-      when(() => weeklyTasksDatasource.resetWeeklyTasks()).thenAnswer((_) async {});
-      when(() => weeklyTasksDatasource.setLastResetDate(any())).thenAnswer((_) async {});
+      when(() => dailyTasksRepository.getLastResetDate()).thenAnswer((_) async => null);
+      when(() => dailyTasksRepository.resetDailyTasks()).thenAnswer((_) async {});
+      when(() => dailyTasksRepository.setLastResetDate(any())).thenAnswer((_) async {});
+      when(() => weeklyTasksRepository.getLastResetDate()).thenAnswer((_) async => null);
+      when(() => weeklyTasksRepository.resetWeeklyTasks()).thenAnswer((_) async {});
+      when(() => weeklyTasksRepository.setLastResetDate(any())).thenAnswer((_) async {});
 
       controller.updateApplicationSettings(resetDailyTasksOnNewDayStart: true, resetWeeklyTasksOnNewWeekStart: true);
       await pumpEventQueue();
 
       // Wiring only; reset rules are covered by the reset service tests.
-      verify(() => dailyTasksDatasource.resetDailyTasks()).called(1);
-      verify(() => weeklyTasksDatasource.resetWeeklyTasks()).called(1);
+      verify(() => dailyTasksRepository.resetDailyTasks()).called(1);
+      verify(() => weeklyTasksRepository.resetWeeklyTasks()).called(1);
     });
 
     test('fetchServiceStatuses applies the settings without storing them', () async {
@@ -118,7 +118,7 @@ void main() {
       ).thenAnswer((_) => ++writes == 1 ? firstWrite.future : Future.value());
       // The first update leaves the weekly reset on; a reset done today keeps the service from resetting.
       when(
-        () => weeklyTasksDatasource.getLastResetDate(),
+        () => weeklyTasksRepository.getLastResetDate(),
       ).thenAnswer((_) async => DateTime.now().millisecondsSinceEpoch);
 
       controller

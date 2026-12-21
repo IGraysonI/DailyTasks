@@ -145,6 +145,8 @@ final class TasksController extends StateController<TasksState>
 - Methods work with the repository and update the state on success or error
 - The state has two main types: `idle` (ready) and `processing` (in progress)
 
+A service that works without a controller (for example `DailyTasksResetService` with its timer) also reaches the data only through the repository of its feature; no class outside the data layer uses a DataSource. When it changes data, it reports the change (a stream such as `resets`), and initialization connects the report to the controller that has to reload.
+
 ### Widget
 
 UI components and pages. They get the controller from an InheritedWidget and listen to state changes via `StateConsumer`. They render data based on the current state.

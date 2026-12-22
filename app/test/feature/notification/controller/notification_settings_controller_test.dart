@@ -27,6 +27,7 @@ void main() {
 
   setUp(() {
     repository = _MockNotificationRepository();
+    when(() => repository.isAvailable).thenReturn(true);
     when(() => repository.setNotificationSettings(any())).thenAnswer((_) async {});
     when(
       () => repository.scheduleDaily(
@@ -84,6 +85,26 @@ void main() {
   }
 
   group('NotificationSettingsController.checkNotificationPermissions', () {
+    test('neither asks for the permission nor schedules when notifications are not available', () async {
+      when(() => repository.isAvailable).thenReturn(false);
+
+      await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: true));
+
+      expect(controller.state.shouldRequestPermission, isFalse);
+      expect(controller.state.isPermissionGranted, isFalse);
+      expect(controller.state.error, isNull);
+      verifyNever(
+        () => repository.scheduleDaily(
+          any(),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      );
+    });
+
     test('requests permission on the first launch and clears the first launch flag', () async {
       await check(isGranted: false, stored: const NotificationSettings(requestInitialPermissions: true));
 

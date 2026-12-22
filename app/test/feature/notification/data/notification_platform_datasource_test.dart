@@ -1,11 +1,15 @@
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-class _FakeAndroidPlugin extends Fake implements AndroidFlutterLocalNotificationsPlugin {}
+class _FakeAndroidPlugin extends Fake implements AndroidFlutterLocalNotificationsPlugin {
+  @override
+  Future<void> createNotificationChannel(AndroidNotificationChannel notificationChannel) async {}
+}
 
 typedef _Scheduled = ({int id, tz.TZDateTime date, DateTimeComponents? repeat});
 
@@ -13,12 +17,46 @@ typedef _Scheduled = ({int id, tz.TZDateTime date, DateTimeComponents? repeat});
 class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   final List<_Scheduled> scheduled = [];
 
+  /// Fails `initialize`, as a missing notification icon does.
+  bool failsToInitialize = false;
+
+  /// Number of calls that reached the plugin after `initialize`.
+  int calls = 0;
+
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback? onDidReceiveBackgroundNotificationResponse,
+  }) async {
+    if (failsToInitialize) throw Exception('invalid_icon');
+    return true;
+  }
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async => calls++;
+
+  @override
+  Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async {
+    calls++;
+    return null;
+  }
+
   @override
   T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() =>
       T == AndroidFlutterLocalNotificationsPlugin ? _FakeAndroidPlugin() as T : null;
 
   @override
-  Future<void> cancel({required int id, String? tag}) async => scheduled.removeWhere((item) => item.id == id);
+  Future<void> cancel({required int id, String? tag}) async {
+    calls++;
+    scheduled.removeWhere((item) => item.id == id);
+  }
 
   @override
   Future<void> zonedSchedule({
@@ -30,7 +68,10 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
     String? body,
     String? payload,
     DateTimeComponents? matchDateTimeComponents,
-  }) async => scheduled.add((id: id, date: scheduledDate, repeat: matchDateTimeComponents));
+  }) async {
+    calls++;
+    scheduled.add((id: id, date: scheduledDate, repeat: matchDateTimeComponents));
+  }
 }
 
 void main() {
@@ -139,10 +180,11 @@ void main() {
     late _FakePlugin plugin;
     late NotificationPlatformDatasource datasource;
 
-    setUp(() {
+    setUp(() async {
       tz.setLocalLocation(berlin);
       plugin = _FakePlugin();
       datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+      await datasource.initialize();
     });
 
     Future<void> scheduleDaily({DateTime? notBefore}) => datasource.scheduleDaily(
@@ -190,5 +232,48 @@ void main() {
     ];
 
     expect(ids.toSet(), hasLength(ids.length));
+  });
+
+  group('NotificationPlatformDatasourceImpl without a successful initialize', () {
+    late _FakePlugin plugin;
+    late NotificationPlatformDatasource datasource;
+
+    setUp(() {
+      tz.setLocalLocation(berlin);
+      plugin = _FakePlugin()..failsToInitialize = true;
+      datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+    });
+
+    Future<void> useEveryOperation() async {
+      expect(await datasource.areNotificationsEnabled(), isFalse);
+      expect(await datasource.requestNotificationsPermission(), isFalse);
+      expect(await datasource.getLaunchNotification(), isNull);
+      await datasource.showNotification(title: 'Title', body: 'Body', channel: NotificationChannel.general);
+      await datasource.scheduleDaily(ScheduledNotification.dayStart, title: 'Title', body: 'Body', hour: 9, minute: 0);
+      await datasource.scheduleWeekly(
+        ScheduledNotification.weekStart,
+        title: 'Title',
+        body: 'Body',
+        weekday: DateTime.monday,
+        hour: 9,
+        minute: 0,
+      );
+      await datasource.cancelScheduled(ScheduledNotification.dailyReminder);
+    }
+
+    test('is not available and leaves the plugin alone before initialize', () async {
+      expect(datasource.isAvailable, isFalse);
+      await useEveryOperation();
+
+      expect(plugin.calls, 0);
+    });
+
+    test('is not available and leaves the plugin alone after a failed initialize', () async {
+      await expectLater(datasource.initialize(), throwsException);
+      expect(datasource.isAvailable, isFalse);
+      await useEveryOperation();
+
+      expect(plugin.calls, 0);
+    });
   });
 }

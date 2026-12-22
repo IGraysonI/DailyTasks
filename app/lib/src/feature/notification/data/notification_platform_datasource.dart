@@ -16,6 +16,10 @@ abstract interface class NotificationPlatformDatasource {
   /// Called once before any other method.
   Future<void> initialize();
 
+  /// Whether [initialize] succeeded. Until then no operation reaches the platform: checks report notifications as
+  /// disabled, the launch notification is `null`, and showing, scheduling and cancelling do nothing.
+  bool get isAvailable;
+
   /// Taps on scheduled notifications while the application runs.
   Stream<ScheduledNotification> get taps;
 
@@ -84,6 +88,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   final FlutterLocalNotificationsPlugin _plugin;
   final InitializationSettings _initializationSettings;
   final StreamController<ScheduledNotification> _taps = StreamController<ScheduledNotification>.broadcast();
+  bool _isAvailable = false;
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -105,13 +110,18 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         await android.createNotificationChannel(channel.androidChannel);
       }
     }
+    _isAvailable = true;
   }
+
+  @override
+  bool get isAvailable => _isAvailable;
 
   @override
   Stream<ScheduledNotification> get taps => _taps.stream;
 
   @override
   Future<ScheduledNotification?> getLaunchNotification() async {
+    if (!_isAvailable) return null;
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details == null || !details.didNotificationLaunchApp) return null;
     return scheduledNotificationFromPayload(details.notificationResponse?.payload);
@@ -124,19 +134,27 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   @override
   Future<bool> areNotificationsEnabled() async {
+    if (!_isAvailable) return false;
     if (_android case final android?) return await android.areNotificationsEnabled() ?? false;
     return _isWindows;
   }
 
   @override
   Future<bool> requestNotificationsPermission() async {
+    if (!_isAvailable) return false;
     if (_android case final android?) return await android.requestNotificationsPermission() ?? false;
     return _isWindows;
   }
 
   @override
-  Future<void> showNotification({required String title, required String body, required NotificationChannel channel}) =>
-      _plugin.show(id: shownNotificationId, title: title, body: body, notificationDetails: channel.details);
+  Future<void> showNotification({
+    required String title,
+    required String body,
+    required NotificationChannel channel,
+  }) async {
+    if (!_isAvailable) return;
+    await _plugin.show(id: shownNotificationId, title: title, body: body, notificationDetails: channel.details);
+  }
 
   @override
   Future<void> scheduleDaily(
@@ -176,7 +194,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   @override
   Future<void> cancelScheduled(ScheduledNotification notification) async {
-    if (_android == null && !_isWindows) return;
+    if (!_isAvailable || (_android == null && !_isWindows)) return;
     await _plugin.cancel(id: notification.id);
     for (var i = 0; i < math.max(dailyOccurrences, weeklyOccurrences); i++) {
       await _plugin.cancel(id: occurrenceId(notification, i));
@@ -193,7 +211,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     int? weekday,
     DateTime? notBefore,
   }) async {
-    if (_android == null && !_isWindows) return;
+    if (!_isAvailable || (_android == null && !_isWindows)) return;
     // Scheduling the same id again may add a second toast on Windows, and the occurrences scheduled one by one have
     // their own ids, so the previous schedule is removed first.
     await cancelScheduled(notification);

@@ -200,7 +200,12 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           ),
         );
         // A tap that launched the application is read later from the launch details, see `listenToTaps`.
-        await platformDatasource.initialize();
+        try {
+          await platformDatasource.initialize();
+        } on Object catch (error, stackTrace) {
+          // Tasks and rewards do not depend on notifications: the application starts without them.
+          l.e('Notifications are not available: $error', stackTrace);
+        }
         dependencies.notificationSettingsController = NotificationSettingsController(
           notificationRepository: NotificationRepositoryImpl(
             NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),

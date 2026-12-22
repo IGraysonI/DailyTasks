@@ -25,6 +25,16 @@ class _SlowUpdates extends QueryInterceptor {
 /// Matches no platform implementation, so the plugin does nothing.
 class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform {}
 
+/// The Android plugin when its setup fails, as with a notification icon missing from a release build.
+class _FailingAndroidNotifications extends AndroidFlutterLocalNotificationsPlugin {
+  @override
+  Future<bool> initialize({
+    required AndroidInitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback? onDidReceiveBackgroundNotificationResponse,
+  }) => throw PlatformException(code: 'invalid_icon');
+}
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -92,6 +102,16 @@ void main() {
 
       expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);
       expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isFalse);
+    });
+
+    test('starts without notifications when the notification plugin fails', () async {
+      FlutterLocalNotificationsPlatform.instance = _FailingAndroidNotifications();
+
+      final dependencies = await start(lastReset: DateTime.now());
+
+      expect(dependencies.notificationSettingsController.isProcessing, isFalse);
+      expect(dependencies.dailyTasksController.state.dailyTasks, hasLength(1));
+      expect(dependencies.weeklyTasksController.state.weeklyTasks, hasLength(1));
     });
 
     test('loads the tasks again after a reset while the application runs', () async {

@@ -29,7 +29,6 @@
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows
       * Scheduled notifications and reminders, including a completed cycle and a restart without opening the weekly tab
-      * Windows toasts while the application is closed (not MSIX-packaged)
       * Notification taps opening the tab of their cycle, also when the tap launches the application
       * Task resets at midnight while the application stays open or in the background
 

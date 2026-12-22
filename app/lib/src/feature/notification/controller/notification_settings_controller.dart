@@ -123,6 +123,17 @@ final class NotificationSettingsController extends StateController<NotificationS
         requestInitialPermissions: requestInitialPermissions,
       );
       _areSettingsLoaded = true;
+      if (!_notificationRepository.isAvailable) {
+        // Nothing can be shown or scheduled, so the permission is not asked for.
+        setState(
+          NotificationSettingsState.idle(
+            notificationSettings: notificationSettings,
+            isPermissionGranted: false,
+            message: 'Notifications are not available on this device',
+          ),
+        );
+        return;
+      }
       setState(
         NotificationSettingsState.idle(
           notificationSettings: notificationSettings,

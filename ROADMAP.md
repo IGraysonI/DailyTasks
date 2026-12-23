@@ -18,9 +18,6 @@
 * Logic
    * Allow more than 3 weights for tasks
 
-* Localization
-   * Localize the texts of scheduled notifications (built without a BuildContext, in the locale of the application settings)
-
 * Documentation
    * Update vision.md and domain_structure.md for the UI layer and theme changes
    * Record the Arknights theme decision in documentation/adr/

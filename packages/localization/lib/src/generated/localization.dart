@@ -571,6 +571,54 @@ abstract class Localization {
   /// In ru, this message translates to:
   /// **'Разрешить'**
   String get notificationRequestAllow;
+
+  /// Title of the scheduled start of day notification
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый день'**
+  String get notificationDayStartTitle;
+
+  /// Text of the scheduled start of day notification
+  ///
+  /// In ru, this message translates to:
+  /// **'Ежедневные задачи готовы.'**
+  String get notificationDayStartBody;
+
+  /// Title of the scheduled start of week notification
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая неделя'**
+  String get notificationWeekStartTitle;
+
+  /// Text of the scheduled start of week notification
+  ///
+  /// In ru, this message translates to:
+  /// **'Еженедельные задачи готовы.'**
+  String get notificationWeekStartBody;
+
+  /// Title of the scheduled reminder about unfinished daily tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Ежедневные задачи'**
+  String get notificationDailyReminderTitle;
+
+  /// Text of the reminder; scheduled ahead, so it cannot name the tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас есть невыполненные ежедневные задачи.'**
+  String get notificationDailyReminderBody;
+
+  /// Title of the scheduled reminder about unfinished weekly tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Еженедельные задачи'**
+  String get notificationWeeklyReminderTitle;
+
+  /// Text of the reminder; scheduled ahead, so it cannot name the tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'У вас есть невыполненные еженедельные задачи.'**
+  String get notificationWeeklyReminderBody;
 }
 
 class _LocalizationDelegate extends LocalizationsDelegate<Localization> {

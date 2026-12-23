@@ -269,4 +269,28 @@ class LocalizationEn extends Localization {
 
   @override
   String get notificationRequestAllow => 'Allow';
+
+  @override
+  String get notificationDayStartTitle => 'New day';
+
+  @override
+  String get notificationDayStartBody => 'Your daily tasks are ready.';
+
+  @override
+  String get notificationWeekStartTitle => 'New week';
+
+  @override
+  String get notificationWeekStartBody => 'Your weekly tasks are ready.';
+
+  @override
+  String get notificationDailyReminderTitle => 'Daily tasks';
+
+  @override
+  String get notificationDailyReminderBody => 'You have unfinished daily tasks.';
+
+  @override
+  String get notificationWeeklyReminderTitle => 'Weekly tasks';
+
+  @override
+  String get notificationWeeklyReminderBody => 'You have unfinished weekly tasks.';
 }

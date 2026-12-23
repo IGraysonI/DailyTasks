@@ -196,5 +196,22 @@
   "notificationRequestLater": "Не сейчас",
   "@notificationRequestLater": {"description": "Button that closes the permission dialog without asking"},
   "notificationRequestAllow": "Разрешить",
-  "@notificationRequestAllow": {"description": "Button that asks the system for the notification permission"}
+  "@notificationRequestAllow": {"description": "Button that asks the system for the notification permission"},
+
+  "notificationDayStartTitle": "Новый день",
+  "@notificationDayStartTitle": {"description": "Title of the scheduled start of day notification"},
+  "notificationDayStartBody": "Ежедневные задачи готовы.",
+  "@notificationDayStartBody": {"description": "Text of the scheduled start of day notification"},
+  "notificationWeekStartTitle": "Новая неделя",
+  "@notificationWeekStartTitle": {"description": "Title of the scheduled start of week notification"},
+  "notificationWeekStartBody": "Еженедельные задачи готовы.",
+  "@notificationWeekStartBody": {"description": "Text of the scheduled start of week notification"},
+  "notificationDailyReminderTitle": "Ежедневные задачи",
+  "@notificationDailyReminderTitle": {"description": "Title of the scheduled reminder about unfinished daily tasks"},
+  "notificationDailyReminderBody": "У вас есть невыполненные ежедневные задачи.",
+  "@notificationDailyReminderBody": {"description": "Text of the reminder; scheduled ahead, so it cannot name the tasks"},
+  "notificationWeeklyReminderTitle": "Еженедельные задачи",
+  "@notificationWeeklyReminderTitle": {"description": "Title of the scheduled reminder about unfinished weekly tasks"},
+  "notificationWeeklyReminderBody": "У вас есть невыполненные еженедельные задачи.",
+  "@notificationWeeklyReminderBody": {"description": "Text of the reminder; scheduled ahead, so it cannot name the tasks"}
 }

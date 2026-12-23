@@ -268,4 +268,28 @@ class LocalizationRu extends Localization {
 
   @override
   String get notificationRequestAllow => 'Разрешить';
+
+  @override
+  String get notificationDayStartTitle => 'Новый день';
+
+  @override
+  String get notificationDayStartBody => 'Ежедневные задачи готовы.';
+
+  @override
+  String get notificationWeekStartTitle => 'Новая неделя';
+
+  @override
+  String get notificationWeekStartBody => 'Еженедельные задачи готовы.';
+
+  @override
+  String get notificationDailyReminderTitle => 'Ежедневные задачи';
+
+  @override
+  String get notificationDailyReminderBody => 'У вас есть невыполненные ежедневные задачи.';
+
+  @override
+  String get notificationWeeklyReminderTitle => 'Еженедельные задачи';
+
+  @override
+  String get notificationWeeklyReminderBody => 'У вас есть невыполненные еженедельные задачи.';
 }

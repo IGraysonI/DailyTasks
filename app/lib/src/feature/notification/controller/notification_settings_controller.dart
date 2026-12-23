@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
@@ -10,6 +11,7 @@ import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:flutter/foundation.dart';
+import 'package:localization/localization.dart' show Localization, lookupLocalization;
 
 part 'notification_settings_state.dart';
 
@@ -41,6 +43,10 @@ final class NotificationSettingsController extends StateController<NotificationS
 
   /// Whether the stored settings were loaded; nothing is scheduled for reported progress before that.
   bool _areSettingsLoaded = false;
+
+  /// Texts of the scheduled notifications: Russian, the fallback language, until the language of the application is
+  /// reported with [updateLocale].
+  Localization _texts = lookupLocalization(const Locale('ru'));
 
   StreamSubscription<ScheduledNotification>? _tapSubscription;
 
@@ -307,6 +313,43 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
+  /// Use the texts of [locale], the language the application shows, for the scheduled notifications.
+  /// Notifications that are already scheduled are scheduled again with the new texts; a language reported before the
+  /// stored settings are loaded is only remembered, because loading them schedules the notifications.
+  void updateLocale(Locale locale) => handle(
+    () async {
+      final texts = lookupLocalization(locale);
+      if (texts.localeName == _texts.localeName) return;
+      _texts = texts;
+      if (!_areSettingsLoaded) return;
+      setState(
+        NotificationSettingsState.processing(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
+          message: 'Changing the language of notifications',
+        ),
+      );
+      await _syncSchedules(state.notificationSettings);
+      setState(
+        NotificationSettingsState.idle(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
+          message: 'Notification language changed',
+        ),
+      );
+    },
+    error: (error, _) async => setState(
+      NotificationSettingsState.idle(
+        notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
+        error: kDebugMode
+            ? 'Failed to change the language of notifications: $error'
+            : 'Failed to change the language of notifications',
+        message: 'Failed to change the language of notifications',
+      ),
+    ),
+  );
+
   /// Report the completion state of [cycle]: [completed] of [total] tasks.
   /// The reminder of the cycle is rescheduled only when the reminder start changes (see [ReminderStart]).
   /// Progress reported before the stored settings are loaded is only remembered: loading them schedules the reminders.
@@ -362,8 +405,8 @@ final class NotificationSettingsController extends StateController<NotificationS
         final time = settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime;
         await _notificationRepository.scheduleDaily(
           ScheduledNotification.dailyReminder,
-          title: 'Daily tasks',
-          body: 'You have unfinished daily tasks.',
+          title: _texts.notificationDailyReminderTitle,
+          body: _texts.notificationDailyReminderBody,
           hour: time.hour,
           minute: time.minute,
           // Tomorrow 00:00: the start of the next daily cycle.
@@ -376,8 +419,8 @@ final class NotificationSettingsController extends StateController<NotificationS
         final time = settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime;
         await _notificationRepository.scheduleWeekly(
           ScheduledNotification.weeklyReminder,
-          title: 'Weekly tasks',
-          body: 'You have unfinished weekly tasks.',
+          title: _texts.notificationWeeklyReminderTitle,
+          body: _texts.notificationWeeklyReminderBody,
           weekday: weeklyReminderWeekday,
           hour: time.hour,
           minute: time.minute,
@@ -399,8 +442,8 @@ final class NotificationSettingsController extends StateController<NotificationS
       final time = settings.dayStartTime ?? NotificationSettings.defaultDayStartTime;
       await _notificationRepository.scheduleDaily(
         ScheduledNotification.dayStart,
-        title: 'New day',
-        body: 'Your daily tasks are ready.',
+        title: _texts.notificationDayStartTitle,
+        body: _texts.notificationDayStartBody,
         hour: time.hour,
         minute: time.minute,
       );
@@ -411,8 +454,8 @@ final class NotificationSettingsController extends StateController<NotificationS
       final time = settings.weekStartTime ?? NotificationSettings.defaultWeekStartTime;
       await _notificationRepository.scheduleWeekly(
         ScheduledNotification.weekStart,
-        title: 'New week',
-        body: 'Your weekly tasks are ready.',
+        title: _texts.notificationWeekStartTitle,
+        body: _texts.notificationWeekStartBody,
         weekday: DateTime.monday,
         hour: time.hour,
         minute: time.minute,

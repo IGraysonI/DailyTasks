@@ -89,5 +89,14 @@
   "notificationRequestTitle": "Enable notifications",
   "notificationRequestMessage": "The application reminds you of the start of the day and the week and of unfinished tasks.",
   "notificationRequestLater": "Not now",
-  "notificationRequestAllow": "Allow"
+  "notificationRequestAllow": "Allow",
+
+  "notificationDayStartTitle": "New day",
+  "notificationDayStartBody": "Your daily tasks are ready.",
+  "notificationWeekStartTitle": "New week",
+  "notificationWeekStartBody": "Your weekly tasks are ready.",
+  "notificationDailyReminderTitle": "Daily tasks",
+  "notificationDailyReminderBody": "You have unfinished daily tasks.",
+  "notificationWeeklyReminderTitle": "Weekly tasks",
+  "notificationWeeklyReminderBody": "You have unfinished weekly tasks."
 }

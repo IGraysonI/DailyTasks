@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
@@ -459,6 +460,92 @@ void main() {
       await report(TaskCycle.daily, total: 2, completed: 1);
 
       verifyDailyReminder(times: 2);
+    });
+  });
+
+  group('NotificationSettingsController.updateLocale', () {
+    /// Titles of the scheduled notifications, in the order they were scheduled.
+    List<String> scheduledTitles() => [
+      ...verify(
+        () => repository.scheduleDaily(
+          any(),
+          title: captureAny(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      ).captured.cast<String>(),
+      ...verify(
+        () => repository.scheduleWeekly(
+          any(),
+          title: captureAny(named: 'title'),
+          body: any(named: 'body'),
+          weekday: any(named: 'weekday'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      ).captured.cast<String>(),
+    ];
+
+    test('schedules in the language reported before the settings are loaded', () async {
+      controller.updateLocale(const Locale('en'));
+      await check(isGranted: true);
+
+      expect(scheduledTitles(), ['New day', 'Daily tasks', 'New week', 'Weekly tasks']);
+    });
+
+    test('schedules in Russian until a language is reported', () async {
+      await check(isGranted: true);
+
+      expect(scheduledTitles(), ['Новый день', 'Ежедневные задачи', 'Новая неделя', 'Еженедельные задачи']);
+    });
+
+    test('schedules every notification again when the language changes', () async {
+      await check(isGranted: true);
+      clearInteractions(repository);
+
+      controller.updateLocale(const Locale('en'));
+      await pumpEventQueue();
+
+      expect(scheduledTitles(), ['New day', 'Daily tasks', 'New week', 'Weekly tasks']);
+    });
+
+    test('schedules nothing when the same language is reported again', () async {
+      controller.updateLocale(const Locale('en'));
+      await check(isGranted: true);
+      clearInteractions(repository);
+
+      controller.updateLocale(const Locale('en', 'US'));
+      await pumpEventQueue();
+
+      verifyNever(
+        () => repository.scheduleDaily(
+          any(),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      );
+    });
+
+    test('only remembers a language reported before the settings are loaded', () async {
+      controller.updateLocale(const Locale('en'));
+      await pumpEventQueue();
+
+      verifyNever(
+        () => repository.scheduleDaily(
+          any(),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          hour: any(named: 'hour'),
+          minute: any(named: 'minute'),
+          notBefore: any(named: 'notBefore'),
+        ),
+      );
     });
   });
 

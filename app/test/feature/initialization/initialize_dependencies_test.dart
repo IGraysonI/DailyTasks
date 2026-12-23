@@ -114,6 +114,14 @@ void main() {
       expect(dependencies.weeklyTasksController.state.weeklyTasks, hasLength(1));
     });
 
+    test('stores no language on a fresh install, so the application follows the device language', () async {
+      final dependencies = await start(lastReset: DateTime.now());
+
+      expect(dependencies.applicationSettingsController.state.applicationSettings?.locale, isNull);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getKeys().where((key) => key.contains('locale')), isEmpty);
+    });
+
     test('loads the tasks again after a reset while the application runs', () async {
       final dependencies = await start(lastReset: DateTime.now());
       // A new cycle started while the application was in the background.

@@ -19,9 +19,9 @@ class ApplicationSettings with Diagnosticable {
   });
 
   /// The default application settings.
+  /// No locale: the application follows the device language, and Russian for languages it does not support.
   static const defaultSettings = ApplicationSettings(
     applicationTheme: ApplicationTheme.defaultTheme,
-    locale: Locale('en', 'US'),
     textScale: 1,
     resetDailyTasksOnNewDayStart: true,
     resetWeeklyTasksOnNewWeekStart: true,
@@ -30,7 +30,7 @@ class ApplicationSettings with Diagnosticable {
   /// The theme of the app,
   final ApplicationTheme? applicationTheme;
 
-  /// The locale of the app.
+  /// The language chosen by the user; `null` follows the device language.
   final Locale? locale;
 
   /// The text scale of the app.

@@ -69,6 +69,8 @@
   "settingsLanguageGroup": "Language",
   "settingsLanguage": "Language",
   "settingsLanguageDescription": "Language of the application.",
+  "settingsLanguageSystem": "Device language",
+  "languageName": "English",
   "settingsNotificationsGroup": "Notifications",
   "settingsDayStart": "Start of day",
   "settingsDayStartDescription": "A notification at {time} when a new day starts.",

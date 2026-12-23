@@ -128,17 +128,18 @@ class _ThemeModeSelector extends StatelessWidget {
   }
 }
 
-class _LocaleSelector extends StatefulWidget {
+/// Language choice: the device language (no stored locale) or one of the supported languages, each named in itself.
+class _LocaleSelector extends StatelessWidget {
   const _LocaleSelector();
 
   @override
-  State<_LocaleSelector> createState() => _LocaleSelectorState();
-}
-
-class _LocaleSelectorState extends State<_LocaleSelector> {
-  @override
   Widget build(BuildContext context) {
     final applicationSettingsController = ApplicationSettingsScope.controllerOf(context);
+    // Entries are language codes; `null` is the device language, also for a stored language without a translation.
+    final storedLanguage = ApplicationSettingsScope.settingsOf(context).locale?.languageCode;
+    final chosenLanguage = Localization.supportedLocales.any((locale) => locale.languageCode == storedLanguage)
+        ? storedLanguage
+        : null;
     return SliverPadding(
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
@@ -150,19 +151,20 @@ class _LocaleSelectorState extends State<_LocaleSelector> {
             overflow: TextOverflow.ellipsis,
           ),
           trailing: DropdownButtonHideUnderline(
-            child: DropdownButton(
-              value: Localization.of(context).localeName,
+            child: DropdownButton<String?>(
+              value: chosenLanguage,
               focusColor: Theme.of(context).colorScheme.surface,
-              items: Localization.supportedLocales
-                  .map(
-                    (locale) => DropdownMenuItem(
-                      value: locale.languageCode,
-                      onTap: () => applicationSettingsController.updateApplicationSettings(locale: locale),
-                      child: Text(locale.toLanguageTag()),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() {}),
+              items: [
+                DropdownMenuItem(child: Text(Localization.of(context).settingsLanguageSystem)),
+                for (final locale in Localization.supportedLocales)
+                  DropdownMenuItem(
+                    value: locale.languageCode,
+                    child: Text(lookupLocalization(locale).languageName),
+                  ),
+              ],
+              onChanged: (languageCode) => languageCode == null
+                  ? applicationSettingsController.followDeviceLanguage()
+                  : applicationSettingsController.updateApplicationSettings(locale: Locale(languageCode)),
             ),
           ),
         ),

@@ -57,6 +57,14 @@ class ApplicationSettings with Diagnosticable {
     resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart ?? this.resetWeeklyTasksOnNewWeekStart,
   );
 
+  /// The same settings without a chosen language, so the application follows the device language.
+  ApplicationSettings withoutLocale() => ApplicationSettings(
+    applicationTheme: applicationTheme,
+    textScale: textScale,
+    resetDailyTasksOnNewDayStart: resetDailyTasksOnNewDayStart,
+    resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart,
+  );
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

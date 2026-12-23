@@ -202,6 +202,12 @@ class LocalizationEn extends Localization {
   String get settingsLanguageDescription => 'Language of the application.';
 
   @override
+  String get settingsLanguageSystem => 'Device language';
+
+  @override
+  String get languageName => 'English';
+
+  @override
   String get settingsNotificationsGroup => 'Notifications';
 
   @override

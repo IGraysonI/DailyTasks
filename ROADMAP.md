@@ -20,7 +20,6 @@
 
 * Localization
    * Localize the texts of scheduled notifications (built without a BuildContext, in the locale of the application settings)
-   * Language selector: language names instead of language codes, and a "System" entry that returns to the device language (`ApplicationSettings.copyWith` cannot set the locale back to `null` yet)
 
 * Documentation
    * Update vision.md and domain_structure.md for the UI layer and theme changes

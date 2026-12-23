@@ -15,6 +15,10 @@ abstract interface class ApplicationSettingsDatasource {
 
   /// Load [ApplicationSettings] from the source of truth.
   Future<ApplicationSettings?> getApplicationSettings();
+
+  /// Remove the chosen language, so the application follows the device language.
+  /// [setApplicationSettings] keeps stored values that the new settings leave `null`, so it cannot do this.
+  Future<void> removeLocale();
 }
 
 /// {@macro app_settings_datasource}
@@ -36,6 +40,9 @@ final class ApplicationSettingsDatasourceImpl implements ApplicationSettingsData
   @override
   Future<void> setApplicationSettings(ApplicationSettings applicationSettings) =>
       _applicationSettings.set(applicationSettings);
+
+  @override
+  Future<void> removeLocale() => _applicationSettings.removeLocale();
 }
 
 /// Persisted entry for [ApplicationSettings]
@@ -126,6 +133,9 @@ class AppSettingsPersistedEntry extends SharedPreferencesEntry<ApplicationSettin
     _resetDailyTasksOnNewDayStart.remove(),
     _resetWeeklyTasksOnNewWeekStart.remove(),
   ).wait;
+
+  /// Remove the stored language.
+  Future<void> removeLocale() async => await (_localeLanguageCode.remove(), _localeCountryCode.remove()).wait;
 
   @override
   Future<void> set(ApplicationSettings value) async {

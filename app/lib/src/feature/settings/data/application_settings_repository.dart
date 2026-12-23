@@ -10,6 +10,9 @@ abstract interface class ApplicationSettingsRepository {
 
   /// Load [ApplicationSettings] from the source of truth.
   Future<ApplicationSettings?> getApplicationSettings();
+
+  /// Remove the chosen language, so the application follows the device language.
+  Future<void> removeLocale();
 }
 
 /// {@macro app_settings_repository}
@@ -26,4 +29,7 @@ final class ApplicationSettingsRepositoryImpl implements ApplicationSettingsRepo
   @override
   Future<void> setApplicationSettings(ApplicationSettings applicationSettings) =>
       datasource.setApplicationSettings(applicationSettings);
+
+  @override
+  Future<void> removeLocale() => datasource.removeLocale();
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_service.dart';
@@ -86,6 +87,27 @@ void main() {
       // Wiring only; reset rules are covered by the reset service tests.
       verify(() => dailyTasksRepository.resetDailyTasks()).called(1);
       verify(() => weeklyTasksRepository.resetWeeklyTasks()).called(1);
+    });
+
+    test('followDeviceLanguage removes the stored language and keeps the other settings', () async {
+      when(() => repository.setApplicationSettings(any())).thenAnswer((_) async {});
+      when(() => repository.removeLocale()).thenAnswer((_) async {});
+      // Resets off, so the reset services stay idle.
+      controller.updateApplicationSettings(
+        locale: const Locale('ru'),
+        textScale: 1.5,
+        resetDailyTasksOnNewDayStart: false,
+        resetWeeklyTasksOnNewWeekStart: false,
+      );
+      await pumpEventQueue();
+
+      controller.followDeviceLanguage();
+      await pumpEventQueue();
+
+      verify(() => repository.removeLocale()).called(1);
+      expect(controller.state.applicationSettings?.locale, isNull);
+      expect(controller.state.applicationSettings?.textScale, 1.5);
+      expect(controller.state.error, isNull);
     });
 
     test('fetchServiceStatuses applies the settings without storing them', () async {

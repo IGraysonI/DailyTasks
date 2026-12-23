@@ -452,6 +452,18 @@ abstract class Localization {
   /// **'Язык интерфейса приложения.'**
   String get settingsLanguageDescription;
 
+  /// Language selector entry that follows the device language
+  ///
+  /// In ru, this message translates to:
+  /// **'Как на устройстве'**
+  String get settingsLanguageSystem;
+
+  /// Name of this file's language in that language, shown in the language selector
+  ///
+  /// In ru, this message translates to:
+  /// **'Русский'**
+  String get languageName;
+
   /// Settings group heading of the notifications
   ///
   /// In ru, this message translates to:

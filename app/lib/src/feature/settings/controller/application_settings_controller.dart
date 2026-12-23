@@ -115,4 +115,31 @@ final class ApplicationSettingsController extends StateController<ApplicationSet
       ),
     ),
   );
+
+  /// Forget the chosen language, so the application follows the device language again.
+  void followDeviceLanguage() => handle(
+    () async {
+      setState(
+        ApplicationSettingsState.processing(
+          applicationSettings: state.applicationSettings,
+          message: 'Following the device language',
+        ),
+      );
+      final applicationSettings = (state.applicationSettings ?? const ApplicationSettings()).withoutLocale();
+      await _applicationSettingsRepository.removeLocale();
+      setState(
+        ApplicationSettingsState.idle(
+          applicationSettings: applicationSettings,
+          message: 'Settings updated',
+        ),
+      );
+    },
+    error: (error, _) async => setState(
+      ApplicationSettingsState.idle(
+        applicationSettings: state.applicationSettings,
+        error: kDebugMode ? 'Failed to update settings: $error' : 'Failed to update settings',
+        message: 'Failed to update settings',
+      ),
+    ),
+  );
 }

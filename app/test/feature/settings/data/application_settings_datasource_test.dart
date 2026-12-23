@@ -49,6 +49,16 @@ void main() {
       expect(settings?.resetWeeklyTasksOnNewWeekStart, isNull);
     });
 
+    test('removeLocale forgets the language and keeps the other settings', () async {
+      await datasource.setApplicationSettings(const ApplicationSettings(locale: Locale('ru', 'RU'), textScale: 1.5));
+
+      await datasource.removeLocale();
+
+      final settings = await datasource.getApplicationSettings();
+      expect(settings?.locale, isNull);
+      expect(settings?.textScale, 1.5);
+    });
+
     test('keeps stored values that the new settings leave null', () async {
       await datasource.setApplicationSettings(const ApplicationSettings(textScale: 1.5));
 

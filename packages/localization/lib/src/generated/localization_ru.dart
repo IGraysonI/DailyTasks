@@ -202,6 +202,12 @@ class LocalizationRu extends Localization {
   String get settingsLanguageDescription => 'Язык интерфейса приложения.';
 
   @override
+  String get settingsLanguageSystem => 'Как на устройстве';
+
+  @override
+  String get languageName => 'Русский';
+
+  @override
   String get settingsNotificationsGroup => 'Уведомления';
 
   @override

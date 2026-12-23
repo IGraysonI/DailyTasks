@@ -51,9 +51,9 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
         flutter_localizations.GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
-        Sheet1Localization.delegate,
+        Localization.delegate,
       ],
-      supportedLocales: Sheet1Localization.supportedLocales,
+      supportedLocales: Localization.supportedLocales,
       // locale: SettingsScope.localOf(context),
       locale: locale,
 
@@ -67,7 +67,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
         key: builderKey,
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
         child: WindowScope(
-          title: Sheet1Localization.of(context).title,
+          title: Localization.of(context).title,
           child: OctopusTools(
             octopus: router,
             child: NotificationsScope(

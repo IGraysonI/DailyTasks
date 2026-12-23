@@ -1,0 +1,11 @@
+{
+  "@@locale": "ru",
+  "title": "Daily Tasks",
+  "@title": {
+    "description": "Application name in the window title and the task switcher"
+  },
+  "yes": "Да",
+  "@yes": {
+    "description": "Generic confirmation label"
+  }
+}

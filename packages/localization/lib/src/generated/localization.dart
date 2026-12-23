@@ -1,4 +1,3 @@
-// This file is generated, do not edit it manually!
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -6,24 +5,24 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'Sheet1_localization_en.dart';
-import 'Sheet1_localization_ru.dart';
+import 'localization_en.dart';
+import 'localization_ru.dart';
 
 // ignore_for_file: type=lint
 
-/// Callers can lookup localized strings with an instance of Sheet1Localization
-/// returned by `Sheet1Localization.of(context)`.
+/// Callers can lookup localized strings with an instance of Localization
+/// returned by `Localization.of(context)`.
 ///
-/// Applications need to include `Sheet1Localization.delegate()` in their app's
+/// Applications need to include `Localization.delegate()` in their app's
 /// `localizationDelegates` list, and the locales they support in the app's
 /// `supportedLocales` list. For example:
 ///
 /// ```dart
-/// import 'Sheet1/Sheet1_localization.dart';
+/// import 'generated/localization.dart';
 ///
 /// return MaterialApp(
-///   localizationsDelegates: Sheet1Localization.localizationsDelegates,
-///   supportedLocales: Sheet1Localization.supportedLocales,
+///   localizationsDelegates: Localization.localizationsDelegates,
+///   supportedLocales: Localization.supportedLocales,
 ///   home: MyApplicationHome(),
 /// );
 /// ```
@@ -60,20 +59,18 @@ import 'Sheet1_localization_ru.dart';
 /// Select and expand the newly-created Localizations item then, for each
 /// locale your application supports, add a new item and select the locale
 /// you wish to add from the pop-up menu in the Value field. This list should
-/// be consistent with the languages listed in the Sheet1Localization.supportedLocales
+/// be consistent with the languages listed in the Localization.supportedLocales
 /// property.
-abstract class Sheet1Localization {
-  Sheet1Localization(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+abstract class Localization {
+  Localization(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
-  static Sheet1Localization of(BuildContext context) {
-    return Localizations.of<Sheet1Localization>(context, Sheet1Localization)!;
+  static Localization of(BuildContext context) {
+    return Localizations.of<Localization>(context, Localization)!;
   }
 
-  static const LocalizationsDelegate<Sheet1Localization> delegate =
-      _Sheet1LocalizationDelegate();
+  static const LocalizationsDelegate<Localization> delegate = _LocalizationDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -85,63 +82,55 @@ abstract class Sheet1Localization {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
-
-  /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('ru'),
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
   ];
 
-  /// application name
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('ru'), Locale('en')];
+
+  /// Application name in the window title and the task switcher
   ///
-  /// In en, this message translates to:
-  /// **'NovaForge Starter'**
+  /// In ru, this message translates to:
+  /// **'Daily Tasks'**
   String get title;
 
-  /// yes label
+  /// Generic confirmation label
   ///
-  /// In en, this message translates to:
-  /// **'Yes'**
+  /// In ru, this message translates to:
+  /// **'Да'**
   String get yes;
 }
 
-class _Sheet1LocalizationDelegate
-    extends LocalizationsDelegate<Sheet1Localization> {
-  const _Sheet1LocalizationDelegate();
+class _LocalizationDelegate extends LocalizationsDelegate<Localization> {
+  const _LocalizationDelegate();
 
   @override
-  Future<Sheet1Localization> load(Locale locale) {
-    return SynchronousFuture<Sheet1Localization>(
-      lookupSheet1Localization(locale),
-    );
+  Future<Localization> load(Locale locale) {
+    return SynchronousFuture<Localization>(lookupLocalization(locale));
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ru'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'ru'].contains(locale.languageCode);
 
   @override
-  bool shouldReload(_Sheet1LocalizationDelegate old) => false;
+  bool shouldReload(_LocalizationDelegate old) => false;
 }
 
-Sheet1Localization lookupSheet1Localization(Locale locale) {
+Localization lookupLocalization(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en':
-      return Sheet1LocalizationEn();
+      return LocalizationEn();
     case 'ru':
-      return Sheet1LocalizationRu();
+      return LocalizationRu();
   }
 
   throw FlutterError(
-    'Sheet1Localization.delegate failed to load unsupported locale "$locale". This is likely '
+    'Localization.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',

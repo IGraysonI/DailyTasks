@@ -30,6 +30,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- Localization uses Flutter gen-l10n instead of `sheety_localization` (ADR `2026-12-22-localization-gen-l10n`): ARB files in `packages/localization/lib/src/l10n` with Russian as the template and fallback language, the generated class `Localization` (was `Sheet1Localization`), and a CI step that fails when the generated files are out of date or a translation is missing. The application title is "Daily Tasks" (was "NovaForge Starter").
 - The application starts when the notification plugin cannot be set up: initialization logs the error, `NotificationPlatformDatasource.isAvailable` (passed on by `NotificationRepository`) stays `false`, no platform operation is attempted, and `NotificationSettingsController` neither asks for the permission nor schedules. Before, any notification error stopped the start with an error screen.
 - Android build on Java 25 (the JDK of Android Studio): Gradle 9.5.0 (was 8.13), Android Gradle plugin 9.3.1 (was 8.11.1), Kotlin 2.4.20 (was 2.2.10), as in the Flutter templates; `kotlinOptions` replaced by `kotlin.compilerOptions`, the `kotlin-android` plugin is no longer applied by the app module. `shared_preferences_android` 2.4.28 and `url_launcher_android` 6.3.35, which no longer apply the Kotlin Gradle plugin themselves.
 - Application identity: Android `applicationId` and `namespace` `com.grayson.dailytasks` (was `com.example.daily_tasks`), Windows notification app id `com.grayson.dailytasks` (was `Com.DailyTasks.App`), and "Daily Tasks" as the Android label, the Windows window title and product name. An installed Android build with the old id stays a separate application; Windows notification preferences are reset.
@@ -81,6 +82,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - `NoDataWidget` sizes its picture from the available space instead of the screen size, so it no longer overflows on desktop, in landscape or inside dialogs.
 
 ### Removed
+- `sheety_localization` dependency and the `Locales` class it generated.
 - Unused `forceResetTasks` of both reset services; a manual reset goes through the task controllers.
 - `LogBuffer`: it had no readers.
 - `USE_EXACT_ALARM` permission from the Android manifest: scheduled notifications use inexact scheduling.

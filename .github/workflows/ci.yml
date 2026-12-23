@@ -30,6 +30,15 @@ jobs:
       - name: Bootstrap
         run: bash scripts/bootstrap.bash
 
+      # Generated translations are committed; they must match the ARB files, and every key must be translated.
+      - name: Check localization
+        working-directory: packages/localization
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/src/generated
+          test -z "$(git status --porcelain -- lib/src/generated)"
+          test "$(tr -d '[:space:]' < untranslated.json)" = "{}"
+
       # Warnings stay visible in the log but do not fail the build (experimental_member_use is kept on purpose).
       - name: Analyze
         run: flutter analyze . --no-pub --no-fatal-warnings

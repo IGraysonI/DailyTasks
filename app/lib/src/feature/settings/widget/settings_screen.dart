@@ -73,7 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: ScaffoldPadding.of(context),
           sliver: SliverToBoxAdapter(
             child: ListTile(
-              title: Text('Locale test: ${Sheet1Localization.of(context).yes}'),
+              title: Text('Locale test: ${Localization.of(context).yes}'),
             ),
           ),
         ),
@@ -155,9 +155,9 @@ class _LocaleSelectorState extends State<_LocaleSelector> {
           ),
           trailing: DropdownButtonHideUnderline(
             child: DropdownButton(
-              value: Sheet1Localization.of(context).localeName,
+              value: Localization.of(context).localeName,
               focusColor: Theme.of(context).colorScheme.surface,
-              items: Sheet1Localization.supportedLocales
+              items: Localization.supportedLocales
                   .map(
                     (locale) => DropdownMenuItem(
                       value: locale.languageCode,

@@ -51,7 +51,7 @@ Shared packages are used only for stable, truly application-wide contracts:
 | **Database** | SQLite (Drift ORM) |
 | **State Management** | Control + ChangeNotifier |
 | **Routing** | Octopus |
-| **Localization** | flutter_localizations + sheety_localization |
+| **Localization** | flutter_localizations + Flutter gen-l10n (ARB files, Russian template) |
 | **Logging** | l + Custom ErrorUtil |
 
 ## Platforms

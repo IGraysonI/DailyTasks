@@ -149,19 +149,13 @@ docs: update workflow documentation
 
 ## Localization
 
-When adding new UI strings:
-1. Add the key to `packages/localization/lib/src/l10n/ru.json`
-2. Run the localization generator:
-   ```bash
-   dart pub global run sheety_localization:generate --credentials=credentials.json \
-     --sheet=1rAo4H65psLdapV0D8TSAI6aepMgj8oAA2Cvz2HHdZRU \
-     --lib=lib \
-     --arb=src/l10n \
-     --gen=src/generated \
-     --prefix=app \
-     --format
-   ```
-3. Commit the generated files
+UI strings live in the ARB files of `packages/localization/lib/src/l10n` (ADR `2026-12-22-localization-gen-l10n`). When adding or changing a UI string:
+1. Add the key with a `@key` description to `app_ru.arb`, the template; keys start with the feature (`dailyTasksTitle`, `rewardDialogGoalHint`)
+2. Add the translation to every other ARB file in the same change
+3. Run `flutter gen-l10n` in `packages/localization`; `untranslated.json` must stay `{}`
+4. Commit the ARB files and the generated files; CI fails when they are out of date
+
+The developer screen is not localized.
 
 ## Code Analysis
 

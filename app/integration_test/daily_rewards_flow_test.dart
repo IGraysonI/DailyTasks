@@ -3,6 +3,7 @@ import 'package:database/database.dart' show SqlDatabase;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ui/ui.dart';
@@ -16,38 +17,40 @@ void main() {
     await runDailyTasks(openDatabase: () => SqlDatabase.forTesting(NativeDatabase.memory()));
     await tester.pumpAndSettle();
     await _dismissPermissionRequest(tester);
+    // Texts come from the translations of the language in use.
+    final l = Localization.of(tester.element(find.byType(ArkTabBar)));
 
     // A reward with goal 2 and no tasks cannot be reached.
-    await tester.tap(find.byTooltip('Add reward'));
+    await tester.tap(find.byTooltip(l.rewardsAdd));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Название награды'), 'Coffee');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Цель награды'), '2');
-    await tester.tap(find.text('Добавить'));
+    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogTitleHint), 'Coffee');
+    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogGoalHint), '2');
+    await tester.tap(find.widgetWithText(TextButton, l.commonAdd));
     await tester.pumpAndSettle();
 
     expect(find.text('Coffee'), findsOneWidget);
-    expect(_rewardStamp('Unreachable'), findsOneWidget);
+    expect(_rewardStamp(l.rewardUnreachable), findsOneWidget);
 
     // A task of weight 2 makes the goal reachable.
-    await tester.tap(find.byTooltip('Add'));
+    await tester.tap(find.byTooltip(l.commonAdd));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Название задачи'), 'Read');
+    await tester.enterText(find.widgetWithText(TextFormField, l.taskDialogTitleHint), 'Read');
     await tester.tap(find.byType(DropdownButtonFormField<int>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Добавить'));
+    await tester.tap(find.widgetWithText(TextButton, l.commonAdd));
     await tester.pumpAndSettle();
 
     expect(find.text('Read'), findsOneWidget);
-    expect(_rewardStamp('Unreachable'), findsNothing);
-    expect(_rewardStamp('Completed'), findsNothing);
+    expect(_rewardStamp(l.rewardUnreachable), findsNothing);
+    expect(_rewardStamp(l.rewardCompleted), findsNothing);
 
     // Completing the task reaches the goal.
-    await tester.tap(find.text('Complete'));
+    await tester.tap(find.text(l.taskComplete));
     await tester.pumpAndSettle();
 
-    expect(_rewardStamp('Completed'), findsOneWidget);
+    expect(_rewardStamp(l.rewardCompleted), findsOneWidget);
   });
 }
 
@@ -56,7 +59,7 @@ Finder _rewardStamp(String text) => find.descendant(of: find.byType(ArkRewardCar
 
 /// On a fresh install the app asks for the notification permission once; the flow does not depend on it.
 Future<void> _dismissPermissionRequest(WidgetTester tester) async {
-  final notNow = find.text('Not Now');
+  final notNow = find.text(Localization.of(tester.element(find.byType(ArkTabBar))).notificationRequestLater);
   if (notNow.evaluate().isEmpty) return;
   await tester.tap(notNow);
   await tester.pumpAndSettle();

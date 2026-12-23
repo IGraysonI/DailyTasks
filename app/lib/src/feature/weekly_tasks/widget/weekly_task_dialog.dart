@@ -3,6 +3,7 @@
 import 'package:daily_tasks/src/common/util/snackbar_utils.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_scope.dart';
 import 'package:database/database.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
@@ -66,11 +67,15 @@ class _WeeklyTaskDialogState extends State<WeeklyTaskDialog> {
     elevation: 8,
     insetPadding: const EdgeInsets.all(36),
     content: const _DialogBody(),
-    title: Text(widget.weeklyTaskModel != null ? 'Редактировать задачу' : 'Добавить задачу'),
+    title: Text(
+      widget.weeklyTaskModel != null
+          ? Localization.of(context).taskDialogEditTitle
+          : Localization.of(context).taskDialogAddTitle,
+    ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Отмена'),
+        child: Text(Localization.of(context).commonCancel),
       ),
       TextButton(
         onPressed: () {
@@ -93,11 +98,13 @@ class _WeeklyTaskDialogState extends State<WeeklyTaskDialog> {
           } else {
             SnackbarUtils.showSnackBar(
               context,
-              const SnackBar(content: Text('Пожалуйста, заполните все поля')),
+              SnackBar(content: Text(Localization.of(context).commonFillAllFields)),
             );
           }
         },
-        child: Text(widget.weeklyTaskModel != null ? 'Сохранить' : 'Добавить'),
+        child: Text(
+          widget.weeklyTaskModel != null ? Localization.of(context).commonSave : Localization.of(context).commonAdd,
+        ),
       ),
     ],
   );
@@ -120,16 +127,16 @@ class _DialogBody extends StatelessWidget {
         children: [
           TextFormField(
             controller: taskTitleController,
-            decoration: const InputDecoration(hintText: 'Название задачи'),
+            decoration: InputDecoration(hintText: Localization.of(context).taskDialogTitleHint),
             validator: (value) {
-              if (value == null || value.isEmpty) return 'Пожалуйста, введите название задачи';
+              if (value == null || value.isEmpty) return Localization.of(context).taskDialogTitleRequired;
               return null;
             },
           ),
           Space.sm(),
           TextFormField(
             controller: taskDescriptionController,
-            decoration: const InputDecoration(hintText: 'Описание задачи'),
+            decoration: InputDecoration(hintText: Localization.of(context).taskDialogDescriptionHint),
           ),
           Space.sm(),
           DropdownButtonFormField<int>(
@@ -147,9 +154,9 @@ class _DialogBody extends StatelessWidget {
                 setTaskWeight!(value);
               }
             },
-            decoration: const InputDecoration(labelText: 'Вес задачи'),
+            decoration: InputDecoration(labelText: Localization.of(context).taskDialogWeightLabel),
             validator: (value) {
-              if (value == null || value == 0) return 'Пожалуйста, введите вес задачи';
+              if (value == null || value == 0) return Localization.of(context).taskDialogWeightRequired;
               return null;
             },
           ),

@@ -98,11 +98,467 @@ abstract class Localization {
   /// **'Daily Tasks'**
   String get title;
 
-  /// Generic confirmation label
+  /// Button that creates an item: dialog confirmation and toolbar action
   ///
   /// In ru, this message translates to:
-  /// **'Да'**
-  String get yes;
+  /// **'Добавить'**
+  String get commonAdd;
+
+  /// Dialog confirmation that saves an edited item
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить'**
+  String get commonSave;
+
+  /// Button that closes a dialog without changes
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get commonCancel;
+
+  /// Item menu entry that opens the edit dialog
+  ///
+  /// In ru, this message translates to:
+  /// **'Редактировать'**
+  String get commonEdit;
+
+  /// Item menu entry that deletes the item
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить'**
+  String get commonDelete;
+
+  /// Toolbar action and confirmation button that delete every item of a list
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все'**
+  String get commonDeleteAll;
+
+  /// Toolbar action that loads a list again
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить'**
+  String get commonRefresh;
+
+  /// Snack bar when a dialog form is not valid
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, заполните все поля'**
+  String get commonFillAllFields;
+
+  /// Placeholder of an empty task list
+  ///
+  /// In ru, this message translates to:
+  /// **'Задачи отсутствуют'**
+  String get tasksEmpty;
+
+  /// Toolbar action that marks every task of the list as not completed
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбросить все'**
+  String get tasksResetAll;
+
+  /// Tag of a task card with the task weight
+  ///
+  /// In ru, this message translates to:
+  /// **'вес {weight}'**
+  String taskWeightTag(int weight);
+
+  /// Button of an incomplete task card that completes it
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполнить'**
+  String get taskComplete;
+
+  /// Button of a completed task card; a tap makes it incomplete again
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполнено'**
+  String get taskCompleted;
+
+  /// Title of the dialog that creates a task
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить задачу'**
+  String get taskDialogAddTitle;
+
+  /// Title of the dialog that edits a task
+  ///
+  /// In ru, this message translates to:
+  /// **'Редактировать задачу'**
+  String get taskDialogEditTitle;
+
+  /// Hint of the task title field
+  ///
+  /// In ru, this message translates to:
+  /// **'Название задачи'**
+  String get taskDialogTitleHint;
+
+  /// Error of an empty task title
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, введите название задачи'**
+  String get taskDialogTitleRequired;
+
+  /// Hint of the optional task description field
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание задачи'**
+  String get taskDialogDescriptionHint;
+
+  /// Label of the task weight selector
+  ///
+  /// In ru, this message translates to:
+  /// **'Вес задачи'**
+  String get taskDialogWeightLabel;
+
+  /// Error when no task weight is selected
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, выберите вес задачи'**
+  String get taskDialogWeightRequired;
+
+  /// Heading of the daily task list with today's date
+  ///
+  /// In ru, this message translates to:
+  /// **'Задачи за {date}'**
+  String dailyTasksTitle(DateTime date);
+
+  /// Title of the confirmation before deleting every daily task
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все ежедневные задачи?'**
+  String get dailyTasksDeleteAllTitle;
+
+  /// Message of the confirmation before deleting every daily task
+  ///
+  /// In ru, this message translates to:
+  /// **'Все ежедневные задачи будут удалены без возможности восстановления.'**
+  String get dailyTasksDeleteAllMessage;
+
+  /// Heading of the weekly task list
+  ///
+  /// In ru, this message translates to:
+  /// **'Задачи на неделю'**
+  String get weeklyTasksTitle;
+
+  /// Title of the confirmation before deleting every weekly task
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все еженедельные задачи?'**
+  String get weeklyTasksDeleteAllTitle;
+
+  /// Message of the confirmation before deleting every weekly task
+  ///
+  /// In ru, this message translates to:
+  /// **'Все еженедельные задачи будут удалены без возможности восстановления.'**
+  String get weeklyTasksDeleteAllMessage;
+
+  /// Placeholder of an empty reward list
+  ///
+  /// In ru, this message translates to:
+  /// **'Награды отсутствуют'**
+  String get rewardsEmpty;
+
+  /// Heading of the reward panel: completed task weight of the total weight
+  ///
+  /// In ru, this message translates to:
+  /// **'ПРОГРЕСС  {completed} / {total}'**
+  String rewardsProgress(int completed, int total);
+
+  /// Toolbar action that opens the dialog creating a reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить награду'**
+  String get rewardsAdd;
+
+  /// Toolbar action that loads the rewards again
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить награды'**
+  String get rewardsRefresh;
+
+  /// Toolbar action that deletes every reward of the panel
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все награды'**
+  String get rewardsDeleteAll;
+
+  /// Decorative label above a reward card with its position, padded to three digits
+  ///
+  /// In ru, this message translates to:
+  /// **'набор наград - {number}'**
+  String rewardSetLabel(String number);
+
+  /// Stamp of a reward whose goal is reached
+  ///
+  /// In ru, this message translates to:
+  /// **'Получена'**
+  String get rewardCompleted;
+
+  /// Stamp of a reward whose goal exceeds the total task weight
+  ///
+  /// In ru, this message translates to:
+  /// **'Недостижима'**
+  String get rewardUnreachable;
+
+  /// Short unit under the goal weight of a reward card
+  ///
+  /// In ru, this message translates to:
+  /// **'ВЕС'**
+  String get rewardWeightUnit;
+
+  /// Title of the dialog that creates a reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить награду'**
+  String get rewardDialogAddTitle;
+
+  /// Title of the dialog that edits a reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Редактировать награду'**
+  String get rewardDialogEditTitle;
+
+  /// Hint of the reward title field
+  ///
+  /// In ru, this message translates to:
+  /// **'Название награды'**
+  String get rewardDialogTitleHint;
+
+  /// Error of an empty reward title
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, введите название награды'**
+  String get rewardDialogTitleRequired;
+
+  /// Hint of the optional reward description field
+  ///
+  /// In ru, this message translates to:
+  /// **'Описание награды'**
+  String get rewardDialogDescriptionHint;
+
+  /// Hint of the reward goal weight field
+  ///
+  /// In ru, this message translates to:
+  /// **'Цель награды'**
+  String get rewardDialogGoalHint;
+
+  /// Error of an empty reward goal
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, введите цель награды'**
+  String get rewardDialogGoalRequired;
+
+  /// Error of a reward goal that is not a positive whole number
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожалуйста, введите корректную цель награды'**
+  String get rewardDialogGoalInvalid;
+
+  /// Title of the confirmation before deleting every daily reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все ежедневные награды?'**
+  String get dailyRewardsDeleteAllTitle;
+
+  /// Message of the confirmation before deleting every daily reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Все ежедневные награды будут удалены без возможности восстановления.'**
+  String get dailyRewardsDeleteAllMessage;
+
+  /// Title of the confirmation before deleting every weekly reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить все еженедельные награды?'**
+  String get weeklyRewardsDeleteAllTitle;
+
+  /// Message of the confirmation before deleting every weekly reward
+  ///
+  /// In ru, this message translates to:
+  /// **'Все еженедельные награды будут удалены без возможности восстановления.'**
+  String get weeklyRewardsDeleteAllMessage;
+
+  /// Home tab with the daily tasks and rewards
+  ///
+  /// In ru, this message translates to:
+  /// **'Ежедневные задания'**
+  String get homeDailyTab;
+
+  /// Home tab with the weekly tasks and rewards
+  ///
+  /// In ru, this message translates to:
+  /// **'Еженедельные задания'**
+  String get homeWeeklyTab;
+
+  /// Title of the settings screen and tooltip of the settings button
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки'**
+  String get settingsTitle;
+
+  /// Settings group heading of the theme
+  ///
+  /// In ru, this message translates to:
+  /// **'Тема'**
+  String get settingsThemeGroup;
+
+  /// Title of the theme mode setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Режим темы'**
+  String get settingsThemeMode;
+
+  /// Subtitle of the theme mode setting with the brightness in use
+  ///
+  /// In ru, this message translates to:
+  /// **'Сейчас: {brightness}'**
+  String settingsThemeModeCurrent(String brightness);
+
+  /// Theme mode that follows the system
+  ///
+  /// In ru, this message translates to:
+  /// **'Как в системе'**
+  String get settingsThemeModeSystem;
+
+  /// Light theme mode and brightness
+  ///
+  /// In ru, this message translates to:
+  /// **'Светлая'**
+  String get settingsThemeModeLight;
+
+  /// Dark theme mode and brightness
+  ///
+  /// In ru, this message translates to:
+  /// **'Тёмная'**
+  String get settingsThemeModeDark;
+
+  /// Settings group heading of the language
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык'**
+  String get settingsLanguageGroup;
+
+  /// Title of the language setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык'**
+  String get settingsLanguage;
+
+  /// Subtitle of the language setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык интерфейса приложения.'**
+  String get settingsLanguageDescription;
+
+  /// Settings group heading of the notifications
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления'**
+  String get settingsNotificationsGroup;
+
+  /// Title of the start of day notification setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Начало дня'**
+  String get settingsDayStart;
+
+  /// Subtitle of the start of day notification setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомление в {time}, когда начинается новый день.'**
+  String settingsDayStartDescription(String time);
+
+  /// Title of the start of week notification setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Начало недели'**
+  String get settingsWeekStart;
+
+  /// Subtitle of the start of week notification setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомление в понедельник в {time}, когда начинается новая неделя.'**
+  String settingsWeekStartDescription(String time);
+
+  /// Title of the daily reminder setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание о ежедневных задачах'**
+  String get settingsDailyReminder;
+
+  /// Subtitle of the daily reminder setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание в {time}, пока ежедневные задачи не выполнены.'**
+  String settingsDailyReminderDescription(String time);
+
+  /// Title of the weekly reminder setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание о еженедельных задачах'**
+  String get settingsWeeklyReminder;
+
+  /// Subtitle of the weekly reminder setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание в воскресенье в {time}, пока еженедельные задачи не выполнены.'**
+  String settingsWeeklyReminderDescription(String time);
+
+  /// Settings group heading of the task resets
+  ///
+  /// In ru, this message translates to:
+  /// **'Сброс задач'**
+  String get settingsResetGroup;
+
+  /// Title of the daily reset setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбрасывать ежедневные задачи'**
+  String get settingsResetDaily;
+
+  /// Subtitle of the daily reset setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечать ежедневные задачи невыполненными в начале нового дня.'**
+  String get settingsResetDailyDescription;
+
+  /// Title of the weekly reset setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбрасывать еженедельные задачи'**
+  String get settingsResetWeekly;
+
+  /// Subtitle of the weekly reset setting
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечать еженедельные задачи невыполненными в начале новой недели.'**
+  String get settingsResetWeeklyDescription;
+
+  /// Title of the dialog asking for the notification permission
+  ///
+  /// In ru, this message translates to:
+  /// **'Включите уведомления'**
+  String get notificationRequestTitle;
+
+  /// Explanation in the dialog asking for the notification permission
+  ///
+  /// In ru, this message translates to:
+  /// **'Приложение напомнит о начале дня и недели и о невыполненных задачах.'**
+  String get notificationRequestMessage;
+
+  /// Button that closes the permission dialog without asking
+  ///
+  /// In ru, this message translates to:
+  /// **'Не сейчас'**
+  String get notificationRequestLater;
+
+  /// Button that asks the system for the notification permission
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешить'**
+  String get notificationRequestAllow;
 }
 
 class _LocalizationDelegate extends LocalizationsDelegate<Localization> {

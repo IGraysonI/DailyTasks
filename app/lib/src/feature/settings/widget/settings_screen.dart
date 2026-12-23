@@ -53,37 +53,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     body: CustomScrollView(
       slivers: [
         // --- App bar --- //
-        const SliverAppBar(
-          // TODO: Add localization
-          // title: Text(Localization.of(context).settings),
-          title: Text('Settings'),
+        SliverAppBar(
+          title: Text(Localization.of(context).settingsTitle),
           pinned: true,
           floating: true,
           snap: true,
         ),
 
         // --- Theme --- //
-        const GroupSeparator(title: 'Theme'),
+        GroupSeparator(title: Localization.of(context).settingsThemeGroup),
         const _ThemeModeSelector(),
 
         // --- Locale --- //
-        const GroupSeparator(title: 'Locale'),
+        GroupSeparator(title: Localization.of(context).settingsLanguageGroup),
         const _LocaleSelector(),
-        SliverPadding(
-          padding: ScaffoldPadding.of(context),
-          sliver: SliverToBoxAdapter(
-            child: ListTile(
-              title: Text('Locale test: ${Localization.of(context).yes}'),
-            ),
-          ),
-        ),
 
         // --- Notifications --- //
-        const GroupSeparator(title: 'Notifications'),
+        GroupSeparator(title: Localization.of(context).settingsNotificationsGroup),
         const _NotificationSettings(),
 
         // --- Tasks reset --- //
-        const GroupSeparator(title: 'Tasks reset'),
+        GroupSeparator(title: Localization.of(context).settingsResetGroup),
         const _DailyTasksResetToggle(),
         const _WeeklyTasksResetToggle(),
       ],
@@ -102,10 +92,12 @@ class _ThemeModeSelector extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Theme mode'),
+          title: Text(Localization.of(context).settingsThemeMode),
           subtitle: Text(
-            // MaterialLocalizations.of(context).licensesPageTitle,
-            'Selected theme mode: ${Theme.of(context).brightness.name}',
+            Localization.of(context).settingsThemeModeCurrent(switch (Theme.of(context).brightness) {
+              Brightness.light => Localization.of(context).settingsThemeModeLight,
+              Brightness.dark => Localization.of(context).settingsThemeModeDark,
+            }),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -117,7 +109,11 @@ class _ThemeModeSelector extends StatelessWidget {
                   .map(
                     (value) => DropdownMenuItem<ThemeMode>(
                       value: value,
-                      child: Text(value.name),
+                      child: Text(switch (value) {
+                        ThemeMode.system => Localization.of(context).settingsThemeModeSystem,
+                        ThemeMode.light => Localization.of(context).settingsThemeModeLight,
+                        ThemeMode.dark => Localization.of(context).settingsThemeModeDark,
+                      }),
                     ),
                   )
                   .toList(),
@@ -147,9 +143,9 @@ class _LocaleSelectorState extends State<_LocaleSelector> {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Language'),
-          subtitle: const Text(
-            'Choose your preferred language for the application.',
+          title: Text(Localization.of(context).settingsLanguage),
+          subtitle: Text(
+            Localization.of(context).settingsLanguageDescription,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -187,32 +183,32 @@ class _NotificationSettings extends StatelessWidget {
       sliver: SliverList.list(
         children: [
           _NotificationSettingTile(
-            title: 'Daily Notifications',
-            description: (time) => 'A notification at $time when a new day starts.',
+            title: Localization.of(context).settingsDayStart,
+            description: Localization.of(context).settingsDayStartDescription,
             time: settings.dayStartTime ?? NotificationSettings.defaultDayStartTime,
             isEnabled: settings.enableDailyTasksNotifications ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyTasksNotifications: value),
             onTimeChanged: (time) => controller.updateNotificationSettings(dayStartTime: time),
           ),
           _NotificationSettingTile(
-            title: 'Weekly Notifications',
-            description: (time) => 'A notification on Monday at $time when a new week starts.',
+            title: Localization.of(context).settingsWeekStart,
+            description: Localization.of(context).settingsWeekStartDescription,
             time: settings.weekStartTime ?? NotificationSettings.defaultWeekStartTime,
             isEnabled: settings.enableWeeklyTasksNotifications ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyTasksNotifications: value),
             onTimeChanged: (time) => controller.updateNotificationSettings(weekStartTime: time),
           ),
           _NotificationSettingTile(
-            title: 'Daily Reminder',
-            description: (time) => 'A reminder at $time while daily tasks are unfinished.',
+            title: Localization.of(context).settingsDailyReminder,
+            description: Localization.of(context).settingsDailyReminderDescription,
             time: settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime,
             isEnabled: settings.enableDailyReminder ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyReminder: value),
             onTimeChanged: (time) => controller.updateNotificationSettings(dailyReminderTime: time),
           ),
           _NotificationSettingTile(
-            title: 'Weekly Reminder',
-            description: (time) => 'A reminder on Sunday at $time while weekly tasks are unfinished.',
+            title: Localization.of(context).settingsWeeklyReminder,
+            description: Localization.of(context).settingsWeeklyReminderDescription,
             time: settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime,
             isEnabled: settings.enableWeeklyReminder ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyReminder: value),
@@ -276,9 +272,9 @@ class _DailyTasksResetToggle extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Reset Daily Tasks'),
-          subtitle: const Text(
-            'Reset daily tasks when a new day starts.',
+          title: Text(Localization.of(context).settingsResetDaily),
+          subtitle: Text(
+            Localization.of(context).settingsResetDailyDescription,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -305,9 +301,9 @@ class _WeeklyTasksResetToggle extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Reset Weekly Tasks'),
-          subtitle: const Text(
-            'Reset weekly tasks when a new week starts.',
+          title: Text(Localization.of(context).settingsResetWeekly),
+          subtitle: Text(
+            Localization.of(context).settingsResetWeeklyDescription,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

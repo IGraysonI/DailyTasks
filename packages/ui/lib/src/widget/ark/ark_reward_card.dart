@@ -34,6 +34,9 @@ class ArkRewardCard extends StatelessWidget {
     required this.status,
     this.description,
     this.menu,
+    this.completedLabel = 'Completed',
+    this.unreachableLabel = 'Unreachable',
+    this.weightUnitLabel = 'WT',
     super.key,
   });
 
@@ -57,6 +60,15 @@ class ArkRewardCard extends StatelessWidget {
 
   /// Trailing menu button.
   final Widget? menu;
+
+  /// Stamp text of a completed reward.
+  final String completedLabel;
+
+  /// Stamp text of an unreachable reward.
+  final String unreachableLabel;
+
+  /// Short unit under the goal weight.
+  final String weightUnitLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +113,7 @@ class ArkRewardCard extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
                             child: Row(
                               children: [
-                                _GoalBadge(goal: goal, isActive: isActive),
+                                _GoalBadge(goal: goal, unit: weightUnitLabel, isActive: isActive),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
@@ -157,7 +169,7 @@ class ArkRewardCard extends StatelessWidget {
                       bottom: 0,
                       child: Center(
                         child: _Stamp(
-                          text: status == ArkRewardStatus.completed ? 'Completed' : 'Unreachable',
+                          text: status == ArkRewardStatus.completed ? completedLabel : unreachableLabel,
                           color: status == ArkRewardStatus.completed ? colors.secondary : colors.error,
                           textColor: colors.onSecondary,
                         ),
@@ -174,9 +186,10 @@ class ArkRewardCard extends StatelessWidget {
 }
 
 class _GoalBadge extends StatelessWidget {
-  const _GoalBadge({required this.goal, required this.isActive});
+  const _GoalBadge({required this.goal, required this.unit, required this.isActive});
 
   final int goal;
+  final String unit;
   final bool isActive;
 
   @override
@@ -199,7 +212,7 @@ class _GoalBadge extends StatelessWidget {
             style: TextStyle(color: colors.onSurface, fontSize: 18, fontWeight: FontWeight.w700, height: 1),
           ),
           Text(
-            'WT',
+            unit,
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 9, letterSpacing: 1, height: 1.2),
           ),
         ],

@@ -19,7 +19,6 @@
    * Allow more than 3 weights for tasks
 
 * Localization
-   * Move hard-coded UI strings to the localization package
    * Localize the texts of scheduled notifications (built without a BuildContext, in the locale of the application settings)
    * Language names instead of language codes in the language selector
 

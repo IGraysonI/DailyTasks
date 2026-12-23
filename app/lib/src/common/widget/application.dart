@@ -35,7 +35,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
     final darkTheme = theme?.buildThemeData(Brightness.dark);
     final themeMode = theme?.themeMode;
     return MaterialApp.router(
-      title: 'NovaForge Starter',
+      onGenerateTitle: (context) => Localization.of(context).title,
       // debugShowCheckedModeBanner: !Config.environment.isProduction,
       debugShowCheckedModeBanner: false,
 

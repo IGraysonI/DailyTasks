@@ -7,6 +7,7 @@ import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rew
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_scope.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_scope.dart';
 import 'package:database/database.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
@@ -40,9 +41,10 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
   Future<void> _confirmDeleteAll() async {
     final confirmed = await ArkConfirmDialog.show(
       context,
-      title: 'Delete all daily rewards?',
-      message: 'All daily rewards will be permanently deleted. This cannot be undone.',
-      confirmLabel: 'Delete all',
+      title: Localization.of(context).dailyRewardsDeleteAllTitle,
+      message: Localization.of(context).dailyRewardsDeleteAllMessage,
+      confirmLabel: Localization.of(context).commonDeleteAll,
+      cancelLabel: Localization.of(context).commonCancel,
     );
     if (confirmed) _dailyTaskRewardsController.deleteAllDailyTaskRewards();
   }
@@ -62,7 +64,10 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'PROGRESS  ${dailyTasksState.weightOfCompletedTasks} / ${dailyTasksState.totalWeight}',
+                Localization.of(context).rewardsProgress(
+                  dailyTasksState.weightOfCompletedTasks,
+                  dailyTasksState.totalWeight,
+                ),
                 style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
               ),
               const SizedBox(height: 4),
@@ -76,18 +81,18 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
           actions: [
             ArkAction(
               icon: Icons.add,
-              label: 'Add reward',
+              label: Localization.of(context).rewardsAdd,
               tone: ArkTone.primary,
               onPressed: () => DailyTaskRewardDialog.show(context),
             ),
             ArkAction(
               icon: Icons.refresh,
-              label: 'Fetch rewards',
+              label: Localization.of(context).rewardsRefresh,
               onPressed: _dailyTaskRewardsController.fetchDailyTaskRewards,
             ),
             ArkAction(
               icon: Icons.delete_sweep_outlined,
-              label: 'Delete all rewards',
+              label: Localization.of(context).rewardsDeleteAll,
               tone: ArkTone.danger,
               onPressed: _confirmDeleteAll,
             ),
@@ -115,7 +120,7 @@ class _RewardsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final dailyRewards = DailyTaskRewardsScope.getDailyTaskRewards(context);
     final dailyTasksState = DailyTasksScope.controller(context).state;
-    if (dailyRewards.isEmpty) return const ArkEmptyState(text: 'Награды отсутствуют');
+    if (dailyRewards.isEmpty) return ArkEmptyState(text: Localization.of(context).rewardsEmpty);
     return ListView.separated(
       scrollDirection: axis,
       itemCount: dailyRewards.length,
@@ -125,7 +130,10 @@ class _RewardsList extends StatelessWidget {
         final completedWeight = dailyTasksState.weightOfCompletedTasks;
         final card = ArkRewardCard(
           key: ValueKey<int>(reward.id),
-          label: 'reward set - ${(index + 1).toString().padLeft(3, '0')}',
+          label: Localization.of(context).rewardSetLabel((index + 1).toString().padLeft(3, '0')),
+          completedLabel: Localization.of(context).rewardCompleted,
+          unreachableLabel: Localization.of(context).rewardUnreachable,
+          weightUnitLabel: Localization.of(context).rewardWeightUnit,
           title: reward.title,
           description: reward.description,
           goal: reward.goalWeight,
@@ -148,11 +156,11 @@ class _OptionsPopupButton extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<void>(
     itemBuilder: (context) => [
       PopupMenuItem(
-        child: const Text('Edit Reward'),
+        child: Text(Localization.of(context).commonEdit),
         onTap: () => DailyTaskRewardDialog.showEdit(context, dailyTaskRewardModel),
       ),
       PopupMenuItem(
-        child: const Text('Delete Reward'),
+        child: Text(Localization.of(context).commonDelete),
         onTap: () => DailyTaskRewardsScope.controller(context).deleteDailyTaskReward(dailyTaskRewardModel.id),
       ),
     ],

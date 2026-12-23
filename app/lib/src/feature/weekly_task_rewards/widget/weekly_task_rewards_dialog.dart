@@ -3,6 +3,7 @@
 import 'package:daily_tasks/src/common/util/snackbar_utils.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_rewards_scope.dart';
 import 'package:database/database.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
@@ -65,11 +66,15 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
     elevation: 8,
     insetPadding: const EdgeInsets.all(36),
     content: const _DialogBody(),
-    title: Text(widget.weeklyTaskRewardModel != null ? 'Редактировать награду' : 'Добавить награду'),
+    title: Text(
+      widget.weeklyTaskRewardModel != null
+          ? Localization.of(context).rewardDialogEditTitle
+          : Localization.of(context).rewardDialogAddTitle,
+    ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Отмена'),
+        child: Text(Localization.of(context).commonCancel),
       ),
       TextButton(
         onPressed: () {
@@ -92,11 +97,15 @@ class _WeeklyTaskRewardDialogState extends State<WeeklyTaskRewardDialog> {
           } else {
             SnackbarUtils.showSnackBar(
               context,
-              const SnackBar(content: Text('Пожалуйста, заполните все поля')),
+              SnackBar(content: Text(Localization.of(context).commonFillAllFields)),
             );
           }
         },
-        child: Text(widget.weeklyTaskRewardModel != null ? 'Сохранить' : 'Добавить'),
+        child: Text(
+          widget.weeklyTaskRewardModel != null
+              ? Localization.of(context).commonSave
+              : Localization.of(context).commonAdd,
+        ),
       ),
     ],
   );
@@ -118,26 +127,26 @@ class _DialogBody extends StatelessWidget {
         children: [
           TextFormField(
             controller: rewardTitleController,
-            decoration: const InputDecoration(hintText: 'Название награды'),
+            decoration: InputDecoration(hintText: Localization.of(context).rewardDialogTitleHint),
             validator: (value) {
-              if (value == null || value.isEmpty) return 'Пожалуйста, введите название награды';
+              if (value == null || value.isEmpty) return Localization.of(context).rewardDialogTitleRequired;
               return null;
             },
           ),
           Space.sm(),
           TextFormField(
             controller: rewardDescriptionController,
-            decoration: const InputDecoration(hintText: 'Описание награды'),
+            decoration: InputDecoration(hintText: Localization.of(context).rewardDialogDescriptionHint),
           ),
           Space.sm(),
           TextFormField(
             controller: rewardGoalWeightController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'Цель награды'),
+            decoration: InputDecoration(hintText: Localization.of(context).rewardDialogGoalHint),
             validator: (value) {
-              if (value == null || value.isEmpty) return 'Пожалуйста, введите цель награды';
+              if (value == null || value.isEmpty) return Localization.of(context).rewardDialogGoalRequired;
               final intValue = int.tryParse(value);
-              if (intValue == null || intValue <= 0) return 'Пожалуйста, введите корректную цель награды';
+              if (intValue == null || intValue <= 0) return Localization.of(context).rewardDialogGoalInvalid;
               return null;
             },
           ),

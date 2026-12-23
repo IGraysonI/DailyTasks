@@ -7,6 +7,7 @@ import 'package:daily_tasks/src/feature/weekly_task_rewards/widget/weekly_task_r
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:l/l.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
@@ -78,9 +79,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Expanded(
                   child: ArkTabBar(
                     controller: _tabController,
-                    items: const [
-                      ArkTabItem(label: 'Daily Missions', icon: Icons.today),
-                      ArkTabItem(label: 'Weekly Missions', icon: Icons.date_range),
+                    items: [
+                      ArkTabItem(label: Localization.of(context).homeDailyTab, icon: Icons.today),
+                      ArkTabItem(label: Localization.of(context).homeWeeklyTab, icon: Icons.date_range),
                     ],
                   ),
                 ),

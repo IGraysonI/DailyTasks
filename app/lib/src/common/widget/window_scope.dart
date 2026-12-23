@@ -126,8 +126,7 @@ class _WindowTitleState extends State<_WindowTitle> with WindowListener {
                         child: ScaleTransition(scale: animation, child: child),
                       ),
                       child: Text(
-                        context.findAncestorWidgetOfExactType<WindowScope>()?.title ??
-                            Localization.of(context).title,
+                        context.findAncestorWidgetOfExactType<WindowScope>()?.title ?? Localization.of(context).title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(height: 1),

@@ -5,6 +5,7 @@ import 'package:daily_tasks/src/feature/weekly_tasks/controller/weekly_tasks_con
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_task_dialog.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/widget/weekly_tasks_scope.dart';
 import 'package:database/database.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
 
@@ -34,9 +35,10 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
   Future<void> _confirmDeleteAll() async {
     final confirmed = await ArkConfirmDialog.show(
       context,
-      title: 'Delete all weekly tasks?',
-      message: 'All weekly tasks will be permanently deleted. This cannot be undone.',
-      confirmLabel: 'Delete all',
+      title: Localization.of(context).weeklyTasksDeleteAllTitle,
+      message: Localization.of(context).weeklyTasksDeleteAllMessage,
+      confirmLabel: Localization.of(context).commonDeleteAll,
+      cancelLabel: Localization.of(context).commonCancel,
     );
     if (confirmed) _weeklyTasksController.deleteAllWeeklyTasks();
   }
@@ -50,7 +52,7 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
       children: [
         ArkToolbar(
           leading: Text(
-            'Задачи на неделю',
+            Localization.of(context).weeklyTasksTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, letterSpacing: 1),
@@ -58,15 +60,23 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
           actions: [
             ArkAction(
               icon: Icons.add,
-              label: 'Add',
+              label: Localization.of(context).commonAdd,
               tone: ArkTone.primary,
               onPressed: () => WeeklyTaskDialog.show(context),
             ),
-            ArkAction(icon: Icons.refresh, label: 'Fetch', onPressed: _weeklyTasksController.fetchWeeklyTasks),
-            ArkAction(icon: Icons.restart_alt, label: 'Reset all', onPressed: _weeklyTasksController.resetWeeklyTasks),
+            ArkAction(
+              icon: Icons.refresh,
+              label: Localization.of(context).commonRefresh,
+              onPressed: _weeklyTasksController.fetchWeeklyTasks,
+            ),
+            ArkAction(
+              icon: Icons.restart_alt,
+              label: Localization.of(context).tasksResetAll,
+              onPressed: _weeklyTasksController.resetWeeklyTasks,
+            ),
             ArkAction(
               icon: Icons.delete_sweep_outlined,
-              label: 'Delete all',
+              label: Localization.of(context).commonDeleteAll,
               tone: ArkTone.danger,
               onPressed: _confirmDeleteAll,
             ),
@@ -94,7 +104,7 @@ class _WeeklyTasksListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weeklyTasks = WeeklyTasksScope.getWeeklyTasks(context);
-    if (weeklyTasks.isEmpty) return const ArkEmptyState(text: 'Задачи отсутствуют');
+    if (weeklyTasks.isEmpty) return ArkEmptyState(text: Localization.of(context).tasksEmpty);
     return ListView.separated(
       itemCount: weeklyTasks.length,
       separatorBuilder: (context, index) => const SizedBox(height: 8),
@@ -102,7 +112,9 @@ class _WeeklyTasksListView extends StatelessWidget {
         final weeklyTask = weeklyTasks[index];
         return ArkTaskCard(
           key: ValueKey<int>(weeklyTask.id),
-          tag: 'weight ${weeklyTask.weight}',
+          tag: Localization.of(context).taskWeightTag(weeklyTask.weight),
+          completeLabel: Localization.of(context).taskComplete,
+          completedLabel: Localization.of(context).taskCompleted,
           title: weeklyTask.title,
           description: weeklyTask.description,
           isCompleted: weeklyTask.isCompleted,
@@ -123,11 +135,11 @@ class _OptionsPopupButton extends StatelessWidget {
   Widget build(BuildContext context) => PopupMenuButton<void>(
     itemBuilder: (context) => [
       PopupMenuItem(
-        child: const Text('Edit Task'),
+        child: Text(Localization.of(context).commonEdit),
         onTap: () => WeeklyTaskDialog.showEdit(context, weeklyTaskModel),
       ),
       PopupMenuItem(
-        child: const Text('Delete Task'),
+        child: Text(Localization.of(context).commonDelete),
         onTap: () => WeeklyTasksScope.controller(context).deleteWeeklyTask(weeklyTaskModel.id),
       ),
     ],

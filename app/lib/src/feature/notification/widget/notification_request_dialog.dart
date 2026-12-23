@@ -1,6 +1,7 @@
 // ignore_for_file: experimental_member_use
 
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
+import 'package:localization/localization.dart' show Localization;
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
 
@@ -82,9 +83,9 @@ class _NotificationRequestDialogContentState extends State<_NotificationRequestD
                   size: 48,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                Text('Enable Notifications', style: textTheme.titleLarge),
+                Text(Localization.of(context).notificationRequestTitle, style: textTheme.titleLarge),
                 Text(
-                  'Stay updated with your daily tasks and habits. We\'ll send you reminders to keep you on track.',
+                  Localization.of(context).notificationRequestMessage,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyMedium,
                 ),
@@ -96,7 +97,7 @@ class _NotificationRequestDialogContentState extends State<_NotificationRequestD
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Not Now', style: textTheme.labelLarge),
+                    child: Text(Localization.of(context).notificationRequestLater, style: textTheme.labelLarge),
                   ),
                 ),
                 Expanded(
@@ -105,7 +106,7 @@ class _NotificationRequestDialogContentState extends State<_NotificationRequestD
                       NotificationsScope.controllerOf(context, listen: false).requestNotificationPermissions();
                       Navigator.of(context).pop();
                     },
-                    child: const Text('Request Permission'),
+                    child: Text(Localization.of(context).notificationRequestAllow),
                   ),
                 ),
               ],

@@ -37,7 +37,7 @@ Responsibilities:
 
 - `NotificationSettingsController.updateCycleProgress(TaskCycle, total:, completed:)` receives the completion state of a cycle, keeps the last state per cycle in memory and reschedules only when it changes. Until a cycle is reported, its tasks count as incomplete.
 - `NotificationPlatformDatasource.scheduleDaily` and `scheduleWeekly` accept `notBefore`: the first occurrence is not earlier than it.
-- The Android plugin ignores the date of a repeating schedule and starts it at the next matching time. A schedule with `notBefore` is therefore scheduled on Android as on Windows: the next 7 daily or 4 weekly occurrences one by one, renewed on every application start.
+- The Android plugin ignores the date of a repeating schedule and starts it at the next matching time. A schedule with `notBefore` is therefore scheduled on Android as on Windows: the next 30 daily or 5 weekly occurrences one by one, renewed on every application start.
 - `ScheduledNotification` gains `dailyReminder` and `weeklyReminder`; `TaskCycle` names the cycle.
 - `NotificationSettings` gains `enableDailyReminder` and `enableWeeklyReminder` (default on), with their own switches: start notifications and reminders serve different purposes.
 - The task features do not know about notifications. `initialize_dependencies.dart` listens to `DailyTasksController` and `WeeklyTasksController` and reports the counts of every idle state to `NotificationSettingsController`.

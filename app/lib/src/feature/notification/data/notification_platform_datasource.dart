@@ -83,10 +83,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   static const shownNotificationId = 0;
 
   /// Daily occurrences scheduled ahead when they are scheduled one by one.
-  static const dailyOccurrences = 7;
+  static const dailyOccurrences = 30;
 
   /// Weekly occurrences scheduled ahead when they are scheduled one by one.
-  static const weeklyOccurrences = 4;
+  static const weeklyOccurrences = 5;
 
   final FlutterLocalNotificationsPlugin _plugin;
   final InitializationSettings _initializationSettings;
@@ -203,10 +203,27 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   @override
   Future<void> cancelScheduled(ScheduledNotification notification) async {
     if (!_isAvailable || (_android == null && !_isWindows)) return;
-    await _plugin.cancel(id: notification.id);
-    for (var i = 0; i < math.max(dailyOccurrences, weeklyOccurrences); i++) {
-      await _plugin.cancel(id: occurrenceId(notification, i));
+    for (final id in await _idsToCancel(notification)) {
+      await _plugin.cancel(id: id);
+      await _letUiRun();
     }
+  }
+
+  /// Ids to cancel to remove [notification]. On Windows these are only the queued ones: cancelling an id that is not
+  /// queued searches the whole queue. Android gets every id, because cancelling also dismisses a shown notification.
+  Future<Set<int>> _idsToCancel(ScheduledNotification notification) async {
+    final ids = {
+      notification.id,
+      for (var i = 0; i < math.max(dailyOccurrences, weeklyOccurrences); i++) occurrenceId(notification, i),
+    };
+    if (!_isWindows) return ids;
+    final pending = await _plugin.pendingNotificationRequests();
+    return ids.intersection({for (final request in pending) request.id});
+  }
+
+  /// The Windows plugin works synchronously, so without a pause a series of calls freezes the UI.
+  Future<void> _letUiRun() async {
+    if (_isWindows) await Future<void>.delayed(Duration.zero);
   }
 
   /// Schedule [notification] every day, or every week on [weekday].
@@ -220,9 +237,6 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     DateTime? notBefore,
   }) async {
     if (!_isAvailable || (_android == null && !_isWindows)) return;
-    // Scheduling the same id again may add a second toast on Windows, and the occurrences scheduled one by one have
-    // their own ids, so the previous schedule is removed first.
-    await cancelScheduled(notification);
     // The Android plugin ignores the date of a repeating schedule and starts it at the next matching time, so a
     // schedule with [notBefore] cannot repeat itself.
     final repeats = _android != null && notBefore == null;
@@ -238,9 +252,21 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         _ => weeklyOccurrences,
       },
     );
-    for (final (index, occurrence) in occurrences.indexed) {
+    final dates = {
+      for (final (index, occurrence) in occurrences.indexed)
+        repeats ? notification.id : occurrenceId(notification, index): occurrence,
+    };
+    // Scheduling the same id again may add a second toast on Windows, so the previous one is removed first. They are
+    // replaced one by one: closing the application in between loses one occurrence, not the whole schedule.
+    final idsToCancel = await _idsToCancel(notification);
+    for (final id in idsToCancel.difference(dates.keys.toSet())) {
+      await _plugin.cancel(id: id);
+      await _letUiRun();
+    }
+    for (final MapEntry(key: id, value: occurrence) in dates.entries) {
+      if (idsToCancel.contains(id)) await _plugin.cancel(id: id);
       await _plugin.zonedSchedule(
-        id: repeats ? notification.id : occurrenceId(notification, index),
+        id: id,
         title: title,
         body: body,
         scheduledDate: occurrence,
@@ -255,6 +281,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
           _ => DateTimeComponents.dayOfWeekAndTime,
         },
       );
+      await _letUiRun();
     }
   }
 

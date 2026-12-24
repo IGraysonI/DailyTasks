@@ -20,7 +20,7 @@ Start of day and start of week notifications are scheduled in the operating syst
 - The controller passes plain values (hour, minute, weekday); `NotificationPlatformDatasource` converts them to `TZDateTime` in the local time zone and hides the platform differences.
 - `ScheduledNotification` gives each scheduled notification a stable id and its channel.
 - Android: one repeating schedule with `AndroidScheduleMode.inexactAllowWhileIdle`; the exception is a delayed start, see ADR `2026-12-17-task-reminders`. A delay of a few minutes is acceptable for these notifications; `USE_EXACT_ALARM` is removed from the manifest.
-- Windows: the next 7 daily or 4 weekly occurrences are scheduled one by one, with ids derived from the base id. The schedule is renewed on every application start.
+- Windows: the next 30 daily or 5 weekly occurrences are scheduled one by one, with ids derived from the base id. The schedule is renewed on every application start.
 - Windows: the first start shows one notification directly. Until an application id has shown a toast, Windows accepts scheduled toasts of an application that is not MSIX-packaged and then drops them ("Element not found" in the PushNotification-Platform event log). Changing `appUserModelId` requires showing it again.
 - The time is 09:00 local time by default and configurable per notification (`NotificationTime` in `NotificationSettings`, stored as minutes since midnight). The weekday of the weekly notification is fixed: Monday, the start of the weekly cycle. On Monday both notifications are shown, on different channels.
 - The local time zone comes from `flutter_timezone`; when it cannot be resolved, UTC is used and a warning is logged.
@@ -28,6 +28,6 @@ Start of day and start of week notifications are scheduled in the operating syst
 ## Consequences
 
 - Notifications arrive when the application is not running, and Android schedules survive a reboot through the plugin's boot receiver.
-- On Windows the notifications stop if the application is not started for a week. Running in the tray (roadmap) removes this limit.
+- On Windows the notifications stop if the application is not started for a month. Running in the tray (roadmap) removes this limit.
 - Windows delivers scheduled toasts while the application is closed and not MSIX-packaged (verified with a release build on 2026-12-24).
 - iOS, macOS and Linux schedule nothing until they are supported (roadmap: Cross-platform).

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
@@ -61,8 +63,17 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   };
 
   @override
+  Future<List<PendingNotificationRequest>> pendingNotificationRequests() async => [
+    for (final item in scheduled) PendingNotificationRequest(item.id, null, null, null),
+  ];
+
+  /// Ids passed to `cancel`.
+  final List<int> cancelled = [];
+
+  @override
   Future<void> cancel({required int id, String? tag}) async {
     calls++;
+    cancelled.add(id);
     scheduled.removeWhere((item) => item.id == id);
   }
 
@@ -239,6 +250,69 @@ void main() {
       await datasource.initialize();
       expect(datasource.requiresFirstNotification, isWindows);
     }
+  });
+
+  group('NotificationPlatformDatasourceImpl on Windows', () {
+    late _FakePlugin plugin;
+    late NotificationPlatformDatasource datasource;
+
+    setUp(() async {
+      tz.setLocalLocation(berlin);
+      plugin = _FakePlugin(isWindows: true);
+      datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+      await datasource.initialize();
+    });
+
+    Future<void> schedule(ScheduledNotification notification) =>
+        datasource.scheduleDaily(notification, title: 'Title', body: 'Body', hour: 20, minute: 0);
+
+    test('schedules at least 30 days ahead', () async {
+      await schedule(ScheduledNotification.dailyReminder);
+      expect(plugin.scheduled, hasLength(30));
+
+      plugin.scheduled.clear();
+      await datasource.scheduleWeekly(
+        ScheduledNotification.weekStart,
+        title: 'Title',
+        body: 'Body',
+        weekday: DateTime.monday,
+        hour: 9,
+        minute: 0,
+      );
+      expect(plugin.scheduled.last.date.difference(plugin.scheduled.first.date).inDays, greaterThanOrEqualTo(27));
+    });
+
+    test('cancels only queued occurrences and replaces them without duplicates', () async {
+      await schedule(ScheduledNotification.dayStart);
+      await schedule(ScheduledNotification.dailyReminder);
+      expect(plugin.cancelled, isEmpty);
+
+      await schedule(ScheduledNotification.dailyReminder);
+
+      final ids = plugin.scheduled.map((item) => item.id).toList();
+      expect(ids.toSet(), hasLength(ids.length));
+      expect(ids, hasLength(60));
+      expect(plugin.cancelled, hasLength(30));
+    });
+
+    test('cancelScheduled removes only the given notification', () async {
+      await schedule(ScheduledNotification.dayStart);
+      await schedule(ScheduledNotification.dailyReminder);
+
+      await datasource.cancelScheduled(ScheduledNotification.dailyReminder);
+
+      expect(plugin.scheduled, hasLength(30));
+      expect(plugin.scheduled.map((item) => item.id ~/ 100), everyElement(ScheduledNotification.dayStart.id));
+    });
+
+    test('lets the UI run while it schedules', () async {
+      int? scheduledWhenUiRan;
+      Timer.run(() => scheduledWhenUiRan = plugin.scheduled.length);
+
+      await schedule(ScheduledNotification.dailyReminder);
+
+      expect(scheduledWhenUiRan, lessThan(30));
+    });
   });
 
   test('occurrence ids do not overlap with each other or with the id of shown notifications', () {

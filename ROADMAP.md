@@ -33,6 +33,12 @@
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
    * Generate release notes automatically
 
+* Synchronization
+   * Have a single source of truth for the task state, synchronized across devices and platforms
+   * Current focus: Android and Windows
+   * iOS and macOS synchronization (Darwin initialization, permission request)
+   * Linux synchronization (no scheduling support in the plugin)
+
 * Cross-platform
    * Current focus: Android and Windows
    * iOS and macOS notifications (Darwin initialization, permission request)

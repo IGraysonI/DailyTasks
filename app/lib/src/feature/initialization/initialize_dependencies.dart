@@ -6,6 +6,7 @@ import 'package:daily_tasks/src/common/model/app_metadata.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/screen_util.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/constants/windows_app_id.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_datasource.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_repository.dart';
@@ -49,11 +50,13 @@ typedef _InitializationStep = FutureOr<void> Function(Dependencies dependencies)
 
 /// Initializes the app and returns a [Dependencies] object
 /// [openDatabase] opens the application database; tests pass an in-memory one.
+/// [windowsAppId] is the notification app id on Windows; tests pass their own.
 Future<Dependencies> $initializeDependencies({
   void Function(int progress, String message)? onProgress,
   SqlDatabase Function() openDatabase = SqlDatabase.defaults,
+  String windowsAppId = defaultWindowsAppId,
 }) async {
-  final initializationSteps = _initializationSteps(openDatabase);
+  final initializationSteps = _initializationSteps(openDatabase, windowsAppId);
   final dependencies = Dependencies();
   final totalSteps = initializationSteps.length;
   var currentStep = 0;
@@ -72,7 +75,7 @@ Future<Dependencies> $initializeDependencies({
   return dependencies;
 }
 
-Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase) =>
+Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase, String windowsAppId) =>
     <String, _InitializationStep>{
       'Platform pre-initialization': (_) => $platformInitialization(),
       'Creating app metadata': (dependencies) => dependencies.appMetadata = AppMetadata(
@@ -190,11 +193,11 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         }
         final platformDatasource = NotificationPlatformDatasourceImpl(
           FlutterLocalNotificationsPlugin(),
-          initializationSettings: const InitializationSettings(
-            android: AndroidInitializationSettings('app_icon'),
+          initializationSettings: InitializationSettings(
+            android: const AndroidInitializationSettings('app_icon'),
             windows: WindowsInitializationSettings(
               appName: 'Daily Tasks',
-              appUserModelId: 'com.grayson.dailytasks',
+              appUserModelId: windowsAppId,
               guid: Config.windowsGuid,
             ),
           ),

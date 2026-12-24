@@ -27,10 +27,11 @@ The application is organized around bounded contexts:
 - **weekly_tasks** — weekly task management
 - **daily_task_rewards** — reward system for daily tasks
 - **weekly_task_rewards** — reward system for weekly tasks
+- **notification** — scheduled notifications, reminders and the notification permission
 - **settings** — application settings
 - **developer** — developer tools (debugging, logging)
 
-High cohesion within a context, minimal coupling between contexts.
+High cohesion within a context, minimal coupling between contexts. Responsibilities and dependencies: `documentation/architecture/domain_structure.md`.
 
 ### Shared packages
 
@@ -39,26 +40,29 @@ Shared packages are used only for stable, truly application-wide contracts:
 - **localization** — multi-language support (i18n)
 - **ui** — shared UI components and styles
 - **database** — database access layer (Drift, DAO)
-- **analytics** — event analytics collection
-- **client** — HTTP client and API integration
+- **analytics**, **client** — part of the project template, not used by the application
+
+### UI Layer
+
+The interface follows the mission screens of Arknights. Its widgets (`Ark*`) live in the **ui** package and know neither the features nor the translations. `ApplicationTheme` builds the light and dark `ThemeData` from two fixed color schemes, and every widget takes its colors from `Theme.of(context).colorScheme`. The task pages adapt to the available space: rewards beside the tasks in landscape, above them in portrait. Decision: `documentation/adr/2026-12-24-arknights-theme.md`.
 
 ## Technology Stack
 
 | Layer | Technology |
 |------|-----------|
 | **Framework** | Flutter 3.29.3+ |
-| **Language** | Dart 3.7+ |
+| **Language** | Dart 3.8.1+ |
 | **Database** | SQLite (Drift ORM) |
 | **State Management** | Control + ChangeNotifier |
+| **UI** | `material_ui`, Ark widgets of the `ui` package |
 | **Routing** | Octopus |
+| **Notifications** | `flutter_local_notifications`, scheduled in the operating system |
 | **Localization** | flutter_localizations + Flutter gen-l10n (ARB files, Russian template) |
 | **Logging** | l + Custom ErrorUtil |
 
 ## Platforms
 
-- **Mobile:** Android, iOS
-- **Desktop:** Windows, Linux, macOS
-- **Web:** support is planned
+The current focus is Android and Windows. iOS, macOS and Linux are on the roadmap (Cross-platform); web support is planned.
 
 ## Initialization
 
@@ -74,4 +78,4 @@ Global error handling via `AppZone` and `ErrorUtil`. Errors are logged and shown
 
 ## Application State
 
-Managed through `ApplicationSettingsScope`. User settings (notifications, theme, language) are stored in the local database and synchronized during initialization.
+Feature state lives in the controllers. User settings (theme, language, task resets, notifications) are stored in the shared preferences; tasks, rewards and logs in the local database. `ApplicationSettingsScope` provides the application settings to the widget tree.

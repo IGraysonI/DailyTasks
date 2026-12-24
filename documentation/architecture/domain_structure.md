@@ -1,283 +1,119 @@
 # Domain Structure — DailyTasks
 
-## Overview
+The application is divided into bounded contexts, one feature folder each in `app/lib/src/feature`. This document describes their responsibilities and dependencies. Method lists are not repeated here: the repository interfaces in the code are the reference.
 
-The application is divided into several bounded contexts, each responsible for a separate area of business logic. Contexts interact through clearly defined interfaces.
+## Layout of a Context
+
+```
+{feature_name}/
+├── controller/   # StateController and its state
+├── data/         # Repository and DataSource, interface and implementation in one file
+├── enum/         # Enums owned by the feature
+├── model/        # Models owned by the feature
+├── service/      # Work without a screen: timers, log collection
+└── widget/       # Screens, dialogs, panels and the InheritedWidget scope
+```
+
+A context has only the folders it needs. Models of stored tasks, rewards and logs live in `packages/database`, next to their tables and DAOs.
 
 ## Bounded Contexts
 
-### 1. Daily Tasks
+### Daily Tasks, Weekly Tasks
 
-**Path:** `app/lib/src/feature/daily_tasks`
+**Paths:** `daily_tasks`, `weekly_tasks`
 
-**Responsibilities:**
-- Managing daily tasks
-- Creating, editing, and deleting tasks
-- Tracking completion status (completed/incomplete)
-- Resetting tasks at the start of a new day
+Two separate contexts with the same structure and different cycles: a day, and a week starting on Monday.
 
-**Core entities:**
-- `DailyTaskModel` — task model with fields: id, title, description, weight, isCompleted, createdAt, completedAt
+- Create, edit, delete and complete tasks (`DailyTasksController`, `WeeklyTasksController`).
+- Reset completion at the start of a new cycle (`DailyTasksResetService`, `WeeklyTasksResetService`). The services check on start, when the application resumes and with a timer, and report a reset through their `resets` stream.
+- Calculate the total and completed weight and the status of a reward from them (`rewardStatus` of the state).
 
-**Layers:**
-```
-daily_tasks/
-├── data/
-│   ├── repository/        # DailyTasksRepository
-│   └── source/            # DailyTasksLocalDataSource
-├── control/               # DailyTasksController
-└── widget/                # DailyTasksPage, TaskCard, etc.
-```
+**Models:** `DailyTaskModel`, `WeeklyTaskModel` — id, title, description, weight, isCompleted, createdAt, updatedAt.
 
-**Repository interface:**
-```dart
-abstract class DailyTasksRepository {
-  Future<List<DailyTaskModel>> getDailyTasks();
-  Future<DailyTaskModel?> getDailyTaskById(int id);
-  Future<void> createDailyTask(DailyTaskModel task);
-  Future<void> updateDailyTask(DailyTaskModel task);
-  Future<void> deleteDailyTask(int id);
-  Future<void> deleteAllDailyTasks();
-  Future<void> toggleTaskCompletetion(int id);
-  Future<void> resetDailyTasks();
-}
-```
+### Daily Task Rewards, Weekly Task Rewards
 
-**Entry points (Ports):**
-- `DailyTasksController` — state management and task operations
+**Paths:** `daily_task_rewards`, `weekly_task_rewards`
 
----
+- Create, edit and delete rewards, each with the weight of completed tasks it requires.
+- Show the progress and the status of every reward: active, completed or unreachable (`RewardStatus`). The status is not stored; it follows from the tasks of the same cycle.
 
-### 2. Weekly Tasks
+**Models:** `DailyTaskRewardModel`, `WeeklyTaskRewardModel` — id, title, description, goalWeight, createdAt, updatedAt.
 
-**Path:** `app/lib/src/feature/weekly_tasks`
+### Notification
 
-**Responsibilities:**
-- Managing weekly tasks
-- Same as daily tasks, but with a weekly cycle
-- Resetting tasks at the start of the week
+**Path:** `notification`
 
-**Core entities:**
-- `WeeklyTaskModel` — analogous to DailyTaskModel
+- Schedule the start of day, start of week and reminder notifications in the operating system, with the times from the notification settings and in the language of the application.
+- Move or cancel a reminder according to the completion state of its cycle.
+- Check and request the notification permission, and open the tab of a tapped notification.
 
-**Repository interface:**
-```dart
-abstract class WeeklyTasksRepository {
-  Future<List<WeeklyTaskModel>> getWeeklyTasks();
-  Future<WeeklyTaskModel?> getWeeklyTaskById(int id);
-  Future<void> createWeeklyTask(WeeklyTaskModel task);
-  Future<void> updateWeeklyTask(WeeklyTaskModel task);
-  Future<void> deleteWeeklyTask(int id);
-  Future<void> deleteAllWeeklyTasks();
-  Future<void> toggleTaskCompletetion(int id);
-  Future<void> resetWeeklyTasks();
-}
-```
+The context does not know tasks: initialization reports the completion state of each cycle to `NotificationSettingsController.updateCycleProgress`. Platform differences between Android and Windows stay in `NotificationPlatformDatasource`. Decisions: ADR `2026-12-15-scheduled-notifications`, ADR `2026-12-17-task-reminders`.
 
----
+**Models:** `NotificationSettings`, `NotificationTime`.
 
-### 3. Daily Task Rewards
+### Settings
 
-**Path:** `app/lib/src/feature/daily_task_rewards`
+**Path:** `settings`
 
-**Responsibilities:**
-- Calculating rewards for completed daily tasks
-- Tracking the weight of tasks completed during the day
-- Checking the daily weight limit
+- Theme mode, language and the automatic reset of tasks.
+- The settings screen, which also shows the notification settings.
 
-**Core entities:**
-- `DailyRewardModel` — contains totalWeight, completedWeight, remainingWeight, date
+`ApplicationSettingsScope` provides the settings to the widget tree. Without a chosen language the application follows the device language.
 
-**Dependencies:**
-- **Daily Tasks** — getting the list of completed tasks and their weight
+**Models:** `ApplicationSettings`, `ApplicationTheme` (theme mode and the color schemes, see UI Layer).
 
-**Repository interface:**
-```dart
-abstract class DailyTaskRewardsRepository {
-  Future<DailyRewardModel> getDailyReward();
-  Future<int> getTotalWeight(DateTime date);
-  Future<int> getCompletedWeight(DateTime date);
-  Future<int> getRemainingWeight(DateTime date);
-  Future<bool> canCompleteTask(int taskWeight);
-}
-```
+### Developer
 
----
+**Path:** `developer`
 
-### 4. Weekly Task Rewards
+- Collect logs into the database (`LogsCollector`) and show them.
+- Database inspection, application metadata, test notification.
 
-**Path:** `app/lib/src/feature/weekly_task_rewards`
+The screen is in English only; its button is shown only in debug builds.
 
-**Responsibilities:**
-- Calculating rewards for completed weekly tasks
-- Same as Daily Task Rewards, but per week
+### Home and Initialization
 
-**Core entities:**
-- `WeeklyRewardModel` — analogous to DailyRewardModel
+`home` and `initialization` are not domains. `home` composes the tabs of the task contexts. `initialization` creates every dependency and is the only place where contexts are connected to each other.
 
-**Dependencies:**
-- **Weekly Tasks** — getting the list of completed tasks and their weight
+## Dependencies Between Contexts
 
----
+| Context | Depends on | For |
+|---|---|---|
+| Daily Task Rewards | Daily Tasks | weights and reward status, through `DailyTasksScope` |
+| Weekly Task Rewards | Weekly Tasks | weights and reward status, through `WeeklyTasksScope` |
+| Settings | Daily Tasks, Weekly Tasks | turning the reset services on and off |
+| Settings | Notification | the notification rows of the settings screen |
+| Developer | Notification | the test notification and the permission status |
 
-### 5. Settings
+Rules:
 
-**Path:** `app/lib/src/feature/settings`
+1. Dependencies have one direction: tasks know neither rewards nor notifications nor settings.
+2. A context reads another one through its controller, scope or service, never through its DataSource or DAO.
+3. When a context has to react to another one without depending on it, initialization connects them: resets reload the tasks, and task progress moves the reminders.
+4. Circular dependencies are forbidden.
 
-**Responsibilities:**
-- Managing user settings
-- Language, theme, notifications, limits
+## UI Layer
 
-**Core entities:**
-- `SettingsModel` — language, theme, notifications enabled, daily weight limit, weekly weight limit
+Widgets of a feature hold its texts, controllers and navigation. Their appearance comes from `packages/ui`, which knows neither the features nor the translations: texts, statuses and callbacks are parameters.
 
-**Repository interface:**
-```dart
-abstract class SettingsRepository {
-  Future<SettingsModel> getSettings();
-  Future<void> updateSettings(SettingsModel settings);
-  Stream<SettingsModel> watchSettings();
-}
-```
+- **Ark widgets** (`packages/ui/lib/src/widget/ark`): `ArkMissionsLayout`, `ArkPanel`, `ArkTaskCard`, `ArkRewardCard`, `ArkToolbar`, `ArkActionButton`, `ArkNavBlock`, `ArkTabBar`, `ArkEmptyState`, `ArkConfirmDialog`.
+- **Missions page:** the daily and the weekly tab use `ArkMissionsLayout`. In landscape the rewards panel is on the left and the tasks are on the right; in portrait the rewards are a horizontal strip above the tasks. The available space decides, not the platform.
+- **Theme:** `ApplicationTheme.buildThemeData` in the settings context builds the light and dark `ThemeData`. Widgets take colors from `Theme.of(context).colorScheme` and do not define their own palette. Exceptions: shadows, and the log levels on the developer screen.
+- **Domain to UI mapping:** a feature maps its status to the one of the widget, for example `RewardStatus` to `ArkRewardStatus` in `common/extensions/reward_status_extension.dart`.
 
-**Entry points:**
-- `ApplicationSettingsScope` — provides settings to the entire application
-
----
-
-### 6. Developer (Developer Tools)
-
-**Path:** `app/lib/src/feature/developer`
-
-**Responsibilities:**
-- Debugging tools
-- Logging, database inspection, test data
-
-**Available only in DEBUG mode**
-
----
-
-## Interaction Between Contexts
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Presentation (Widget)                │
-├─────────────────────────────────────────────────────────┤
-│  Daily Tasks   │  Weekly Tasks  │  Settings  │ Developer│
-├─────────────────────────────────────────────────────────┤
-│         Control / State Management Layer                 │
-├─────────────────────────────────────────────────────────┤
-│  Daily Task         Weekly Task       Daily Task         │
-│  Rewards Repo  +  Rewards Repo   +    Settings Repo      │
-├─────────────────────────────────────────────────────────┤
-│         Repository / Business Logic Layer                │
-├─────────────────────────────────────────────────────────┤
-│  Daily Task    │  Weekly Task   │  Settings   │ Database │
-│  Data Source   │  Data Source   │ Data Source │  Source  │
-├─────────────────────────────────────────────────────────┤
-│                  Database (Drift)                        │
-└─────────────────────────────────────────────────────────┘
-```
-
-### Daily Task Rewards depends on Daily Tasks:
-
-```dart
-// daily_task_rewards/data/source/daily_task_rewards_source.dart
-class DailyTaskRewardsLocalDataSource {
-  final DailyTasksRepository _dailyTasksRepository;
-  
-  Future<int> getCompletedWeight() async {
-    final tasks = await _dailyTasksRepository.getDailyTasks();
-    return tasks
-        .where((t) => t.isCompleted)
-        .fold<int>(0, (sum, t) => sum + t.weight);
-  }
-}
-```
-
-### Settings are provided through ApplicationSettingsScope:
-
-```dart
-// common/widget/application_settings_scope.dart
-class ApplicationSettingsScope extends StatelessWidget {
-  final Widget child;
-  
-  const ApplicationSettingsScope({required this.child});
-  
-  @override
-  Widget build(BuildContext context) {
-    final settingsRepository = context.read<SettingsRepository>();
-    // Provide settings as a provider/scope
-    return child;
-  }
-}
-```
-
-## Interaction Rules
-
-1. **Minimal coupling:** contexts communicate only through Repository interfaces
-2. **One-way direction:** Daily Task Rewards → Daily Tasks (not the other way around)
-3. **Data exchange:** only through models, not through entities from other contexts
-4. **No circular dependencies:** if A depends on B, then B must not depend on A
+The decision is recorded in ADR `2026-12-24-arknights-theme`.
 
 ## Shared Packages
 
-Shared packages for use across all contexts:
+- **database** (`packages/database`): Drift database `SqlDatabase`, tables, DAOs and the models of stored data. Features reach the DAOs through `SqlDatabaseSource`.
+- **ui** (`packages/ui`): Ark widgets, basic widgets, assets and `Config` (see `HOWTO.md`).
+- **localization** (`packages/localization`): ARB files and the generated class `Localization`. Decision: ADR `2026-12-22-localization-gen-l10n`.
+- **analytics**, **client** (`packages/analytics`, `packages/client`): from the project template; the application does not use them.
 
-### database
+## Adding a Context
 
-**Path:** `packages/database`
-
-Database access layer (Drift ORM, DAO objects). Contains:
-- `AppDatabase` — the main database
-- DAO classes for each table
-- Entity models (database counterparts of domain models)
-- Mapping between Entity and Domain models
-
-### ui
-
-**Path:** `packages/ui`
-
-Shared UI components and styles:
-- Design system components
-- Global theme
-- Reusable widgets (AppBar, Button, Card, etc.)
-- Icons, colors, typography
-
-### localization
-
-**Path:** `packages/localization`
-
-Multi-language support (i18n):
-- ARB files for translations
-- Generated localization classes
-- Support for switching language at runtime
-
-### analytics
-
-**Path:** `packages/analytics`
-
-Analytics collection:
-- Event tracking
-- Integration with an analytics service
-- Logging functions
-
-### client
-
-**Path:** `packages/client`
-
-HTTP client and API integration (if needed):
-- API client
-- Network requests
-- Backend integration
-
-## Extending the Structure
-
-When adding a new bounded context:
-
-1. Create a folder in `app/lib/src/feature/{context_name}`
-2. Follow the structure: `data/` → `control/` → `widget/`
-3. Define the Repository interface
-4. Define the entry points (Ports) for the rest of the application
-5. Document its dependencies in this file
-6. If shared logic is needed, add it to `packages/`
+1. Create `app/lib/src/feature/{context_name}` with the folders above.
+2. Define the repository interface; the controller depends only on it.
+3. Create the dependencies in `initialize_dependencies.dart` and connect the context to others there.
+4. Describe the context and its dependencies in this document.
+5. Move code to `packages/` only when it is a stable, application-wide contract.

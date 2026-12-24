@@ -50,6 +50,25 @@ yes | flutter doctor --android-licenses
 flutter create -t app --project-name "flutter_template_name" --org "dev.flutter.template" --description "flutter_template_description" --platform=android,ios,macos,windows,linux,web --overwrite .
 ```
 
+## Create config.dart
+
+`packages/ui/lib/src/constant/config.dart` is ignored by git, and the project does not build without it. Create it once after cloning, from the template next to it (from the repository root, PowerShell):
+
+```powershell
+Copy-Item packages/ui/lib/src/constant/config_example.dart packages/ui/lib/src/constant/config.dart
+[guid]::NewGuid()
+```
+
+Replace the zeros in the default value of `windowsGuid` with the generated GUID and keep it from then on: Windows uses it to open the application from a notification. The other defaults are enough to build and run.
+
+Single values can be changed for one build without editing the file:
+
+```bash
+flutter run --dart-define=WINDOWS_GUID=<guid>
+```
+
+When a new value is added to `config.dart`, add it to `config_example.dart` in the same commit: CI builds from the template.
+
 ## Build release versions
 
 The application id is `com.grayson.dailytasks` on Android and the notification app id on Windows. Changing either makes a different application for the system: on Android the installed data and the notification permission stay with the old id, on Windows the notification preferences are reset.

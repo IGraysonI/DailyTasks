@@ -1,6 +1,9 @@
 import 'package:daily_tasks/main.dart';
+import 'package:daily_tasks/src/common/model/dependencies.dart';
+import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:database/database.dart' show SqlDatabase;
 import 'package:drift/native.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:localization/localization.dart' show Localization;
@@ -8,14 +11,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ui/ui.dart';
 
+/// Own notification app id on Windows, so the test does not replace the schedule of the installed application.
+/// Android has no such separation: there the application restores its schedule on its next start.
+const _windowsAppId = 'com.grayson.dailytasks.integration_test';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('completing daily tasks reaches the daily reward goal', (tester) async {
     // Fresh storage: in-memory preferences and database, so the user's data is never touched.
     SharedPreferences.setMockInitialValues({});
-    await runDailyTasks(openDatabase: () => SqlDatabase.forTesting(NativeDatabase.memory()));
+    await runDailyTasks(
+      openDatabase: () => SqlDatabase.forTesting(NativeDatabase.memory()),
+      windowsAppId: _windowsAppId,
+    );
     await tester.pumpAndSettle();
+    final notifications = Dependencies.of(tester.element(find.byType(ArkTabBar))).notificationSettingsController;
+    addTearDown(() => _removeScheduledNotifications(notifications));
     await _dismissPermissionRequest(tester);
     // Texts come from the translations of the language in use.
     final l = Localization.of(tester.element(find.byType(ArkTabBar)));
@@ -52,6 +64,14 @@ void main() {
 
     expect(_rewardStamp(l.rewardCompleted), findsOneWidget);
   });
+}
+
+/// The application schedules real notifications; without this they would arrive in the days after the test.
+Future<void> _removeScheduledNotifications(NotificationSettingsController controller) async {
+  while (controller.isProcessing) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  await FlutterLocalNotificationsPlugin().cancelAll();
 }
 
 /// The status stamp on a reward card; the task card's own "Completed" button is excluded.

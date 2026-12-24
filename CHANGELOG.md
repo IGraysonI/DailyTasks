@@ -6,6 +6,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- ADR `2026-12-24-arknights-theme` and a "Create config.dart" section in `HOWTO.md`.
 - Language selector entries: "Device language" (`ApplicationSettingsController.followDeviceLanguage`, `ApplicationSettingsRepository.removeLocale`) and every supported language named in itself (ARB key `languageName`) instead of its code. A stored language without a translation shows as the device language.
 - Configurable times of the start of day, start of week and reminder notifications: a tap on a notification row in the settings opens a time picker. `NotificationTime` and the fields `dayStartTime`, `weekStartTime`, `dailyReminderTime` and `weeklyReminderTime` of `NotificationSettings`, stored as minutes since midnight; a missing or invalid value falls back to the default (09:00, 09:00, 20:00, 18:00).
 - A tap on a scheduled notification opens the home screen on the tab of its cycle (daily or weekly), also when the tap launched the application: `NotificationPlatformDatasource.taps` and `getLaunchNotification`, `NotificationSettingsController.listenToTaps` with the one-shot state field `openCycle`, and the `tab` router argument (`HomeTab`) that `HomeScreen` follows and writes back on manual tab changes.
@@ -31,6 +32,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- `domain_structure.md` is rewritten from the code: it described repositories, models and folders that did not exist. `vision.md` describes the notification context, the UI layer, the platform focus and where settings are stored.
+- The integration test uses its own notification app id on Windows (`runDailyTasks(windowsAppId: ...)`) and removes its notifications, so it no longer replaces the schedule of the installed application.
 - Scheduled notifications use the language of the application: `NotificationsScope` reports `Localizations.localeOf` to `NotificationSettingsController.updateLocale` before the stored settings are loaded and on every language change, which schedules the notifications again with the new texts. Russian is used until a language is reported. A device language change while the application is closed reaches the scheduled notifications at the next start.
 - The application follows the device language until the user chooses one: the default settings store no locale (was `en_US`), and languages without a translation fall back to Russian. Installs that already stored `en_US` keep English until another language is chosen.
 - UI strings of the task and reward screens and dialogs, the home tabs, the settings screen, the notification permission dialog and the application title come from the ARB files in Russian and English; the daily task heading formats the date for the language. `ArkRewardCard` takes `completedLabel`, `unreachableLabel` and `weightUnitLabel`. The integration test finds widgets by the translations of the language in use. The "Locale test" row of the settings screen and its `yes` key are removed; the error screen shown when initialization fails stays in English, because it runs without translations.

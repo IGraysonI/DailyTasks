@@ -18,11 +18,6 @@
 * Logic
    * Allow more than 3 weights for tasks
 
-* Documentation
-   * Update vision.md and domain_structure.md for the UI layer and theme changes
-   * Record the Arknights theme decision in documentation/adr/
-   * Describe config_example.dart setup in HOWTO.md
-
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows
       * Scheduled notifications and reminders, including a completed cycle and a restart without opening the weekly tab

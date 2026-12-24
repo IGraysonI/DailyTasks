@@ -30,7 +30,6 @@ class DeveloperScreen extends StatelessWidget {
         // GroupSeparator(title: Localization.of(context).application),
         GroupSeparator(title: 'Application'),
         _ShowApplicationInfoTile(),
-        _ShowLicensePageTile(),
         _ShowApplicationDependenciesTile(),
         _ShowApplicationDevDependenciesTile(),
         _ShowLogsScreenTile(),
@@ -141,35 +140,6 @@ class _ShowApplicationInfoTile extends StatelessWidget {
               const _CopyTile(title: 'Repository', subtitle: Pubspec.repository, content: Pubspec.repository),
             ],
           ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _ShowLicensePageTile extends StatelessWidget {
-  const _ShowLicensePageTile();
-
-  @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: ScaffoldPadding.of(context),
-    sliver: SliverToBoxAdapter(
-      child: ListTile(
-        title: Text(MaterialLocalizations.of(context).viewLicensesButtonLabel),
-        subtitle: Text(
-          MaterialLocalizations.of(context).licensesPageTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        onTap: () => showLicensePage(
-          context: context,
-          applicationName: Pubspec.name,
-          applicationVersion: Pubspec.version.representation,
-          applicationIcon: const SizedBox.square(
-            dimension: 64,
-            child: Icon(Icons.apps, size: 64),
-          ),
-          useRootNavigator: true,
         ),
       ),
     ),

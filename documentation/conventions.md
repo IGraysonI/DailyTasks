@@ -26,7 +26,7 @@ Each feature in `app/lib/src/feature/{feature_name}` has the following structure
 ├── data/
 │   ├── repository  # Repository implementation
 │   ├── source      # DataSource (local DB, API)
-├── control/        # Control (business logic, state management)
+├── controller/     # Control (business logic, state management)
 ├── enum/           # Enums owned by the feature
 └── widget/         # UI components and pages
 ```

@@ -2,6 +2,7 @@
 
 * Desktop
    * Running in the tray
+   * Open the Windows application from a notification while it is closed: register the EXE path in the registry (`HKCU\Software\Classes\CLSID\{windowsGuid}\LocalServer32`) and keep the tap until the controller listens
 
 * Notifications
    * Several reminders per cycle
@@ -21,7 +22,7 @@
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows
       * Scheduled notifications and reminders, including a completed cycle and a restart without opening the weekly tab
-      * Notification taps opening the tab of their cycle, also when the tap launches the application
+      * Notification taps opening the tab of their cycle, on Android also when the tap launches the application
       * Task resets at midnight while the application stays open or in the background
 
 * Publishing

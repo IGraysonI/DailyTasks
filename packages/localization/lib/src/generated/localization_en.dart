@@ -33,9 +33,6 @@ class LocalizationEn extends Localization {
   String get commonRefresh => 'Refresh';
 
   @override
-  String get commonFillAllFields => 'Please fill in all fields';
-
-  @override
   String get tasksEmpty => 'No tasks';
 
   @override
@@ -59,19 +56,16 @@ class LocalizationEn extends Localization {
   String get taskDialogEditTitle => 'Edit task';
 
   @override
-  String get taskDialogTitleHint => 'Task title';
+  String get taskDialogTitleLabel => 'Title';
 
   @override
   String get taskDialogTitleRequired => 'Please enter the task title';
 
   @override
-  String get taskDialogDescriptionHint => 'Task description';
+  String get taskDialogDescriptionLabel => 'Description';
 
   @override
-  String get taskDialogWeightLabel => 'Task weight';
-
-  @override
-  String get taskDialogWeightRequired => 'Please choose the task weight';
+  String get taskDialogWeightLabel => 'Weight';
 
   @override
   String dailyTasksTitle(DateTime date) {
@@ -134,16 +128,16 @@ class LocalizationEn extends Localization {
   String get rewardDialogEditTitle => 'Edit reward';
 
   @override
-  String get rewardDialogTitleHint => 'Reward title';
+  String get rewardDialogTitleLabel => 'Title';
 
   @override
   String get rewardDialogTitleRequired => 'Please enter the reward title';
 
   @override
-  String get rewardDialogDescriptionHint => 'Reward description';
+  String get rewardDialogDescriptionLabel => 'Description';
 
   @override
-  String get rewardDialogGoalHint => 'Reward goal';
+  String get rewardDialogGoalLabel => 'Goal: weight of completed tasks';
 
   @override
   String get rewardDialogGoalRequired => 'Please enter the reward goal';

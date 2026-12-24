@@ -81,7 +81,9 @@ final class ApplicationTheme with Diagnosticable {
     final colors = brightness == Brightness.dark ? darkColorScheme : lightColorScheme;
     const sharpShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(2)));
     final cutButtonStyle = ButtonStyle(shape: WidgetStateProperty.all(arkCutShape));
-    return ThemeData.from(colorScheme: colors, useMaterial3: true).copyWith(
+    final base = ThemeData.from(colorScheme: colors, useMaterial3: true);
+    return base.copyWith(
+      textTheme: _withArkFont(base.textTheme),
       scaffoldBackgroundColor: colors.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: colors.secondary,
@@ -89,6 +91,7 @@ final class ApplicationTheme with Diagnosticable {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
+          fontFamily: arkFontFamily,
           color: colors.onSecondary,
           fontSize: 20,
           fontWeight: FontWeight.w500,
@@ -108,6 +111,9 @@ final class ApplicationTheme with Diagnosticable {
       textButtonTheme: TextButtonThemeData(style: cutButtonStyle),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        // Field names stay visible while a value is entered.
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        floatingLabelStyle: TextStyle(fontFamily: arkFontFamily, color: colors.onSurfaceVariant, letterSpacing: 1),
         fillColor: colors.surfaceContainerLow,
         border: UnderlineInputBorder(borderSide: BorderSide(color: colors.outline)),
         enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.outline)),
@@ -129,6 +135,25 @@ final class ApplicationTheme with Diagnosticable {
         actionTextColor: colors.primary,
         shape: sharpShape,
       ),
+    );
+  }
+
+  /// Headings and labels use the Ark font, body text the system font.
+  static TextTheme _withArkFont(TextTheme text) {
+    TextStyle? ark(TextStyle? style) => style?.copyWith(fontFamily: arkFontFamily);
+    return text.copyWith(
+      displayLarge: ark(text.displayLarge),
+      displayMedium: ark(text.displayMedium),
+      displaySmall: ark(text.displaySmall),
+      headlineLarge: ark(text.headlineLarge),
+      headlineMedium: ark(text.headlineMedium),
+      headlineSmall: ark(text.headlineSmall),
+      titleLarge: ark(text.titleLarge),
+      titleMedium: ark(text.titleMedium),
+      titleSmall: ark(text.titleSmall),
+      labelLarge: ark(text.labelLarge),
+      labelMedium: ark(text.labelMedium),
+      labelSmall: ark(text.labelSmall),
     );
   }
 

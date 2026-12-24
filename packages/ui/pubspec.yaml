@@ -26,6 +26,11 @@ flutter:
   generate: true
   assets:
     - assets/images/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Oswald
+      fonts:
+        - asset: assets/fonts/Oswald.ttf
 
 flutter_gen:
   output: lib/src/constant/

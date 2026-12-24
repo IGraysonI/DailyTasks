@@ -1,0 +1,137 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:daily_tasks/src/common/widget/reward_form.dart';
+import 'package:daily_tasks/src/common/widget/task_form.dart';
+import 'package:daily_tasks/src/feature/settings/model/application_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localization/localization.dart' hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart';
+import 'package:ui/ui.dart';
+
+void main() {
+  final l = lookupLocalization(const Locale('ru'));
+
+  /// Opens [form] as a dialog in Russian, whose texts are the longest.
+  Future<void> open(WidgetTester tester, Widget form) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        supportedLocales: Localization.supportedLocales,
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          Localization.delegate,
+        ],
+        theme: ApplicationTheme.defaultTheme.buildThemeData(Brightness.light),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(context: context, builder: (_) => form),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder field(String label) => find.widgetWithText(TextFormField, label);
+  Future<void> press(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(ArkActionButton, label.toUpperCase()));
+    await tester.pumpAndSettle();
+  }
+
+  group('TaskForm', () {
+    testWidgets('returns the entered values and closes', (tester) async {
+      final submitted = <TaskFormValues>[];
+      await open(tester, TaskForm(onSubmit: submitted.add));
+
+      await tester.enterText(field(l.taskDialogTitleLabel), ' Read ');
+      await tester.tap(find.text('3'));
+      await press(tester, l.commonAdd);
+
+      expect(submitted, [(title: 'Read', description: null, weight: 3)]);
+      expect(find.byType(TaskForm), findsNothing);
+    });
+
+    testWidgets('requires a title that is not blank', (tester) async {
+      final submitted = <TaskFormValues>[];
+      await open(tester, TaskForm(onSubmit: submitted.add));
+
+      await tester.enterText(field(l.taskDialogTitleLabel), '  ');
+      await press(tester, l.commonAdd);
+
+      expect(submitted, isEmpty);
+      expect(find.text(l.taskDialogTitleRequired), findsOneWidget);
+    });
+
+    testWidgets('edits the given values; a cleared description is null', (tester) async {
+      final submitted = <TaskFormValues>[];
+      await open(
+        tester,
+        TaskForm(initial: (title: 'Read', description: 'A book', weight: 2), onSubmit: submitted.add),
+      );
+
+      await tester.enterText(field(l.taskDialogDescriptionLabel), '');
+      await press(tester, l.commonSave);
+
+      expect(submitted, [(title: 'Read', description: null, weight: 2)]);
+    });
+
+    testWidgets('cancel returns nothing', (tester) async {
+      final submitted = <TaskFormValues>[];
+      await open(tester, TaskForm(onSubmit: submitted.add));
+
+      await press(tester, l.commonCancel);
+
+      expect(submitted, isEmpty);
+      expect(find.byType(TaskForm), findsNothing);
+    });
+  });
+
+  group('RewardForm', () {
+    testWidgets('returns the entered values', (tester) async {
+      final submitted = <RewardFormValues>[];
+      await open(tester, RewardForm(onSubmit: submitted.add));
+
+      await tester.enterText(field(l.rewardDialogTitleLabel), 'Coffee');
+      await tester.enterText(field(l.rewardDialogDescriptionLabel), 'Large');
+      await tester.enterText(field(l.rewardDialogGoalLabel), '5');
+      await press(tester, l.commonAdd);
+
+      expect(submitted, [(title: 'Coffee', description: 'Large', goalWeight: 5)]);
+    });
+
+    testWidgets('rejects a goal that is empty or not a positive whole number', (tester) async {
+      final submitted = <RewardFormValues>[];
+      await open(tester, RewardForm(onSubmit: submitted.add));
+      await tester.enterText(field(l.rewardDialogTitleLabel), 'Coffee');
+
+      await press(tester, l.commonAdd);
+      expect(find.text(l.rewardDialogGoalRequired), findsOneWidget);
+
+      for (final goal in ['0', '-1', '1.5', 'x']) {
+        await tester.enterText(field(l.rewardDialogGoalLabel), goal);
+        await press(tester, l.commonAdd);
+        expect(find.text(l.rewardDialogGoalInvalid), findsOneWidget, reason: goal);
+      }
+      expect(submitted, isEmpty);
+    });
+
+    testWidgets('fits a small phone with the keyboard open', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 568)
+        ..devicePixelRatio = 1
+        ..viewInsets = const FakeViewPadding(bottom: 260);
+      addTearDown(tester.view.reset);
+
+      // An overflow fails the test.
+      await open(
+        tester,
+        RewardForm(initial: (title: 'Coffee', description: null, goalWeight: 5), onSubmit: (_) {}),
+      );
+
+      expect(find.widgetWithText(ArkActionButton, l.commonSave.toUpperCase()).hitTestable(), findsOneWidget);
+    });
+  });
+}

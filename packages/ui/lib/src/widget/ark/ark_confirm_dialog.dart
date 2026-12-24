@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/src/widget/ark/ark_action_button.dart';
+import 'package:ui/src/widget/ark/ark_dialog.dart';
 
 /// {@template ark_confirm_dialog}
 /// Confirmation dialog for destructive actions.
@@ -46,25 +47,21 @@ class ArkConfirmDialog extends StatelessWidget {
   final String cancelLabel;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(title),
-    content: Text(message),
+  Widget build(BuildContext context) => ArkDialog(
+    title: title,
     actions: [
-      ArkActionButton(
-        action: ArkAction(
-          icon: Icons.close,
-          label: cancelLabel,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
+      ArkAction(
+        icon: Icons.close,
+        label: cancelLabel,
+        onPressed: () => Navigator.of(context).pop(false),
       ),
-      ArkActionButton(
-        action: ArkAction(
-          icon: Icons.delete_forever_outlined,
-          label: confirmLabel,
-          tone: ArkTone.danger,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+      ArkAction(
+        icon: Icons.delete_forever_outlined,
+        label: confirmLabel,
+        tone: ArkTone.danger,
+        onPressed: () => Navigator.of(context).pop(true),
       ),
     ],
+    child: Text(message),
   );
 }

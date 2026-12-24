@@ -96,8 +96,9 @@ Rules:
 
 Widgets of a feature hold its texts, controllers and navigation. Their appearance comes from `packages/ui`, which knows neither the features nor the translations: texts, statuses and callbacks are parameters.
 
-- **Ark widgets** (`packages/ui/lib/src/widget/ark`): `ArkMissionsLayout`, `ArkPanel`, `ArkTaskCard`, `ArkRewardCard`, `ArkToolbar`, `ArkActionButton`, `ArkNavBlock`, `ArkTabBar`, `ArkEmptyState`, `ArkConfirmDialog`.
+- **Ark widgets** (`packages/ui/lib/src/widget/ark`): `ArkMissionsLayout`, `ArkPanel`, `ArkTaskCard`, `ArkRewardCard`, `ArkToolbar`, `ArkActionButton`, `ArkNavBlock`, `ArkTabBar`, `ArkEmptyState`, `ArkDialog`, `ArkConfirmDialog`, `ArkSegmentedField`.
 - **Missions page:** the daily and the weekly tab use `ArkMissionsLayout`. In landscape the rewards panel is on the left and the tasks are on the right; in portrait the rewards are a horizontal strip above the tasks. The available space decides, not the platform.
+- **Forms:** `TaskForm` and `RewardForm` in `common/widget` are shared by the daily and weekly dialogs. They validate and return values and know no controller; each feature saves the values with its own.
 - **Theme:** `ApplicationTheme.buildThemeData` in the settings context builds the light and dark `ThemeData`. Widgets take colors from `Theme.of(context).colorScheme` and do not define their own palette. Exceptions: shadows, and the log levels on the developer screen.
 - **Domain to UI mapping:** a feature maps its status to the one of the widget, for example `RewardStatus` to `ArkRewardStatus` in `common/extensions/reward_status_extension.dart`.
 

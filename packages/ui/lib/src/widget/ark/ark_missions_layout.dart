@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Height of the rewards strip in portrait layout.
 const arkRewardsStripHeight = 184.0;
@@ -110,7 +111,13 @@ class ArkEmptyState extends StatelessWidget {
         child: Text(
           text.toUpperCase(),
           textAlign: TextAlign.center,
-          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13, letterSpacing: 2, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontFamily: arkFontFamily,
+            color: colors.onSurfaceVariant,
+            fontSize: 13,
+            letterSpacing: 2,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

@@ -55,7 +55,12 @@ class _WeeklyTasksScreenState extends State<WeeklyTasksScreen> {
             Localization.of(context).weeklyTasksTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, letterSpacing: 1),
+            style: TextStyle(
+              fontFamily: arkFontFamily,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              letterSpacing: 1,
+            ),
           ),
           actions: [
             ArkAction(

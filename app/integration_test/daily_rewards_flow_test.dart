@@ -35,9 +35,9 @@ void main() {
     // A reward with goal 2 and no tasks cannot be reached.
     await tester.tap(find.byTooltip(l.rewardsAdd));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogTitleHint), 'Coffee');
-    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogGoalHint), '2');
-    await tester.tap(find.widgetWithText(TextButton, l.commonAdd));
+    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogTitleLabel), 'Coffee');
+    await tester.enterText(find.widgetWithText(TextFormField, l.rewardDialogGoalLabel), '2');
+    await tester.tap(_dialogButton(l.commonAdd));
     await tester.pumpAndSettle();
 
     expect(find.text('Coffee'), findsOneWidget);
@@ -46,12 +46,10 @@ void main() {
     // A task of weight 2 makes the goal reachable.
     await tester.tap(find.byTooltip(l.commonAdd));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, l.taskDialogTitleHint), 'Read');
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.enterText(find.widgetWithText(TextFormField, l.taskDialogTitleLabel), 'Read');
+    await tester.tap(find.descendant(of: find.byType(ArkSegmentedField), matching: find.text('2')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('2').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, l.commonAdd));
+    await tester.tap(_dialogButton(l.commonAdd));
     await tester.pumpAndSettle();
 
     expect(find.text('Read'), findsOneWidget);
@@ -74,12 +72,16 @@ Future<void> _removeScheduledNotifications(NotificationSettingsController contro
   await FlutterLocalNotificationsPlugin().cancelAll();
 }
 
+/// A button of the open dialog; the screen under it has buttons with the same labels.
+Finder _dialogButton(String label) =>
+    find.descendant(of: find.byType(ArkDialog), matching: find.widgetWithText(ArkActionButton, label.toUpperCase()));
+
 /// The status stamp on a reward card; the task card's own "Completed" button is excluded.
 Finder _rewardStamp(String text) => find.descendant(of: find.byType(ArkRewardCard), matching: find.text(text));
 
 /// On a fresh install the app asks for the notification permission once; the flow does not depend on it.
 Future<void> _dismissPermissionRequest(WidgetTester tester) async {
-  final notNow = find.text(Localization.of(tester.element(find.byType(ArkTabBar))).notificationRequestLater);
+  final notNow = _dialogButton(Localization.of(tester.element(find.byType(ArkTabBar))).notificationRequestLater);
   if (notNow.evaluate().isEmpty) return;
   await tester.tap(notNow);
   await tester.pumpAndSettle();

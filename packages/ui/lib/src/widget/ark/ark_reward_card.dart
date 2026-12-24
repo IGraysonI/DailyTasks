@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Height of [ArkRewardCard] including its label.
 const arkRewardCardHeight = 108.0;
@@ -85,7 +86,12 @@ class ArkRewardCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                ),
               ),
               const SizedBox(width: 4),
               Icon(Icons.arrow_drop_down, size: 16, color: colors.primary),
@@ -126,6 +132,7 @@ class ArkRewardCard extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           color: foreground,
+                                          fontFamily: arkFontFamily,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -142,6 +149,7 @@ class ArkRewardCard extends StatelessWidget {
                                         '${progress.clamp(0, goal)} / $goal',
                                         style: TextStyle(
                                           color: isActive ? colors.primary : foreground,
+                                          fontFamily: arkFontFamily,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 1,
@@ -209,11 +217,23 @@ class _GoalBadge extends StatelessWidget {
         children: [
           Text(
             '$goal',
-            style: TextStyle(color: colors.onSurface, fontSize: 18, fontWeight: FontWeight.w700, height: 1),
+            style: TextStyle(
+              fontFamily: arkFontFamily,
+              color: colors.onSurface,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
           Text(
             unit,
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 9, letterSpacing: 1, height: 1.2),
+            style: TextStyle(
+              fontFamily: arkFontFamily,
+              color: colors.onSurfaceVariant,
+              fontSize: 9,
+              letterSpacing: 1,
+              height: 1.2,
+            ),
           ),
         ],
       ),
@@ -235,7 +255,7 @@ class _Stamp extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Text(
         text,
-        style: TextStyle(color: textColor, fontSize: 18, fontWeight: FontWeight.w500),
+        style: TextStyle(fontFamily: arkFontFamily, color: textColor, fontSize: 18, fontWeight: FontWeight.w500),
       ),
     ),
   );

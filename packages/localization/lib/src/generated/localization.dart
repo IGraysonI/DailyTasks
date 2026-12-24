@@ -140,12 +140,6 @@ abstract class Localization {
   /// **'Обновить'**
   String get commonRefresh;
 
-  /// Snack bar when a dialog form is not valid
-  ///
-  /// In ru, this message translates to:
-  /// **'Пожалуйста, заполните все поля'**
-  String get commonFillAllFields;
-
   /// Placeholder of an empty task list
   ///
   /// In ru, this message translates to:
@@ -188,11 +182,11 @@ abstract class Localization {
   /// **'Редактировать задачу'**
   String get taskDialogEditTitle;
 
-  /// Hint of the task title field
+  /// Label of the task title field
   ///
   /// In ru, this message translates to:
-  /// **'Название задачи'**
-  String get taskDialogTitleHint;
+  /// **'Название'**
+  String get taskDialogTitleLabel;
 
   /// Error of an empty task title
   ///
@@ -200,23 +194,17 @@ abstract class Localization {
   /// **'Пожалуйста, введите название задачи'**
   String get taskDialogTitleRequired;
 
-  /// Hint of the optional task description field
+  /// Label of the optional task description field
   ///
   /// In ru, this message translates to:
-  /// **'Описание задачи'**
-  String get taskDialogDescriptionHint;
+  /// **'Описание'**
+  String get taskDialogDescriptionLabel;
 
   /// Label of the task weight selector
   ///
   /// In ru, this message translates to:
-  /// **'Вес задачи'**
+  /// **'Вес'**
   String get taskDialogWeightLabel;
-
-  /// Error when no task weight is selected
-  ///
-  /// In ru, this message translates to:
-  /// **'Пожалуйста, выберите вес задачи'**
-  String get taskDialogWeightRequired;
 
   /// Heading of the daily task list with today's date
   ///
@@ -320,11 +308,11 @@ abstract class Localization {
   /// **'Редактировать награду'**
   String get rewardDialogEditTitle;
 
-  /// Hint of the reward title field
+  /// Label of the reward title field
   ///
   /// In ru, this message translates to:
-  /// **'Название награды'**
-  String get rewardDialogTitleHint;
+  /// **'Название'**
+  String get rewardDialogTitleLabel;
 
   /// Error of an empty reward title
   ///
@@ -332,17 +320,17 @@ abstract class Localization {
   /// **'Пожалуйста, введите название награды'**
   String get rewardDialogTitleRequired;
 
-  /// Hint of the optional reward description field
+  /// Label of the optional reward description field
   ///
   /// In ru, this message translates to:
-  /// **'Описание награды'**
-  String get rewardDialogDescriptionHint;
+  /// **'Описание'**
+  String get rewardDialogDescriptionLabel;
 
-  /// Hint of the reward goal weight field
+  /// Label of the reward goal weight field
   ///
   /// In ru, this message translates to:
-  /// **'Цель награды'**
-  String get rewardDialogGoalHint;
+  /// **'Цель: вес выполненных задач'**
+  String get rewardDialogGoalLabel;
 
   /// Error of an empty reward goal
   ///

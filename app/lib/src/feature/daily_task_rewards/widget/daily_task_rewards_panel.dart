@@ -68,7 +68,12 @@ class _DailyTaskRewardsPanelState extends State<DailyTaskRewardsPanel> {
                   dailyTasksState.weightOfCompletedTasks,
                   dailyTasksState.totalWeight,
                 ),
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                ),
               ),
               const SizedBox(height: 4),
               SegmentedLinearProgressIndicator(

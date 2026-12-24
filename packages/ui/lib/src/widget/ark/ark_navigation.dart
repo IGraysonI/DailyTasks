@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Height of the top navigation row: nav block and tab bar.
 const arkTopBarHeight = 56.0;
@@ -178,7 +179,12 @@ class _ArkTab extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           item.label,
-                          style: TextStyle(color: foreground, fontSize: 20, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontFamily: arkFontFamily,
+                            color: foreground,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),

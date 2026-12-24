@@ -55,7 +55,12 @@ class _DailyTasksScreenState extends State<DailyTasksScreen> {
             Localization.of(context).dailyTasksTitle(DateTime.now()),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, letterSpacing: 1),
+            style: TextStyle(
+              fontFamily: arkFontFamily,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              letterSpacing: 1,
+            ),
           ),
           actions: [
             ArkAction(

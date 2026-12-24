@@ -6,6 +6,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- Arknights-style dialogs: `ArkDialog` (header, scrolling content, actions) and `ArkSegmentedField` for the task weight, used by the task, reward, confirmation and notification permission dialogs. Field names stay visible while a value is entered.
+- Bundled font Oswald (SIL Open Font License) for headings, tabs, buttons, stamps and numbers (`arkFontFamily`); descriptions and entered text use the system font. Its license is on the license page of the application.
 - ADR `2026-12-24-arknights-theme` and a "Create config.dart" section in `HOWTO.md`.
 - Language selector entries: "Device language" (`ApplicationSettingsController.followDeviceLanguage`, `ApplicationSettingsRepository.removeLocale`) and every supported language named in itself (ARB key `languageName`) instead of its code. A stored language without a translation shows as the device language.
 - Configurable times of the start of day, start of week and reminder notifications: a tap on a notification row in the settings opens a time picker. `NotificationTime` and the fields `dayStartTime`, `weekStartTime`, `dailyReminderTime` and `weeklyReminderTime` of `NotificationSettings`, stored as minutes since midnight; a missing or invalid value falls back to the default (09:00, 09:00, 20:00, 18:00).
@@ -32,6 +34,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- The daily and weekly dialogs share `TaskForm` and `RewardForm` (`common/widget`), which validate and return the values; saving stays in the feature. The snack bar "Please fill in all fields" is removed: every field shows its own error. A title of spaces only is rejected.
+- `copyWith` of the task and reward models takes `description` as a function, so a cleared description is stored as `null` instead of an empty text.
 - `domain_structure.md` is rewritten from the code: it described repositories, models and folders that did not exist. `vision.md` describes the notification context, the UI layer, the platform focus and where settings are stored.
 - The integration test uses its own notification app id on Windows (`runDailyTasks(windowsAppId: ...)`) and removes its notifications, so it no longer replaces the schedule of the installed application.
 - Scheduled notifications use the language of the application: `NotificationsScope` reports `Localizations.localeOf` to `NotificationSettingsController.updateLocale` before the stored settings are loaded and on every language change, which schedules the notifications again with the new texts. Russian is used until a language is reported. A device language change while the application is closed reaches the scheduled notifications at the next start.

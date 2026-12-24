@@ -75,6 +75,19 @@ void main() {
       expect(model.isCompleted, isTrue);
     });
 
+    test('updateWeeklyTask without a description clears the stored one', () async {
+      final existing = _task(id: 1).copyWith(description: () => 'Old');
+      when(() => repository.getWeeklyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateWeeklyTask(any())).thenAnswer((_) async {});
+      when(() => repository.getWeeklyTasks()).thenAnswer((_) async => [existing]);
+
+      controller.updateWeeklyTask(weeklyTaskId: 1, title: 'Read', description: null, weight: 1);
+      await pumpEventQueue();
+
+      final model = verify(() => repository.updateWeeklyTask(captureAny())).captured.single as WeeklyTaskModel;
+      expect(model.description, isNull);
+    });
+
     test('updateWeeklyTask does not update a missing task and reports an error', () async {
       when(() => repository.getWeeklyTaskById(1)).thenAnswer((_) async => null);
 

@@ -70,7 +70,7 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
       }
       final newWeeklyTask = existingWeeklyTaskModel.copyWith(
         title: title,
-        description: description,
+        description: () => description,
         weight: weight,
       );
       await _weeklyTasksRepository.updateWeeklyTask(newWeeklyTask);

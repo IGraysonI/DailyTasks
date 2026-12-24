@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 import 'package:ui/src/widget/ark/ark_action_button.dart';
 
 /// {@template ark_task_card}
@@ -75,6 +76,7 @@ class ArkTaskCard extends StatelessWidget {
                             title,
                             style: TextStyle(
                               color: colors.onSurface,
+                              fontFamily: arkFontFamily,
                               fontSize: isNarrow ? 16 : 20,
                               fontWeight: FontWeight.w500,
                             ),
@@ -129,7 +131,10 @@ class _Tag extends StatelessWidget {
       decoration: BoxDecoration(color: colors.secondary, borderRadius: BorderRadius.circular(4)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        child: Text(text, style: TextStyle(color: colors.onSecondary, fontSize: 11, letterSpacing: .5)),
+        child: Text(
+          text,
+          style: TextStyle(fontFamily: arkFontFamily, color: colors.onSecondary, fontSize: 11, letterSpacing: .5),
+        ),
       ),
     );
   }
@@ -171,6 +176,7 @@ class _CompleteButton extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: isCompleted ? colors.onSurfaceVariant : colors.onPrimary,
+                    fontFamily: arkFontFamily,
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
                   ),

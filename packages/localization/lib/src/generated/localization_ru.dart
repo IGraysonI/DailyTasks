@@ -33,9 +33,6 @@ class LocalizationRu extends Localization {
   String get commonRefresh => 'Обновить';
 
   @override
-  String get commonFillAllFields => 'Пожалуйста, заполните все поля';
-
-  @override
   String get tasksEmpty => 'Задачи отсутствуют';
 
   @override
@@ -59,19 +56,16 @@ class LocalizationRu extends Localization {
   String get taskDialogEditTitle => 'Редактировать задачу';
 
   @override
-  String get taskDialogTitleHint => 'Название задачи';
+  String get taskDialogTitleLabel => 'Название';
 
   @override
   String get taskDialogTitleRequired => 'Пожалуйста, введите название задачи';
 
   @override
-  String get taskDialogDescriptionHint => 'Описание задачи';
+  String get taskDialogDescriptionLabel => 'Описание';
 
   @override
-  String get taskDialogWeightLabel => 'Вес задачи';
-
-  @override
-  String get taskDialogWeightRequired => 'Пожалуйста, выберите вес задачи';
+  String get taskDialogWeightLabel => 'Вес';
 
   @override
   String dailyTasksTitle(DateTime date) {
@@ -134,16 +128,16 @@ class LocalizationRu extends Localization {
   String get rewardDialogEditTitle => 'Редактировать награду';
 
   @override
-  String get rewardDialogTitleHint => 'Название награды';
+  String get rewardDialogTitleLabel => 'Название';
 
   @override
   String get rewardDialogTitleRequired => 'Пожалуйста, введите название награды';
 
   @override
-  String get rewardDialogDescriptionHint => 'Описание награды';
+  String get rewardDialogDescriptionLabel => 'Описание';
 
   @override
-  String get rewardDialogGoalHint => 'Цель награды';
+  String get rewardDialogGoalLabel => 'Цель: вес выполненных задач';
 
   @override
   String get rewardDialogGoalRequired => 'Пожалуйста, введите цель награды';

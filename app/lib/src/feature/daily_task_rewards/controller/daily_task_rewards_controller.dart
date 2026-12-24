@@ -81,7 +81,7 @@ final class DailyTaskRewardsController extends StateController<DailyTaskRewardsS
       }
       final newDailyTaskReward = existingDailyTaskRewardModel.copyWith(
         title: title,
-        description: description,
+        description: () => description,
         goalWeight: goalWeight,
       );
       await _dailyTaskRewardsRepository.updateDailyTaskReward(newDailyTaskReward);

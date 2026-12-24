@@ -19,5 +19,6 @@ The task and reward screens follow the mission screens of the game Arknights: fl
 - A color is changed in one place and applies to Ark and Material widgets in both modes.
 - The Ark widgets use Material color roles, so a role has to fit both: for example `secondary` is the dark color of the navigation blocks and the application bar.
 - Another color theme needs only another pair of color schemes; the widgets stay the same.
-- Not finished (roadmap): the task and reward dialogs use standard Material dialogs with the theme colors, and the fonts are the platform defaults.
+- Dialogs use the frame `ArkDialog`; only the developer dialogs and the system pickers keep the Material layout with the theme colors.
+- The font is Oswald, bundled in `packages/ui` under the SIL Open Font License: narrow, angular and with Cyrillic. Rajdhani is closer to the game but has no Cyrillic. It is set in one place, `arkFontFamily`; descriptions and entered text keep the system font, which reads better in small sizes.
 - The style is an imitation. No assets of the game are included; this has to stay so for publishing in stores.

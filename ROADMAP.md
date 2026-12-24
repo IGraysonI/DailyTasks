@@ -12,8 +12,6 @@
    * Improved task visualization (e.g., progress bars, color coding)
    * Customizable themes and layouts
    * Responsive design for mobile and desktop
-   * Arknights-style task and reward dialogs
-   * Bundle Arknights-style fonts
    * Readable developer JSON viewer in dark theme
 
 * Logic

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Narrowest segment width at which the bar is still drawn segmented.
 const _minSegmentWidth = 10.0;
@@ -157,7 +158,13 @@ class _ProgressPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(color: color, fontSize: height * .65, fontWeight: FontWeight.bold, height: 1),
+        style: TextStyle(
+          fontFamily: arkFontFamily,
+          color: color,
+          fontSize: height * .65,
+          fontWeight: FontWeight.bold,
+          height: 1,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

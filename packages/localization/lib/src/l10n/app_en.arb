@@ -9,7 +9,6 @@
   "commonDelete": "Delete",
   "commonDeleteAll": "Delete all",
   "commonRefresh": "Refresh",
-  "commonFillAllFields": "Please fill in all fields",
 
   "tasksEmpty": "No tasks",
   "tasksResetAll": "Reset all",
@@ -19,11 +18,10 @@
 
   "taskDialogAddTitle": "Add task",
   "taskDialogEditTitle": "Edit task",
-  "taskDialogTitleHint": "Task title",
+  "taskDialogTitleLabel": "Title",
   "taskDialogTitleRequired": "Please enter the task title",
-  "taskDialogDescriptionHint": "Task description",
-  "taskDialogWeightLabel": "Task weight",
-  "taskDialogWeightRequired": "Please choose the task weight",
+  "taskDialogDescriptionLabel": "Description",
+  "taskDialogWeightLabel": "Weight",
 
   "dailyTasksTitle": "Tasks for {date}",
   "dailyTasksDeleteAllTitle": "Delete all daily tasks?",
@@ -44,10 +42,10 @@
 
   "rewardDialogAddTitle": "Add reward",
   "rewardDialogEditTitle": "Edit reward",
-  "rewardDialogTitleHint": "Reward title",
+  "rewardDialogTitleLabel": "Title",
   "rewardDialogTitleRequired": "Please enter the reward title",
-  "rewardDialogDescriptionHint": "Reward description",
-  "rewardDialogGoalHint": "Reward goal",
+  "rewardDialogDescriptionLabel": "Description",
+  "rewardDialogGoalLabel": "Goal: weight of completed tasks",
   "rewardDialogGoalRequired": "Please enter the reward goal",
   "rewardDialogGoalInvalid": "Please enter a valid reward goal",
 

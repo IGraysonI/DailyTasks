@@ -82,7 +82,7 @@ final class WeeklyTaskRewardsController extends StateController<WeeklyTaskReward
       }
       final newWeeklyTaskReward = existingWeeklyTaskRewardModel.copyWith(
         title: title,
-        description: description,
+        description: () => description,
         goalWeight: goalWeight,
       );
       await _weeklyTaskRewardsRepository.updateWeeklyTaskReward(newWeeklyTaskReward);

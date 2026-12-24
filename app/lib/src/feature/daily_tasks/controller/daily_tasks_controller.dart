@@ -70,7 +70,7 @@ final class DailyTasksController extends StateController<DailyTasksState> with S
       }
       final newDailyTaskModel = existingDailyTask.copyWith(
         title: title,
-        description: description,
+        description: () => description,
         weight: weight,
       );
       await _dailyTasksRepository.updateDailyTask(newDailyTaskModel);

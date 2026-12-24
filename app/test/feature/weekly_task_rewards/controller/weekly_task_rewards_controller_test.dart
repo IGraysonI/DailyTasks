@@ -58,6 +58,20 @@ void main() {
       expect(controller.state.weeklyTaskRewards, [created]);
     });
 
+    test('updateWeeklyTaskReward without a description clears the stored one', () async {
+      final existing = _reward(id: 1).copyWith(description: () => 'Old');
+      when(() => repository.getWeeklyTaskRewardById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateWeeklyTaskReward(any())).thenAnswer((_) async {});
+      when(() => repository.getWeeklyTaskRewards()).thenAnswer((_) async => [existing]);
+
+      controller.updateWeeklyTaskReward(id: 1, title: 'Coffee', description: null, goalWeight: 1);
+      await pumpEventQueue();
+
+      final model =
+          verify(() => repository.updateWeeklyTaskReward(captureAny())).captured.single as WeeklyTaskRewardModel;
+      expect(model.description, isNull);
+    });
+
     test('updateWeeklyTaskReward updates the existing reward and keeps its id', () async {
       final existing = _reward(id: 1);
       when(() => repository.getWeeklyTaskRewardById(1)).thenAnswer((_) async => existing);

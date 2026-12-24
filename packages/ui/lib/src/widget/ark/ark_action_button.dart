@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Visual tone of an [ArkActionButton].
 enum ArkTone {
@@ -88,6 +89,7 @@ class ArkActionButton extends StatelessWidget {
                       action.label.toUpperCase(),
                       style: TextStyle(
                         color: foreground,
+                        fontFamily: arkFontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1,

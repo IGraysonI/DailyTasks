@@ -78,6 +78,7 @@ Future<Dependencies> $initializeDependencies({
 Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase, String windowsAppId) =>
     <String, _InitializationStep>{
       'Platform pre-initialization': (_) => $platformInitialization(),
+      'Register font license': (_) => registerArkFontLicense(),
       'Creating app metadata': (dependencies) => dependencies.appMetadata = AppMetadata(
         isWeb: platform.js,
         isRelease: platform.buildMode.release,

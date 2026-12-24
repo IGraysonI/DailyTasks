@@ -23,13 +23,15 @@ Each feature in `app/lib/src/feature/{feature_name}` has the following structure
 
 ```
 {feature_name}/
-├── data/
-│   ├── repository  # Repository implementation
-│   ├── source      # DataSource (local DB, API)
-├── controller/     # Control (business logic, state management)
-├── enum/           # Enums owned by the feature
-└── widget/         # UI components and pages
+├── controller/   # StateController and its state (business logic)
+├── data/         # Repository and DataSource, interface and implementation in one file
+├── enum/         # Enums owned by the feature
+├── model/        # Models owned by the feature
+├── service/      # Work without a screen: timers, log collection
+└── widget/       # Screens, dialogs, panels and the InheritedWidget scope
 ```
+
+A feature has only the folders it needs. The bounded contexts and their dependencies are described in `documentation/architecture/domain_structure.md`.
 
 ### Enums
 
@@ -261,7 +263,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tasks/src/common/util/error_util.dart';
 import 'package:tasks/src/feature/tasks/model/task.dart';
 
-import '../data/repository/task_repository.dart';
+import '../data/task_repository.dart';
 ```
 
 ## Null Safety

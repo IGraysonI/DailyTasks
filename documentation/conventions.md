@@ -166,13 +166,13 @@ class TasksPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              context.read<TasksController>().fetchTasks();
+              TasksScope.controller(context, listen: false).fetchTasks();
             },
           ),
         ],
       ),
       body: StateConsumer<TasksController, TasksState>(
-        controller: Dependencies.of(context).tasksController,
+        controller: TasksScope.controller(context, listen: false),
         builder: (context, state, child) {
           return Column(
             children: [
@@ -220,17 +220,17 @@ class TasksPage extends StatelessWidget {
 ```
 
 **Interacting with the controller:**
-- Obtaining: `Dependencies.of(context).tasksController`
+- Obtaining: `TasksScope.controller(context)`, the InheritedWidget scope of the feature; with `listen: false` in callbacks
 - Listening to state: `StateConsumer<TasksController, TasksState>`
 - Calling methods: `controller.fetchTasks()`, `controller.toggleTaskCompletion(id)`
 
 ## Naming
 
-- **Classes:** PascalCase (`Task`, `TaskControl`, `TaskRepository`)
+- **Classes:** PascalCase (`Task`, `TasksController`, `TaskRepository`)
 - **Variables, methods:** camelCase (`getTasks`, `taskList`, `isCompleted`)
 - **Constants:** camelCase (`maxDailyWeight`, `defaultTaskTimeout`)
 - **Private members:** `_privateMember`
-- **Files:** snake_case (`task_control.dart`, `task_repository.dart`)
+- **Files:** snake_case (`tasks_controller.dart`, `task_repository.dart`)
 
 ## Comments
 
@@ -248,22 +248,18 @@ int calculateRemainingWeight() {
 
 ## Imports
 
-Import order:
+Only `package:` imports are used, also for files of the same package; relative imports are an analyzer error (`always_use_package_imports`). Order (`directives_ordering`):
 
-1. `dart:` (standard library)
-2. `package:flutter` (Flutter)
-3. Other `package:` imports (alphabetically)
-4. Relative imports (`../`, `./`)
+1. `dart:` imports, followed by an empty line
+2. All `package:` imports in one alphabetical list, without empty lines between them
 
 ```dart
 import 'dart:async';
 
+import 'package:control/control.dart';
+import 'package:daily_tasks/src/common/util/error_util.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:tasks/src/common/util/error_util.dart';
-import 'package:tasks/src/feature/tasks/model/task.dart';
-
-import '../data/task_repository.dart';
 ```
 
 ## Null Safety

@@ -9,6 +9,15 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 class _FakeAndroidPlugin extends Fake implements AndroidFlutterLocalNotificationsPlugin {
+  _FakeAndroidPlugin(this._shown);
+
+  final Set<int> _shown;
+
+  @override
+  Future<List<ActiveNotification>> getActiveNotifications() async => [
+    for (final id in _shown) ActiveNotification(id: id),
+  ];
+
   @override
   Future<void> createNotificationChannel(AndroidNotificationChannel notificationChannel) async {}
 }
@@ -57,7 +66,7 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
 
   @override
   T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() => switch (T) {
-    const (AndroidFlutterLocalNotificationsPlugin) when !isWindows => _FakeAndroidPlugin() as T,
+    const (AndroidFlutterLocalNotificationsPlugin) when !isWindows => _FakeAndroidPlugin(shown) as T,
     const (FlutterLocalNotificationsWindows) when isWindows => _FakeWindowsPlugin() as T,
     _ => null,
   };
@@ -67,6 +76,9 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
     for (final item in scheduled) PendingNotificationRequest(item.id, null, null, null),
   ];
 
+  /// Ids of notifications in the notification shade; `cancel` dismisses them, as on Android.
+  final Set<int> shown = {};
+
   /// Ids passed to `cancel`.
   final List<int> cancelled = [];
 
@@ -74,6 +86,7 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   Future<void> cancel({required int id, String? tag}) async {
     calls++;
     cancelled.add(id);
+    shown.remove(id);
     scheduled.removeWhere((item) => item.id == id);
   }
 
@@ -89,6 +102,8 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
     DateTimeComponents? matchDateTimeComponents,
   }) async {
     calls++;
+    // Android replaces an alarm with the same id; Windows adds a second toast.
+    if (!isWindows) scheduled.removeWhere((item) => item.id == id);
     scheduled.add((id: id, date: scheduledDate, repeat: matchDateTimeComponents));
   }
 }
@@ -232,6 +247,29 @@ void main() {
       expect(plugin.scheduled.first.date, tz.TZDateTime(berlin, now.year, now.month, now.day + 1, 20));
     });
 
+    test('scheduling again on the next start keeps shown notifications', () async {
+      await scheduleDaily();
+      plugin.shown.addAll([ScheduledNotification.dailyReminder.id, ScheduledNotification.dayStart.id]);
+      // A new start of the application over the same system state.
+      datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+      await datasource.initialize();
+
+      await scheduleDaily();
+
+      expect(plugin.shown, {ScheduledNotification.dailyReminder.id, ScheduledNotification.dayStart.id});
+      expect(plugin.scheduled, hasLength(1));
+    });
+
+    test('a completed cycle dismisses its shown reminder and no other notification', () async {
+      final today = tz.TZDateTime.now(berlin);
+      final shownReminder = NotificationPlatformDatasourceImpl.occurrenceId(ScheduledNotification.dailyReminder, today);
+      plugin.shown.addAll([shownReminder, ScheduledNotification.dayStart.id]);
+
+      await scheduleDaily(notBefore: tz.TZDateTime(berlin, today.year, today.month, today.day + 1));
+
+      expect(plugin.shown, {ScheduledNotification.dayStart.id});
+    });
+
     test('scheduling again replaces the occurrences scheduled one by one', () async {
       await scheduleDaily(notBefore: tz.TZDateTime.now(berlin).add(const Duration(days: 1)));
       await scheduleDaily();
@@ -282,10 +320,12 @@ void main() {
       expect(plugin.scheduled.last.date.difference(plugin.scheduled.first.date).inDays, greaterThanOrEqualTo(27));
     });
 
-    test('cancels only queued occurrences and replaces them without duplicates', () async {
+    test('replaces the queue of an earlier start without duplicates', () async {
       await schedule(ScheduledNotification.dayStart);
       await schedule(ScheduledNotification.dailyReminder);
       expect(plugin.cancelled, isEmpty);
+      datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
+      await datasource.initialize();
 
       await schedule(ScheduledNotification.dailyReminder);
 
@@ -293,6 +333,34 @@ void main() {
       expect(ids.toSet(), hasLength(ids.length));
       expect(ids, hasLength(60));
       expect(plugin.cancelled, hasLength(30));
+    });
+
+    test('moving a reminder to the next day and back changes only the affected days', () async {
+      final now = tz.TZDateTime.now(berlin);
+      Future<void> remind({required bool isCompleted, String title = 'Title'}) => datasource.scheduleDaily(
+        ScheduledNotification.dailyReminder,
+        title: title,
+        body: 'Body',
+        hour: 23,
+        minute: 59,
+        notBefore: isCompleted ? DateTime(now.year, now.month, now.day + 1) : null,
+      );
+      await remind(isCompleted: false);
+      final before = plugin.scheduled.map((item) => item.date).toSet();
+      plugin.calls = 0;
+
+      await remind(isCompleted: true);
+      expect(plugin.calls, lessThanOrEqualTo(2));
+      expect(plugin.scheduled, hasLength(30));
+
+      await remind(isCompleted: false);
+      expect(plugin.calls, lessThanOrEqualTo(4));
+      expect(plugin.scheduled.map((item) => item.date).toSet(), before);
+
+      // Other texts replace every occurrence.
+      await remind(isCompleted: false, title: 'New title');
+      expect(plugin.calls, greaterThanOrEqualTo(60));
+      expect(plugin.scheduled, hasLength(30));
     });
 
     test('cancelScheduled removes only the given notification', () async {
@@ -320,8 +388,8 @@ void main() {
       NotificationPlatformDatasourceImpl.shownNotificationId,
       for (final notification in ScheduledNotification.values) ...[
         notification.id,
-        for (var i = 0; i < NotificationPlatformDatasourceImpl.dailyOccurrences; i++)
-          NotificationPlatformDatasourceImpl.occurrenceId(notification, i),
+        for (var day = 0; day < 7 * NotificationPlatformDatasourceImpl.weeklyOccurrences; day++)
+          NotificationPlatformDatasourceImpl.occurrenceId(notification, tz.TZDateTime(berlin, 2026, 12, 20 + day)),
       ],
     ];
 

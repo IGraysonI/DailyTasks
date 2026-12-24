@@ -164,10 +164,10 @@ class LocalizationRu extends Localization {
   String get weeklyRewardsDeleteAllMessage => 'Все еженедельные награды будут удалены без возможности восстановления.';
 
   @override
-  String get homeDailyTab => 'Ежедневные задания';
+  String get homeDailyTab => 'Ежедневные задачи';
 
   @override
-  String get homeWeeklyTab => 'Еженедельные задания';
+  String get homeWeeklyTab => 'Еженедельные задачи';
 
   @override
   String get settingsTitle => 'Настройки';

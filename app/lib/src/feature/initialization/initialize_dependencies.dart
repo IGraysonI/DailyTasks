@@ -194,7 +194,7 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         final platformDatasource = NotificationPlatformDatasourceImpl(
           FlutterLocalNotificationsPlugin(),
           initializationSettings: InitializationSettings(
-            android: const AndroidInitializationSettings('app_icon'),
+            android: const AndroidInitializationSettings('ic_notification'),
             windows: WindowsInitializationSettings(
               appName: 'Daily Tasks',
               appUserModelId: windowsAppId,

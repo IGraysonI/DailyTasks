@@ -106,9 +106,14 @@ class ArkTabBar extends StatelessWidget {
   /// Tabs to render.
   final List<ArkTabItem> items;
 
+  /// The tab a swipe is closest to, or the target of an animation; the index of the controller changes only when a
+  /// swipe has settled.
+  int get _activeIndex =>
+      controller.indexIsChanging ? controller.index : (controller.animation?.value.round() ?? controller.index);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
+    listenable: Listenable.merge([controller, controller.animation]),
     builder: (context, _) => SizedBox(
       height: arkTopBarHeight,
       child: Row(
@@ -118,7 +123,7 @@ class ArkTabBar extends StatelessWidget {
             Expanded(
               child: _ArkTab(
                 item: items[i],
-                isActive: controller.index == i,
+                isActive: _activeIndex == i,
                 onTap: () => controller.animateTo(i),
               ),
             ),

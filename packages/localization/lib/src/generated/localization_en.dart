@@ -164,10 +164,10 @@ class LocalizationEn extends Localization {
   String get weeklyRewardsDeleteAllMessage => 'All weekly rewards will be permanently deleted. This cannot be undone.';
 
   @override
-  String get homeDailyTab => 'Daily Missions';
+  String get homeDailyTab => 'Daily Tasks';
 
   @override
-  String get homeWeeklyTab => 'Weekly Missions';
+  String get homeWeeklyTab => 'Weekly Tasks';
 
   @override
   String get settingsTitle => 'Settings';

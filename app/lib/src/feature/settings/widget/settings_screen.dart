@@ -98,8 +98,6 @@ class _ThemeModeSelector extends StatelessWidget {
               Brightness.light => Localization.of(context).settingsThemeModeLight,
               Brightness.dark => Localization.of(context).settingsThemeModeDark,
             }),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           trailing: DropdownButtonHideUnderline(
             child: DropdownButton<ThemeMode>(
@@ -147,8 +145,6 @@ class _LocaleSelector extends StatelessWidget {
           title: Text(Localization.of(context).settingsLanguage),
           subtitle: Text(
             Localization.of(context).settingsLanguageDescription,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           trailing: DropdownButtonHideUnderline(
             child: DropdownButton<String?>(
@@ -255,8 +251,6 @@ class _NotificationSettingTile extends StatelessWidget {
     title: Text(title),
     subtitle: Text(
       description(TimeOfDay(hour: time.hour, minute: time.minute).format(context)),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     ),
     onTap: isEnabled ? () => _pickTime(context).ignore() : null,
     trailing: Switch(value: isEnabled, onChanged: onEnabledChanged),
@@ -277,8 +271,6 @@ class _DailyTasksResetToggle extends StatelessWidget {
           title: Text(Localization.of(context).settingsResetDaily),
           subtitle: Text(
             Localization.of(context).settingsResetDailyDescription,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           trailing: Switch(
             value: applicationSettings.resetDailyTasksOnNewDayStart ?? true,
@@ -306,8 +298,6 @@ class _WeeklyTasksResetToggle extends StatelessWidget {
           title: Text(Localization.of(context).settingsResetWeekly),
           subtitle: Text(
             Localization.of(context).settingsResetWeeklyDescription,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           trailing: Switch(
             value: applicationSettings.resetWeeklyTasksOnNewWeekStart ?? true,

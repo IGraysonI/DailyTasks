@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
@@ -68,6 +67,9 @@ abstract interface class NotificationPlatformDatasource {
   Future<void> cancelScheduled(ScheduledNotification notification);
 }
 
+/// What is queued under an id: an occurrence with the same content is not scheduled again.
+typedef _Occurrence = ({tz.TZDateTime date, String title, String body});
+
 /// {@macro notification_platform_datasource}
 ///
 /// Scheduling is supported on Android and Windows; on other platforms it does nothing.
@@ -92,6 +94,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   final InitializationSettings _initializationSettings;
   final StreamController<ScheduledNotification> _taps = StreamController<ScheduledNotification>.broadcast();
   bool _isAvailable = false;
+
+  /// Queued occurrences by id, read from the platform once per start; `null` for those of an earlier start, whose
+  /// content is unknown.
+  final Map<ScheduledNotification, Map<int, _Occurrence?>> _queued = {};
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -203,22 +209,29 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   @override
   Future<void> cancelScheduled(ScheduledNotification notification) async {
     if (!_isAvailable || (_android == null && !_isWindows)) return;
-    for (final id in await _idsToCancel(notification)) {
-      await _plugin.cancel(id: id);
-      await _letUiRun();
+    final queued = await _queuedOccurrences(notification);
+    for (final id in {...queued.keys, ...await _shownIds(notification)}) {
+      await _cancel(id, queued);
     }
   }
 
-  /// Ids to cancel to remove [notification]. On Windows these are only the queued ones: cancelling an id that is not
-  /// queued searches the whole queue. Android gets every id, because cancelling also dismisses a shown notification.
-  Future<Set<int>> _idsToCancel(ScheduledNotification notification) async {
-    final ids = {
-      notification.id,
-      for (var i = 0; i < math.max(dailyOccurrences, weeklyOccurrences); i++) occurrenceId(notification, i),
-    };
-    if (!_isWindows) return ids;
-    final pending = await _plugin.pendingNotificationRequests();
-    return ids.intersection({for (final request in pending) request.id});
+  Future<Map<int, _Occurrence?>> _queuedOccurrences(ScheduledNotification notification) async =>
+      _queued[notification] ??= {
+        for (final request in await _plugin.pendingNotificationRequests())
+          if (_belongsTo(notification, request.id)) request.id: null,
+      };
+
+  /// Ids of [notification] in the Android notification shade; cancelling dismisses them.
+  /// Windows does not report shown toasts of an application that is not MSIX-packaged.
+  Future<Set<int>> _shownIds(ScheduledNotification notification) async => {
+    for (final shown in await _android?.getActiveNotifications() ?? const <ActiveNotification>[])
+      if (shown.id case final id? when _belongsTo(notification, id)) id,
+  };
+
+  Future<void> _cancel(int id, Map<int, _Occurrence?> queued) async {
+    await _plugin.cancel(id: id);
+    queued.remove(id);
+    await _letUiRun();
   }
 
   /// The Windows plugin works synchronously, so without a pause a series of calls freezes the UI.
@@ -252,24 +265,31 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
         _ => weeklyOccurrences,
       },
     );
-    final dates = {
-      for (final (index, occurrence) in occurrences.indexed)
-        repeats ? notification.id : occurrenceId(notification, index): occurrence,
+    final occurrencesById = <int, _Occurrence>{
+      for (final date in occurrences)
+        repeats ? notification.id : occurrenceId(notification, date): (date: date, title: title, body: body),
     };
-    // Scheduling the same id again may add a second toast on Windows, so the previous one is removed first. They are
-    // replaced one by one: closing the application in between loses one occurrence, not the whole schedule.
-    final idsToCancel = await _idsToCancel(notification);
-    for (final id in idsToCancel.difference(dates.keys.toSet())) {
-      await _plugin.cancel(id: id);
-      await _letUiRun();
+    final queued = await _queuedOccurrences(notification);
+    final outdated = {
+      ...queued.keys,
+      // The cycle is completed, so its reminder in the notification shade is outdated too. Otherwise shown
+      // notifications stay: scheduling runs on every start.
+      if (notBefore != null) ...await _shownIds(notification),
+    }.difference(occurrencesById.keys.toSet());
+    for (final id in outdated) {
+      await _cancel(id, queued);
     }
-    for (final MapEntry(key: id, value: occurrence) in dates.entries) {
-      if (idsToCancel.contains(id)) await _plugin.cancel(id: id);
+    // Replaced one by one: closing the application in between loses one occurrence, not the whole schedule.
+    for (final MapEntry(key: id, value: occurrence) in occurrencesById.entries) {
+      if (queued[id] == occurrence) continue;
+      // Windows would add a second toast with the same id. Android replaces the alarm, and cancelling there would
+      // dismiss the shown notification.
+      if (_isWindows && queued.containsKey(id)) await _cancel(id, queued);
       await _plugin.zonedSchedule(
         id: id,
         title: title,
         body: body,
-        scheduledDate: occurrence,
+        scheduledDate: occurrence.date,
         notificationDetails: notification.channel.details,
         // The payload names the notification, so a tap can open its tasks.
         payload: notification.name,
@@ -281,13 +301,20 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
           _ => DateTimeComponents.dayOfWeekAndTime,
         },
       );
+      queued[id] = occurrence;
       await _letUiRun();
     }
   }
 
-  /// Id of the [index]-th occurrence of [notification] when the occurrences are scheduled one by one.
+  /// Id of the occurrence of [notification] on the day of [date] when the occurrences are scheduled one by one.
+  /// It follows from the day, so moving the schedule by a day keeps the ids of the other days. The ids repeat after
+  /// 100 days, longer than anything is scheduled ahead.
   @visibleForTesting
-  static int occurrenceId(ScheduledNotification notification, int index) => notification.id * 100 + index;
+  static int occurrenceId(ScheduledNotification notification, tz.TZDateTime date) =>
+      notification.id * 100 + DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(1970)).inDays % 100;
+
+  static bool _belongsTo(ScheduledNotification notification, int id) =>
+      id == notification.id || id ~/ 100 == notification.id;
 
   /// The next [count] occurrences at [hour]:[minute], every day or every week on [weekday]:
   /// after [now] and, when [notBefore] is given, not earlier than it.

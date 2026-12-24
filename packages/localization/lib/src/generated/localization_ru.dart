@@ -252,6 +252,15 @@ class LocalizationRu extends Localization {
   String get settingsResetWeeklyDescription => 'Отмечать еженедельные задачи невыполненными в начале новой недели.';
 
   @override
+  String get settingsAboutGroup => 'О приложении';
+
+  @override
+  String get settingsLicenses => 'Лицензии';
+
+  @override
+  String get settingsLicensesDescription => 'Библиотеки и шрифты, использованные в приложении.';
+
+  @override
   String get notificationRequestTitle => 'Включите уведомления';
 
   @override

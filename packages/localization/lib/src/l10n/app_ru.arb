@@ -184,6 +184,12 @@
   "@settingsResetWeekly": {"description": "Title of the weekly reset setting"},
   "settingsResetWeeklyDescription": "Отмечать еженедельные задачи невыполненными в начале новой недели.",
   "@settingsResetWeeklyDescription": {"description": "Subtitle of the weekly reset setting"},
+  "settingsAboutGroup": "О приложении",
+  "@settingsAboutGroup": {"description": "Settings group heading of the information about the application"},
+  "settingsLicenses": "Лицензии",
+  "@settingsLicenses": {"description": "Title of the row that opens the license page"},
+  "settingsLicensesDescription": "Библиотеки и шрифты, использованные в приложении.",
+  "@settingsLicensesDescription": {"description": "Subtitle of the row that opens the license page"},
 
   "notificationRequestTitle": "Включите уведомления",
   "@notificationRequestTitle": {"description": "Title of the dialog asking for the notification permission"},

@@ -83,6 +83,9 @@
   "settingsResetDailyDescription": "Mark daily tasks as not completed when a new day starts.",
   "settingsResetWeekly": "Reset weekly tasks",
   "settingsResetWeeklyDescription": "Mark weekly tasks as not completed when a new week starts.",
+  "settingsAboutGroup": "About",
+  "settingsLicenses": "Licenses",
+  "settingsLicensesDescription": "Libraries and fonts used in the application.",
 
   "notificationRequestTitle": "Enable notifications",
   "notificationRequestMessage": "The application reminds you of the start of the day and the week and of unfinished tasks.",

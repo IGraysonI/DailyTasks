@@ -536,6 +536,24 @@ abstract class Localization {
   /// **'Отмечать еженедельные задачи невыполненными в начале новой недели.'**
   String get settingsResetWeeklyDescription;
 
+  /// Settings group heading of the information about the application
+  ///
+  /// In ru, this message translates to:
+  /// **'О приложении'**
+  String get settingsAboutGroup;
+
+  /// Title of the row that opens the license page
+  ///
+  /// In ru, this message translates to:
+  /// **'Лицензии'**
+  String get settingsLicenses;
+
+  /// Subtitle of the row that opens the license page
+  ///
+  /// In ru, this message translates to:
+  /// **'Библиотеки и шрифты, использованные в приложении.'**
+  String get settingsLicensesDescription;
+
   /// Title of the dialog asking for the notification permission
   ///
   /// In ru, this message translates to:

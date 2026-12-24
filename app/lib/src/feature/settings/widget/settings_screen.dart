@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
@@ -76,7 +77,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
         GroupSeparator(title: Localization.of(context).settingsResetGroup),
         const _DailyTasksResetToggle(),
         const _WeeklyTasksResetToggle(),
+
+        // --- About --- //
+        GroupSeparator(title: Localization.of(context).settingsAboutGroup),
+        const _LicensesTile(),
       ],
+    ),
+  );
+}
+
+/// Opens the licenses of the bundled libraries and fonts.
+class _LicensesTile extends StatelessWidget {
+  const _LicensesTile();
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: ScaffoldPadding.of(context),
+    sliver: SliverToBoxAdapter(
+      child: ListTile(
+        title: Text(Localization.of(context).settingsLicenses),
+        subtitle: Text(Localization.of(context).settingsLicensesDescription),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: Localization.of(context).title,
+          applicationVersion: Pubspec.version.representation,
+        ),
+      ),
     ),
   );
 }

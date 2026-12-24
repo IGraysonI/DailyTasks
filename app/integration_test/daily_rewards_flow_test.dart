@@ -1,6 +1,7 @@
 import 'package:daily_tasks/main.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
+import 'package:daily_tasks/src/feature/settings/widget/settings_button.dart';
 import 'package:database/database.dart' show SqlDatabase;
 import 'package:drift/native.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -61,6 +62,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_rewardStamp(l.rewardCompleted), findsOneWidget);
+
+    // The licenses are reachable from the settings.
+    await tester.tap(find.byType(SettingsButton));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text(l.settingsLicenses), 200);
+    await tester.tap(find.text(l.settingsLicenses));
+    // The page shows a progress indicator while it loads, so the animations do not settle.
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsOneWidget);
   });
 }
 

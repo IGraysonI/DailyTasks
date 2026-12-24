@@ -252,6 +252,15 @@ class LocalizationEn extends Localization {
   String get settingsResetWeeklyDescription => 'Mark weekly tasks as not completed when a new week starts.';
 
   @override
+  String get settingsAboutGroup => 'About';
+
+  @override
+  String get settingsLicenses => 'Licenses';
+
+  @override
+  String get settingsLicensesDescription => 'Libraries and fonts used in the application.';
+
+  @override
   String get notificationRequestTitle => 'Enable notifications';
 
   @override

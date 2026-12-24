@@ -213,5 +213,9 @@
   "notificationWeeklyReminderTitle": "Еженедельные задачи",
   "@notificationWeeklyReminderTitle": {"description": "Title of the scheduled reminder about unfinished weekly tasks"},
   "notificationWeeklyReminderBody": "У вас есть невыполненные еженедельные задачи.",
-  "@notificationWeeklyReminderBody": {"description": "Text of the reminder; scheduled ahead, so it cannot name the tasks"}
+  "@notificationWeeklyReminderBody": {"description": "Text of the reminder; scheduled ahead, so it cannot name the tasks"},
+  "notificationFirstTitle": "Уведомления включены",
+  "@notificationFirstTitle": {"description": "Title of the notification shown once on the first start on Windows"},
+  "notificationFirstBody": "Напоминания о задачах будут появляться здесь.",
+  "@notificationFirstBody": {"description": "Text of the notification shown once on the first start on Windows"}
 }

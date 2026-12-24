@@ -18,6 +18,7 @@ class NotificationSettings with Diagnosticable {
     this.dailyReminderTime,
     this.weeklyReminderTime,
     this.requestInitialPermissions,
+    this.isFirstNotificationShown,
   });
 
   /// Default time of the start of day notification.
@@ -72,6 +73,10 @@ class NotificationSettings with Diagnosticable {
   /// Request initial notification permissions.
   final bool? requestInitialPermissions;
 
+  /// Whether the notification a platform needs before scheduled ones was shown (see
+  /// `NotificationPlatformDatasource.requiresFirstNotification`).
+  final bool? isFirstNotificationShown;
+
   /// Copy the [NotificationSettings] with new values.
   NotificationSettings copyWith({
     bool? enableDailyTasksNotifications,
@@ -83,6 +88,7 @@ class NotificationSettings with Diagnosticable {
     NotificationTime? dailyReminderTime,
     NotificationTime? weeklyReminderTime,
     bool? requestInitialPermissions,
+    bool? isFirstNotificationShown,
   }) => NotificationSettings(
     enableDailyTasksNotifications: enableDailyTasksNotifications ?? this.enableDailyTasksNotifications,
     enableWeeklyTasksNotifications: enableWeeklyTasksNotifications ?? this.enableWeeklyTasksNotifications,
@@ -93,6 +99,7 @@ class NotificationSettings with Diagnosticable {
     dailyReminderTime: dailyReminderTime ?? this.dailyReminderTime,
     weeklyReminderTime: weeklyReminderTime ?? this.weeklyReminderTime,
     requestInitialPermissions: requestInitialPermissions ?? this.requestInitialPermissions,
+    isFirstNotificationShown: isFirstNotificationShown ?? this.isFirstNotificationShown,
   );
 
   @override
@@ -107,7 +114,8 @@ class NotificationSettings with Diagnosticable {
         other.weekStartTime == weekStartTime &&
         other.dailyReminderTime == dailyReminderTime &&
         other.weeklyReminderTime == weeklyReminderTime &&
-        other.requestInitialPermissions == requestInitialPermissions;
+        other.requestInitialPermissions == requestInitialPermissions &&
+        other.isFirstNotificationShown == isFirstNotificationShown;
   }
 
   @override
@@ -121,6 +129,7 @@ class NotificationSettings with Diagnosticable {
     dailyReminderTime,
     weeklyReminderTime,
     requestInitialPermissions,
+    isFirstNotificationShown,
   );
 
   @override
@@ -134,7 +143,8 @@ class NotificationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<NotificationTime>('weekStartTime', weekStartTime))
       ..add(DiagnosticsProperty<NotificationTime>('dailyReminderTime', dailyReminderTime))
       ..add(DiagnosticsProperty<NotificationTime>('weeklyReminderTime', weeklyReminderTime))
-      ..add(DiagnosticsProperty<bool>('requestInitialPermissions', requestInitialPermissions));
+      ..add(DiagnosticsProperty<bool>('requestInitialPermissions', requestInitialPermissions))
+      ..add(DiagnosticsProperty<bool>('isFirstNotificationShown', isFirstNotificationShown));
     super.debugFillProperties(properties);
   }
 }

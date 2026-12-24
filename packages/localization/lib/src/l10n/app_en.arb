@@ -98,5 +98,7 @@
   "notificationDailyReminderTitle": "Daily tasks",
   "notificationDailyReminderBody": "You have unfinished daily tasks.",
   "notificationWeeklyReminderTitle": "Weekly tasks",
-  "notificationWeeklyReminderBody": "You have unfinished weekly tasks."
+  "notificationWeeklyReminderBody": "You have unfinished weekly tasks.",
+  "notificationFirstTitle": "Notifications are on",
+  "notificationFirstBody": "Task reminders will appear here."
 }

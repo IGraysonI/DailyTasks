@@ -29,6 +29,7 @@ void main() {
   setUp(() {
     repository = _MockNotificationRepository();
     when(() => repository.isAvailable).thenReturn(true);
+    when(() => repository.requiresFirstNotification).thenReturn(false);
     when(() => repository.setNotificationSettings(any())).thenAnswer((_) async {});
     when(
       () => repository.scheduleDaily(
@@ -191,6 +192,79 @@ void main() {
       await pumpEventQueue();
 
       expect(controller.state.notificationSettings, NotificationSettings.defaultSettings);
+      expect(controller.state.error, isNotNull);
+    });
+  });
+
+  group('NotificationSettingsController first notification', () {
+    const flag = NotificationSettings(isFirstNotificationShown: true);
+    const seen = NotificationSettings(requestInitialPermissions: false, isFirstNotificationShown: true);
+
+    Future<void> show() => repository.showNotification(
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      channel: any(named: 'channel'),
+    );
+
+    Future<void> scheduleDayStart() => repository.scheduleDaily(
+      ScheduledNotification.dayStart,
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      hour: any(named: 'hour'),
+      minute: any(named: 'minute'),
+      notBefore: any(named: 'notBefore'),
+    );
+
+    setUp(() {
+      when(() => repository.requiresFirstNotification).thenReturn(true);
+      when(show).thenAnswer((_) async {});
+    });
+
+    test('is shown in the language of the application before anything is scheduled, then remembered', () async {
+      controller.updateLocale(const Locale('en'));
+      await check(isGranted: true);
+
+      verifyInOrder([
+        () => repository.showNotification(
+          title: 'Notifications are on',
+          body: 'Task reminders will appear here.',
+          channel: NotificationChannel.general,
+        ),
+        () => repository.setNotificationSettings(flag),
+        scheduleDayStart,
+      ]);
+    });
+
+    test('is shown on an install that stored settings before the flag existed', () async {
+      await check(isGranted: true, stored: const NotificationSettings(requestInitialPermissions: false));
+
+      verify(show).called(1);
+      verify(() => repository.setNotificationSettings(flag)).called(1);
+    });
+
+    test('is not shown again', () async {
+      await check(isGranted: true, stored: seen);
+
+      verifyNever(show);
+      verify(scheduleDayStart).called(1);
+    });
+
+    test('is not shown when the platform does not require it', () async {
+      when(() => repository.requiresFirstNotification).thenReturn(false);
+
+      await check(isGranted: true);
+
+      verifyNever(show);
+      verifyNever(() => repository.setNotificationSettings(flag));
+      verify(scheduleDayStart).called(1);
+    });
+
+    test('is not remembered when showing it fails, so the next start tries again', () async {
+      when(show).thenThrow(Exception('platform error'));
+
+      await check(isGranted: true);
+
+      verifyNever(() => repository.setNotificationSettings(flag));
       expect(controller.state.error, isNotNull);
     });
   });

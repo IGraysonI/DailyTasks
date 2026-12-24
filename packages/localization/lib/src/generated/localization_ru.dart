@@ -292,4 +292,10 @@ class LocalizationRu extends Localization {
 
   @override
   String get notificationWeeklyReminderBody => 'У вас есть невыполненные еженедельные задачи.';
+
+  @override
+  String get notificationFirstTitle => 'Уведомления включены';
+
+  @override
+  String get notificationFirstBody => 'Напоминания о задачах будут появляться здесь.';
 }

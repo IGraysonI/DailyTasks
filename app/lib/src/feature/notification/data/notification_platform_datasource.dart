@@ -20,6 +20,9 @@ abstract interface class NotificationPlatformDatasource {
   /// disabled, the launch notification is `null`, and showing, scheduling and cancelling do nothing.
   bool get isAvailable;
 
+  /// Whether the platform drops scheduled notifications until the application has shown one directly.
+  bool get requiresFirstNotification;
+
   /// Taps on scheduled notifications while the application runs.
   Stream<ScheduledNotification> get taps;
 
@@ -115,6 +118,11 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   @override
   bool get isAvailable => _isAvailable;
+
+  /// Windows does not know the id of an application that is not MSIX-packaged until it shows a toast: scheduled toasts
+  /// are accepted, then fail with "Element not found" when their time comes.
+  @override
+  bool get requiresFirstNotification => _isAvailable && _isWindows;
 
   @override
   Stream<ScheduledNotification> get taps => _taps.stream;

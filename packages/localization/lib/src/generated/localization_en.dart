@@ -293,4 +293,10 @@ class LocalizationEn extends Localization {
 
   @override
   String get notificationWeeklyReminderBody => 'You have unfinished weekly tasks.';
+
+  @override
+  String get notificationFirstTitle => 'Notifications are on';
+
+  @override
+  String get notificationFirstBody => 'Task reminders will appear here.';
 }

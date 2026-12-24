@@ -28,6 +28,7 @@ void main() {
         dailyReminderTime: NotificationTime(23, 59),
         weeklyReminderTime: NotificationTime(17, 30),
         requestInitialPermissions: false,
+        isFirstNotificationShown: true,
       );
 
       await datasource.setNotificationSettings(settings);

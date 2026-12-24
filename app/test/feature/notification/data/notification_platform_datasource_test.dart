@@ -13,8 +13,13 @@ class _FakeAndroidPlugin extends Fake implements AndroidFlutterLocalNotification
 
 typedef _Scheduled = ({int id, tz.TZDateTime date, DateTimeComponents? repeat});
 
-/// Records what reaches the plugin on Android.
+class _FakeWindowsPlugin extends Fake implements FlutterLocalNotificationsWindows {}
+
+/// Records what reaches the plugin on Android, or on Windows.
 class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
+  _FakePlugin({this.isWindows = false});
+
+  final bool isWindows;
   final List<_Scheduled> scheduled = [];
 
   /// Fails `initialize`, as a missing notification icon does.
@@ -49,8 +54,11 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   }
 
   @override
-  T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() =>
-      T == AndroidFlutterLocalNotificationsPlugin ? _FakeAndroidPlugin() as T : null;
+  T? resolvePlatformSpecificImplementation<T extends FlutterLocalNotificationsPlatform>() => switch (T) {
+    const (AndroidFlutterLocalNotificationsPlugin) when !isWindows => _FakeAndroidPlugin() as T,
+    const (FlutterLocalNotificationsWindows) when isWindows => _FakeWindowsPlugin() as T,
+    _ => null,
+  };
 
   @override
   Future<void> cancel({required int id, String? tag}) async {
@@ -219,6 +227,18 @@ void main() {
 
       expect(plugin.scheduled, hasLength(1));
     });
+  });
+
+  test('only Windows requires a first notification, once the plugin is initialized', () async {
+    for (final isWindows in [true, false]) {
+      final datasource = NotificationPlatformDatasourceImpl(
+        _FakePlugin(isWindows: isWindows),
+        initializationSettings: const InitializationSettings(),
+      );
+      expect(datasource.requiresFirstNotification, isFalse);
+      await datasource.initialize();
+      expect(datasource.requiresFirstNotification, isWindows);
+    }
   });
 
   test('occurrence ids do not overlap with each other or with the id of shown notifications', () {

@@ -619,6 +619,18 @@ abstract class Localization {
   /// In ru, this message translates to:
   /// **'У вас есть невыполненные еженедельные задачи.'**
   String get notificationWeeklyReminderBody;
+
+  /// Title of the notification shown once on the first start on Windows
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления включены'**
+  String get notificationFirstTitle;
+
+  /// Text of the notification shown once on the first start on Windows
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о задачах будут появляться здесь.'**
+  String get notificationFirstBody;
 }
 
 class _LocalizationDelegate extends LocalizationsDelegate<Localization> {

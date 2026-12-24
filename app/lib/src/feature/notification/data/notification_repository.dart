@@ -8,10 +8,13 @@ import 'package:daily_tasks/src/feature/notification/model/notification_settings
 /// [NotificationRepository] for stored notification settings, the notification permission and showing notifications.
 /// {@endtemplate}
 abstract interface class NotificationRepository {
-  /// Taps on scheduled notifications while the application runs.
   /// Whether the platform notifications could be set up; when not, showing and scheduling do nothing.
   bool get isAvailable;
 
+  /// Whether the platform drops scheduled notifications until the application has shown one directly.
+  bool get requiresFirstNotification;
+
+  /// Taps on scheduled notifications while the application runs.
   Stream<ScheduledNotification> get taps;
 
   /// The scheduled notification whose tap launched the application, if any.
@@ -69,6 +72,9 @@ final class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   bool get isAvailable => _platformDatasource.isAvailable;
+
+  @override
+  bool get requiresFirstNotification => _platformDatasource.requiresFirstNotification;
 
   @override
   Stream<ScheduledNotification> get taps => _platformDatasource.taps;

@@ -149,6 +149,9 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Notification permissions checked',
         ),
       );
+      if (_notificationRepository.requiresFirstNotification && stored?.isFirstNotificationShown != true) {
+        await _showFirstNotification();
+      }
       // Runs on every application start: Windows needs its occurrences scheduled again.
       await _syncSchedules(notificationSettings);
     },
@@ -161,6 +164,17 @@ final class NotificationSettingsController extends StateController<NotificationS
       ),
     ),
   );
+
+  /// Show the notification the platform needs before scheduled ones, once per install. A failure is not remembered,
+  /// so the next application start tries again.
+  Future<void> _showFirstNotification() async {
+    await _notificationRepository.showNotification(
+      title: _texts.notificationFirstTitle,
+      body: _texts.notificationFirstBody,
+      channel: NotificationChannel.general,
+    );
+    await _notificationRepository.setNotificationSettings(const NotificationSettings(isFirstNotificationShown: true));
+  }
 
   /// Read the permission status from the platform again, e.g. after the user changed it in the system settings.
   /// Never asks for the permission.

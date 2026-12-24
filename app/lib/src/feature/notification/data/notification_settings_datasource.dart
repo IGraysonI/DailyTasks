@@ -89,6 +89,11 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     key: '$key.requestInitialPermissions',
   );
 
+  late final _isFirstNotificationShown = BoolPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.isFirstNotificationShown',
+  );
+
   @override
   Future<NotificationSettings?> read() async {
     final enableDailyTasksNotifications = await _enableDailyTasksNotifications.read();
@@ -100,6 +105,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     final dailyReminderTime = NotificationTime.fromMinutesOfDay(await _dailyReminderTime.read());
     final weeklyReminderTime = NotificationTime.fromMinutesOfDay(await _weeklyReminderTime.read());
     final requestInitialPermissions = await _requestInitialPermissions.read();
+    final isFirstNotificationShown = await _isFirstNotificationShown.read();
     if (enableDailyTasksNotifications == null &&
         enableWeeklyTasksNotifications == null &&
         enableDailyReminder == null &&
@@ -108,7 +114,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
         weekStartTime == null &&
         dailyReminderTime == null &&
         weeklyReminderTime == null &&
-        requestInitialPermissions == null) {
+        requestInitialPermissions == null &&
+        isFirstNotificationShown == null) {
       return null;
     }
     return NotificationSettings(
@@ -121,11 +128,12 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
       dailyReminderTime: dailyReminderTime,
       weeklyReminderTime: weeklyReminderTime,
       requestInitialPermissions: requestInitialPermissions,
+      isFirstNotificationShown: isFirstNotificationShown,
     );
   }
 
   @override
-  Future<void> remove() async => await (
+  Future<void> remove() async => await [
     _enableDailyTasksNotifications.remove(),
     _enableWeeklyTasksNotifications.remove(),
     _enableDailyReminder.remove(),
@@ -135,7 +143,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     _dailyReminderTime.remove(),
     _weeklyReminderTime.remove(),
     _requestInitialPermissions.remove(),
-  ).wait;
+    _isFirstNotificationShown.remove(),
+  ].wait;
 
   @override
   Future<void> set(NotificationSettings value) async {
@@ -165,6 +174,9 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     }
     if (value.requestInitialPermissions != null) {
       await _requestInitialPermissions.set(value.requestInitialPermissions!);
+    }
+    if (value.isFirstNotificationShown != null) {
+      await _isFirstNotificationShown.set(value.isFirstNotificationShown!);
     }
   }
 }

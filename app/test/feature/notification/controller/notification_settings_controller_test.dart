@@ -343,7 +343,8 @@ void main() {
 
       verifyDailyScheduled();
       verifyWeeklyScheduled();
-      verifyNever(() => repository.cancelScheduled(any()));
+      verifyNever(() => repository.cancelScheduled(ScheduledNotification.dayStart));
+      verifyNever(() => repository.cancelScheduled(ScheduledNotification.weekStart));
     });
 
     test('cancels a disabled notification on start and schedules the enabled one', () async {
@@ -716,8 +717,8 @@ void main() {
         stored: const NotificationSettings(
           dayStartTime: NotificationTime(6, 10),
           weekStartTime: NotificationTime(7, 20),
-          dailyReminderTime: NotificationTime(21, 30),
-          weeklyReminderTime: NotificationTime(17, 40),
+          dailyReminderTimes: [NotificationTime(21, 30)],
+          weeklyReminderTimes: [NotificationTime(17, 40)],
           requestInitialPermissions: false,
         ),
       );
@@ -729,17 +730,113 @@ void main() {
     });
 
     test('a changed time is stored and rescheduled without asking for the permission', () async {
-      controller.updateNotificationSettings(dailyReminderTime: const NotificationTime(21, 30));
+      controller.updateReminderTimes(
+        TaskCycle.daily,
+        remove: const NotificationTime(20),
+        add: const NotificationTime(21, 30),
+      );
       await pumpEventQueue();
 
       verify(
         () => repository.setNotificationSettings(
-          const NotificationSettings(dailyReminderTime: NotificationTime(21, 30)),
+          const NotificationSettings(dailyReminderTimes: [NotificationTime(21, 30)]),
         ),
       ).called(1);
       verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(21, 30));
       verifyNever(() => repository.areNotificationsEnabled());
       expect(controller.state.shouldRequestPermission, isFalse);
+    });
+
+    test('every reminder time is scheduled and the unused reminders are cancelled', () async {
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(
+          dailyReminderTimes: [NotificationTime(14), NotificationTime(20)],
+          weeklyReminderTimes: [NotificationTime(10), NotificationTime(14), NotificationTime(18)],
+          requestInitialPermissions: false,
+        ),
+      );
+
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(14));
+      verifyDaily(ScheduledNotification.dailyReminder2, const NotificationTime(20));
+      verifyWeekly(ScheduledNotification.weeklyReminder, DateTime.sunday, const NotificationTime(10));
+      verifyWeekly(ScheduledNotification.weeklyReminder2, DateTime.sunday, const NotificationTime(14));
+      verifyWeekly(ScheduledNotification.weeklyReminder3, DateTime.sunday, const NotificationTime(18));
+      final cancelled = verify(() => repository.cancelScheduled(captureAny())).captured;
+      expect(cancelled, [ScheduledNotification.dailyReminder3]);
+    });
+
+    test('a completed cycle moves every reminder to the next cycle', () async {
+      await check(
+        isGranted: true,
+        stored: const NotificationSettings(
+          dailyReminderTimes: [NotificationTime(14), NotificationTime(20)],
+          requestInitialPermissions: false,
+        ),
+      );
+      clearInteractions(repository);
+
+      controller.updateCycleProgress(TaskCycle.daily, total: 2, completed: 2);
+      await pumpEventQueue();
+
+      for (final (reminder, hour) in [
+        (ScheduledNotification.dailyReminder, 14),
+        (ScheduledNotification.dailyReminder2, 20),
+      ]) {
+        verify(
+          () => repository.scheduleDaily(
+            reminder,
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            hour: hour,
+            minute: 0,
+            notBefore: DateTime(2026, 12, 17),
+          ),
+        ).called(1);
+      }
+    });
+
+    test('an added time is stored in ascending order, a removed one cancels its reminder', () async {
+      controller.updateReminderTimes(TaskCycle.daily, add: const NotificationTime(14));
+      await pumpEventQueue();
+
+      verify(
+        () => repository.setNotificationSettings(
+          const NotificationSettings(dailyReminderTimes: [NotificationTime(14), NotificationTime(20)]),
+        ),
+      ).called(1);
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(14));
+      verifyDaily(ScheduledNotification.dailyReminder2, const NotificationTime(20));
+      clearInteractions(repository);
+
+      controller.updateReminderTimes(TaskCycle.daily, remove: const NotificationTime(14));
+      await pumpEventQueue();
+
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(20));
+      verify(() => repository.cancelScheduled(ScheduledNotification.dailyReminder2)).called(1);
+    });
+
+    test('two quickly added times are both kept, a duplicate and a fourth time are not', () async {
+      controller
+        ..updateReminderTimes(TaskCycle.weekly, add: const NotificationTime(10))
+        ..updateReminderTimes(TaskCycle.weekly, add: const NotificationTime(18))
+        ..updateReminderTimes(TaskCycle.weekly, add: const NotificationTime(14))
+        ..updateReminderTimes(TaskCycle.weekly, add: const NotificationTime(16));
+      await pumpEventQueue();
+
+      expect(controller.state.notificationSettings.weeklyReminderTimes, const [
+        NotificationTime(10),
+        NotificationTime(14),
+        NotificationTime(18),
+      ]);
+    });
+
+    test('the last time is not removed', () async {
+      controller.updateReminderTimes(TaskCycle.daily, remove: const NotificationTime(20));
+      await pumpEventQueue();
+
+      expect(controller.state.notificationSettings.reminderTimesOf(TaskCycle.daily), const [NotificationTime(20)]);
+      verifyDaily(ScheduledNotification.dailyReminder, const NotificationTime(20));
     });
 
     test('two quick time changes are both applied', () async {

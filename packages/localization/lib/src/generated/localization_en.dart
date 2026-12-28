@@ -224,17 +224,19 @@ class LocalizationEn extends Localization {
   String get settingsDailyReminder => 'Daily reminder';
 
   @override
-  String settingsDailyReminderDescription(String time) {
-    return 'A reminder at $time while daily tasks are unfinished.';
-  }
+  String get settingsDailyReminderDescription => 'Every day while daily tasks are unfinished.';
 
   @override
   String get settingsWeeklyReminder => 'Weekly reminder';
 
   @override
-  String settingsWeeklyReminderDescription(String time) {
-    return 'A reminder on Sunday at $time while weekly tasks are unfinished.';
-  }
+  String get settingsWeeklyReminderDescription => 'On Sunday while weekly tasks are unfinished.';
+
+  @override
+  String get settingsAddReminderTime => 'Add time';
+
+  @override
+  String get settingsRemoveReminderTime => 'Remove time';
 
   @override
   String get settingsResetGroup => 'Task reset';

@@ -74,6 +74,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     key: '$key.weekStartTime',
   );
 
+  // The single reminder times of earlier versions: only read, the lists below replace them.
   late final _dailyReminderTime = IntPreferencesEntry(
     sharedPreferences: sharedPreferences,
     key: '$key.dailyReminderTime',
@@ -83,6 +84,27 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     sharedPreferences: sharedPreferences,
     key: '$key.weeklyReminderTime',
   );
+
+  late final _dailyReminderTimes = StringListPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.dailyReminderTimes',
+  );
+
+  late final _weeklyReminderTimes = StringListPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.weeklyReminderTimes',
+  );
+
+  /// The times in [times]; when none are stored, the single time an earlier version stored in [singleTime].
+  Future<List<NotificationTime>?> _readTimes(StringListPreferencesEntry times, IntPreferencesEntry singleTime) async {
+    final stored = [
+      for (final minutes in await times.read() ?? const <String>[])
+        ?NotificationTime.fromMinutesOfDay(int.tryParse(minutes)),
+    ];
+    if (stored.isNotEmpty) return stored;
+    final single = NotificationTime.fromMinutesOfDay(await singleTime.read());
+    return single == null ? null : [single];
+  }
 
   late final _requestInitialPermissions = BoolPreferencesEntry(
     sharedPreferences: sharedPreferences,
@@ -102,8 +124,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     final enableWeeklyReminder = await _enableWeeklyReminder.read();
     final dayStartTime = NotificationTime.fromMinutesOfDay(await _dayStartTime.read());
     final weekStartTime = NotificationTime.fromMinutesOfDay(await _weekStartTime.read());
-    final dailyReminderTime = NotificationTime.fromMinutesOfDay(await _dailyReminderTime.read());
-    final weeklyReminderTime = NotificationTime.fromMinutesOfDay(await _weeklyReminderTime.read());
+    final dailyReminderTimes = await _readTimes(_dailyReminderTimes, _dailyReminderTime);
+    final weeklyReminderTimes = await _readTimes(_weeklyReminderTimes, _weeklyReminderTime);
     final requestInitialPermissions = await _requestInitialPermissions.read();
     final isFirstNotificationShown = await _isFirstNotificationShown.read();
     if (enableDailyTasksNotifications == null &&
@@ -112,8 +134,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
         enableWeeklyReminder == null &&
         dayStartTime == null &&
         weekStartTime == null &&
-        dailyReminderTime == null &&
-        weeklyReminderTime == null &&
+        dailyReminderTimes == null &&
+        weeklyReminderTimes == null &&
         requestInitialPermissions == null &&
         isFirstNotificationShown == null) {
       return null;
@@ -125,8 +147,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
       enableWeeklyReminder: enableWeeklyReminder,
       dayStartTime: dayStartTime,
       weekStartTime: weekStartTime,
-      dailyReminderTime: dailyReminderTime,
-      weeklyReminderTime: weeklyReminderTime,
+      dailyReminderTimes: dailyReminderTimes,
+      weeklyReminderTimes: weeklyReminderTimes,
       requestInitialPermissions: requestInitialPermissions,
       isFirstNotificationShown: isFirstNotificationShown,
     );
@@ -142,6 +164,8 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     _weekStartTime.remove(),
     _dailyReminderTime.remove(),
     _weeklyReminderTime.remove(),
+    _dailyReminderTimes.remove(),
+    _weeklyReminderTimes.remove(),
     _requestInitialPermissions.remove(),
     _isFirstNotificationShown.remove(),
   ].wait;
@@ -166,11 +190,11 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     if (value.weekStartTime != null) {
       await _weekStartTime.set(value.weekStartTime!.minutesOfDay);
     }
-    if (value.dailyReminderTime != null) {
-      await _dailyReminderTime.set(value.dailyReminderTime!.minutesOfDay);
+    if (value.dailyReminderTimes case final times?) {
+      await _dailyReminderTimes.set([for (final time in times) '${time.minutesOfDay}']);
     }
-    if (value.weeklyReminderTime != null) {
-      await _weeklyReminderTime.set(value.weeklyReminderTime!.minutesOfDay);
+    if (value.weeklyReminderTimes case final times?) {
+      await _weeklyReminderTimes.set([for (final time in times) '${time.minutesOfDay}']);
     }
     if (value.requestInitialPermissions != null) {
       await _requestInitialPermissions.set(value.requestInitialPermissions!);

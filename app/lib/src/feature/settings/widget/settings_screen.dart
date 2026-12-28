@@ -1,8 +1,11 @@
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
+import 'package:daily_tasks/src/feature/settings/widget/reminder_times_tile.dart';
 import 'package:localization/localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
@@ -223,21 +226,25 @@ class _NotificationSettings extends StatelessWidget {
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyTasksNotifications: value),
             onTimeChanged: (time) => controller.updateNotificationSettings(weekStartTime: time),
           ),
-          _NotificationSettingTile(
+          ReminderTimesTile(
             title: Localization.of(context).settingsDailyReminder,
             description: Localization.of(context).settingsDailyReminderDescription,
-            time: settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime,
+            times: settings.reminderTimesOf(TaskCycle.daily),
+            maxTimes: ScheduledNotification.remindersOf(TaskCycle.daily).length,
             isEnabled: settings.enableDailyReminder ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyReminder: value),
-            onTimeChanged: (time) => controller.updateNotificationSettings(dailyReminderTime: time),
+            onTimesChanged: ({add, remove}) =>
+                controller.updateReminderTimes(TaskCycle.daily, remove: remove, add: add),
           ),
-          _NotificationSettingTile(
+          ReminderTimesTile(
             title: Localization.of(context).settingsWeeklyReminder,
             description: Localization.of(context).settingsWeeklyReminderDescription,
-            time: settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime,
+            times: settings.reminderTimesOf(TaskCycle.weekly),
+            maxTimes: ScheduledNotification.remindersOf(TaskCycle.weekly).length,
             isEnabled: settings.enableWeeklyReminder ?? true,
             onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyReminder: value),
-            onTimeChanged: (time) => controller.updateNotificationSettings(weeklyReminderTime: time),
+            onTimesChanged: ({add, remove}) =>
+                controller.updateReminderTimes(TaskCycle.weekly, remove: remove, add: add),
           ),
         ],
       ),

@@ -25,8 +25,8 @@ void main() {
         enableWeeklyReminder: true,
         dayStartTime: NotificationTime(0),
         weekStartTime: NotificationTime(7, 5),
-        dailyReminderTime: NotificationTime(23, 59),
-        weeklyReminderTime: NotificationTime(17, 30),
+        dailyReminderTimes: [NotificationTime(14), NotificationTime(23, 59)],
+        weeklyReminderTimes: [NotificationTime(17, 30)],
         requestInitialPermissions: false,
         isFirstNotificationShown: true,
       );
@@ -46,7 +46,25 @@ void main() {
 
       expect(
         await datasource.getNotificationSettings(),
-        const NotificationSettings(dailyReminderTime: NotificationTime(21, 30)),
+        const NotificationSettings(dailyReminderTimes: [NotificationTime(21, 30)]),
+      );
+    });
+
+    test('a stored list replaces the single time of an earlier version, invalid times are skipped', () async {
+      SharedPreferences.setMockInitialValues({
+        'notification_settings.dailyReminderTime': 21 * 60,
+        'notification_settings.dailyReminderTimes': ['${14 * 60}', 'x', '${24 * 60}', '${20 * 60}'],
+        'notification_settings.weeklyReminderTime': 17 * 60,
+        'notification_settings.weeklyReminderTimes': <String>[],
+      });
+      datasource = NotificationSettingsDatasourceImpl(await SharedPreferences.getInstance());
+
+      expect(
+        await datasource.getNotificationSettings(),
+        const NotificationSettings(
+          dailyReminderTimes: [NotificationTime(14), NotificationTime(20)],
+          weeklyReminderTimes: [NotificationTime(17)],
+        ),
       );
     });
 

@@ -488,11 +488,11 @@ abstract class Localization {
   /// **'Напоминание о ежедневных задачах'**
   String get settingsDailyReminder;
 
-  /// Subtitle of the daily reminder setting
+  /// Subtitle of the daily reminder setting; the reminder times follow it
   ///
   /// In ru, this message translates to:
-  /// **'Напоминание в {time}, пока ежедневные задачи не выполнены.'**
-  String settingsDailyReminderDescription(String time);
+  /// **'Каждый день, пока ежедневные задачи не выполнены.'**
+  String get settingsDailyReminderDescription;
 
   /// Title of the weekly reminder setting
   ///
@@ -500,11 +500,23 @@ abstract class Localization {
   /// **'Напоминание о еженедельных задачах'**
   String get settingsWeeklyReminder;
 
-  /// Subtitle of the weekly reminder setting
+  /// Subtitle of the weekly reminder setting; the reminder times follow it
   ///
   /// In ru, this message translates to:
-  /// **'Напоминание в воскресенье в {time}, пока еженедельные задачи не выполнены.'**
-  String settingsWeeklyReminderDescription(String time);
+  /// **'В воскресенье, пока еженедельные задачи не выполнены.'**
+  String get settingsWeeklyReminderDescription;
+
+  /// Button that adds one more reminder time
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить время'**
+  String get settingsAddReminderTime;
+
+  /// Tooltip of the button that removes a reminder time
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить время'**
+  String get settingsRemoveReminderTime;
 
   /// Settings group heading of the task resets
   ///

@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_equals_and_hash_code_on_mutable_classes
 
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:flutter/foundation.dart';
 
@@ -15,8 +16,8 @@ class NotificationSettings with Diagnosticable {
     this.enableWeeklyReminder,
     this.dayStartTime,
     this.weekStartTime,
-    this.dailyReminderTime,
-    this.weeklyReminderTime,
+    this.dailyReminderTimes,
+    this.weeklyReminderTimes,
     this.requestInitialPermissions,
     this.isFirstNotificationShown,
   });
@@ -27,11 +28,11 @@ class NotificationSettings with Diagnosticable {
   /// Default time of the start of week notification.
   static const defaultWeekStartTime = NotificationTime(9);
 
-  /// Default time of the reminder about incomplete daily tasks.
-  static const defaultDailyReminderTime = NotificationTime(20);
+  /// Default times of the reminder about incomplete daily tasks.
+  static const defaultDailyReminderTimes = [NotificationTime(20)];
 
-  /// Default time of the reminder about incomplete weekly tasks.
-  static const defaultWeeklyReminderTime = NotificationTime(18);
+  /// Default times of the reminder about incomplete weekly tasks.
+  static const defaultWeeklyReminderTimes = [NotificationTime(18)];
 
   /// The default notification settings.
   static const defaultSettings = NotificationSettings(
@@ -41,8 +42,8 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyReminder: true,
     dayStartTime: defaultDayStartTime,
     weekStartTime: defaultWeekStartTime,
-    dailyReminderTime: defaultDailyReminderTime,
-    weeklyReminderTime: defaultWeeklyReminderTime,
+    dailyReminderTimes: defaultDailyReminderTimes,
+    weeklyReminderTimes: defaultWeeklyReminderTimes,
     requestInitialPermissions: true,
   );
 
@@ -64,11 +65,11 @@ class NotificationSettings with Diagnosticable {
   /// Time of the start of week notification, on Monday.
   final NotificationTime? weekStartTime;
 
-  /// Time of the reminder about incomplete daily tasks.
-  final NotificationTime? dailyReminderTime;
+  /// Times of the reminder about incomplete daily tasks, in ascending order.
+  final List<NotificationTime>? dailyReminderTimes;
 
-  /// Time of the reminder about incomplete weekly tasks, on Sunday.
-  final NotificationTime? weeklyReminderTime;
+  /// Times of the reminder about incomplete weekly tasks on Sunday, in ascending order.
+  final List<NotificationTime>? weeklyReminderTimes;
 
   /// Request initial notification permissions.
   final bool? requestInitialPermissions;
@@ -76,6 +77,12 @@ class NotificationSettings with Diagnosticable {
   /// Whether the notification a platform needs before scheduled ones was shown (see
   /// `NotificationPlatformDatasource.requiresFirstNotification`).
   final bool? isFirstNotificationShown;
+
+  /// Reminder times of [cycle]; the default ones when none are stored.
+  List<NotificationTime> reminderTimesOf(TaskCycle cycle) => switch (cycle) {
+    TaskCycle.daily => dailyReminderTimes ?? defaultDailyReminderTimes,
+    TaskCycle.weekly => weeklyReminderTimes ?? defaultWeeklyReminderTimes,
+  };
 
   /// Copy the [NotificationSettings] with new values.
   NotificationSettings copyWith({
@@ -85,8 +92,8 @@ class NotificationSettings with Diagnosticable {
     bool? enableWeeklyReminder,
     NotificationTime? dayStartTime,
     NotificationTime? weekStartTime,
-    NotificationTime? dailyReminderTime,
-    NotificationTime? weeklyReminderTime,
+    List<NotificationTime>? dailyReminderTimes,
+    List<NotificationTime>? weeklyReminderTimes,
     bool? requestInitialPermissions,
     bool? isFirstNotificationShown,
   }) => NotificationSettings(
@@ -96,8 +103,8 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyReminder: enableWeeklyReminder ?? this.enableWeeklyReminder,
     dayStartTime: dayStartTime ?? this.dayStartTime,
     weekStartTime: weekStartTime ?? this.weekStartTime,
-    dailyReminderTime: dailyReminderTime ?? this.dailyReminderTime,
-    weeklyReminderTime: weeklyReminderTime ?? this.weeklyReminderTime,
+    dailyReminderTimes: dailyReminderTimes ?? this.dailyReminderTimes,
+    weeklyReminderTimes: weeklyReminderTimes ?? this.weeklyReminderTimes,
     requestInitialPermissions: requestInitialPermissions ?? this.requestInitialPermissions,
     isFirstNotificationShown: isFirstNotificationShown ?? this.isFirstNotificationShown,
   );
@@ -112,8 +119,8 @@ class NotificationSettings with Diagnosticable {
         other.enableWeeklyReminder == enableWeeklyReminder &&
         other.dayStartTime == dayStartTime &&
         other.weekStartTime == weekStartTime &&
-        other.dailyReminderTime == dailyReminderTime &&
-        other.weeklyReminderTime == weeklyReminderTime &&
+        listEquals(other.dailyReminderTimes, dailyReminderTimes) &&
+        listEquals(other.weeklyReminderTimes, weeklyReminderTimes) &&
         other.requestInitialPermissions == requestInitialPermissions &&
         other.isFirstNotificationShown == isFirstNotificationShown;
   }
@@ -126,8 +133,8 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyReminder,
     dayStartTime,
     weekStartTime,
-    dailyReminderTime,
-    weeklyReminderTime,
+    Object.hashAll(dailyReminderTimes ?? const []),
+    Object.hashAll(weeklyReminderTimes ?? const []),
     requestInitialPermissions,
     isFirstNotificationShown,
   );
@@ -141,8 +148,8 @@ class NotificationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<bool>('enableWeeklyReminder', enableWeeklyReminder))
       ..add(DiagnosticsProperty<NotificationTime>('dayStartTime', dayStartTime))
       ..add(DiagnosticsProperty<NotificationTime>('weekStartTime', weekStartTime))
-      ..add(DiagnosticsProperty<NotificationTime>('dailyReminderTime', dailyReminderTime))
-      ..add(DiagnosticsProperty<NotificationTime>('weeklyReminderTime', weeklyReminderTime))
+      ..add(IterableProperty<NotificationTime>('dailyReminderTimes', dailyReminderTimes))
+      ..add(IterableProperty<NotificationTime>('weeklyReminderTimes', weeklyReminderTimes))
       ..add(DiagnosticsProperty<bool>('requestInitialPermissions', requestInitialPermissions))
       ..add(DiagnosticsProperty<bool>('isFirstNotificationShown', isFirstNotificationShown));
     super.debugFillProperties(properties);

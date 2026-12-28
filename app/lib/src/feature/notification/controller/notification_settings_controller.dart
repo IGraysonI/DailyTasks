@@ -124,8 +124,8 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyReminder: stored?.enableWeeklyReminder,
         dayStartTime: stored?.dayStartTime,
         weekStartTime: stored?.weekStartTime,
-        dailyReminderTime: stored?.dailyReminderTime,
-        weeklyReminderTime: stored?.weeklyReminderTime,
+        dailyReminderTimes: stored?.dailyReminderTimes,
+        weeklyReminderTimes: stored?.weeklyReminderTimes,
         requestInitialPermissions: requestInitialPermissions,
       );
       _areSettingsLoaded = true;
@@ -266,9 +266,35 @@ final class NotificationSettingsController extends StateController<NotificationS
     bool? enableWeeklyReminder,
     NotificationTime? dayStartTime,
     NotificationTime? weekStartTime,
-    NotificationTime? dailyReminderTime,
-    NotificationTime? weeklyReminderTime,
-  }) => handle(
+  }) => _update(
+    (_) => NotificationSettings(
+      enableDailyTasksNotifications: enableDailyTasksNotifications,
+      enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
+      enableDailyReminder: enableDailyReminder,
+      enableWeeklyReminder: enableWeeklyReminder,
+      dayStartTime: dayStartTime,
+      weekStartTime: weekStartTime,
+    ),
+  );
+
+  /// Change the reminder times of [cycle]: [remove] one, [add] one, or both to move one.
+  /// The times stay in ascending order without duplicates. A change that would leave no time, or more times than the
+  /// cycle has reminders, does nothing: the reminder is turned off with its switch.
+  void updateReminderTimes(TaskCycle cycle, {NotificationTime? remove, NotificationTime? add}) => _update((current) {
+    final times = {...current.reminderTimesOf(cycle)}..remove(remove);
+    if (add != null) times.add(add);
+    if (times.isEmpty || times.length > ScheduledNotification.remindersOf(cycle).length) {
+      return const NotificationSettings();
+    }
+    final sorted = times.toList()..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
+    return switch (cycle) {
+      TaskCycle.daily => NotificationSettings(dailyReminderTimes: sorted),
+      TaskCycle.weekly => NotificationSettings(weeklyReminderTimes: sorted),
+    };
+  });
+
+  /// Store the non-null fields of the settings [changesOf] returns for the current settings.
+  void _update(NotificationSettings Function(NotificationSettings current) changesOf) => handle(
     () async {
       final previous = state.notificationSettings;
       setState(
@@ -278,33 +304,24 @@ final class NotificationSettingsController extends StateController<NotificationS
           message: 'Updating settings',
         ),
       );
-      final changes = NotificationSettings(
-        enableDailyTasksNotifications: enableDailyTasksNotifications,
-        enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
-        enableDailyReminder: enableDailyReminder,
-        enableWeeklyReminder: enableWeeklyReminder,
-        dayStartTime: dayStartTime,
-        weekStartTime: weekStartTime,
-        dailyReminderTime: dailyReminderTime,
-        weeklyReminderTime: weeklyReminderTime,
-      );
+      final changes = changesOf(previous);
       // The DataSource writes only non-null fields.
       await _notificationRepository.setNotificationSettings(changes);
       final notificationSettings = previous.copyWith(
-        enableDailyTasksNotifications: enableDailyTasksNotifications,
-        enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
-        enableDailyReminder: enableDailyReminder,
-        enableWeeklyReminder: enableWeeklyReminder,
-        dayStartTime: dayStartTime,
-        weekStartTime: weekStartTime,
-        dailyReminderTime: dailyReminderTime,
-        weeklyReminderTime: weeklyReminderTime,
+        enableDailyTasksNotifications: changes.enableDailyTasksNotifications,
+        enableWeeklyTasksNotifications: changes.enableWeeklyTasksNotifications,
+        enableDailyReminder: changes.enableDailyReminder,
+        enableWeeklyReminder: changes.enableWeeklyReminder,
+        dayStartTime: changes.dayStartTime,
+        weekStartTime: changes.weekStartTime,
+        dailyReminderTimes: changes.dailyReminderTimes,
+        weeklyReminderTimes: changes.weeklyReminderTimes,
       );
       final turnedOn =
-          (enableDailyTasksNotifications == true && previous.enableDailyTasksNotifications != true) ||
-          (enableWeeklyTasksNotifications == true && previous.enableWeeklyTasksNotifications != true) ||
-          (enableDailyReminder == true && previous.enableDailyReminder != true) ||
-          (enableWeeklyReminder == true && previous.enableWeeklyReminder != true);
+          (changes.enableDailyTasksNotifications == true && previous.enableDailyTasksNotifications != true) ||
+          (changes.enableWeeklyTasksNotifications == true && previous.enableWeeklyTasksNotifications != true) ||
+          (changes.enableDailyReminder == true && previous.enableDailyReminder != true) ||
+          (changes.enableWeeklyReminder == true && previous.enableWeeklyReminder != true);
       // Check again: the user may have changed the permission in the system settings.
       final isGranted = turnedOn ? await _notificationRepository.areNotificationsEnabled() : state.isPermissionGranted;
       setState(
@@ -407,18 +424,31 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
-  /// Schedule the reminder of [cycle] from the cycle given by [start], or cancel it when it is turned off
-  /// or the cycle has no tasks.
+  /// Schedule the reminders of [cycle], one for each reminder time, from the cycle given by [start].
+  /// Reminders without a time are cancelled, and all of them when they are turned off or the cycle has no tasks.
   Future<void> _syncReminder(TaskCycle cycle, NotificationSettings settings, ReminderStart start) async {
+    final isEnabled = switch (cycle) {
+      TaskCycle.daily => settings.enableDailyReminder ?? true,
+      TaskCycle.weekly => settings.enableWeeklyReminder ?? true,
+    };
+    final times = isEnabled && start != ReminderStart.none
+        ? settings.reminderTimesOf(cycle)
+        : const <NotificationTime>[];
+    for (final (index, reminder) in ScheduledNotification.remindersOf(cycle).indexed) {
+      if (index < times.length) {
+        await _scheduleReminder(reminder, times[index], start);
+      } else {
+        await _notificationRepository.cancelScheduled(reminder);
+      }
+    }
+  }
+
+  Future<void> _scheduleReminder(ScheduledNotification reminder, NotificationTime time, ReminderStart start) async {
     final now = _now();
-    switch (cycle) {
+    switch (reminder.cycle) {
       case TaskCycle.daily:
-        if (!(settings.enableDailyReminder ?? true) || start == ReminderStart.none) {
-          return _notificationRepository.cancelScheduled(ScheduledNotification.dailyReminder);
-        }
-        final time = settings.dailyReminderTime ?? NotificationSettings.defaultDailyReminderTime;
         await _notificationRepository.scheduleDaily(
-          ScheduledNotification.dailyReminder,
+          reminder,
           title: _texts.notificationDailyReminderTitle,
           body: _texts.notificationDailyReminderBody,
           hour: time.hour,
@@ -427,12 +457,8 @@ final class NotificationSettingsController extends StateController<NotificationS
           notBefore: start == ReminderStart.nextCycle ? DateTime(now.year, now.month, now.day + 1) : null,
         );
       case TaskCycle.weekly:
-        if (!(settings.enableWeeklyReminder ?? true) || start == ReminderStart.none) {
-          return _notificationRepository.cancelScheduled(ScheduledNotification.weeklyReminder);
-        }
-        final time = settings.weeklyReminderTime ?? NotificationSettings.defaultWeeklyReminderTime;
         await _notificationRepository.scheduleWeekly(
-          ScheduledNotification.weeklyReminder,
+          reminder,
           title: _texts.notificationWeeklyReminderTitle,
           body: _texts.notificationWeeklyReminderBody,
           weekday: weeklyReminderWeekday,

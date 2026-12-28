@@ -1,7 +1,6 @@
 # Roadmap
 
 * Notifications (next)
-   * Several reminders per cycle: more than one reminder time for the daily and the weekly tasks, each skipped once all tasks of the cycle are completed
    * Quiet hours: a period of the day in which no notification is shown
 
 * Custom tasks: one-off tasks next to the daily and weekly ones, e.g. "Buy groceries" or "Call mom". They do not repeat and have no cycle, weight or rewards

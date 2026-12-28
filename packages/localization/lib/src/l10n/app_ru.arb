@@ -162,18 +162,16 @@
   },
   "settingsDailyReminder": "Напоминание о ежедневных задачах",
   "@settingsDailyReminder": {"description": "Title of the daily reminder setting"},
-  "settingsDailyReminderDescription": "Напоминание в {time}, пока ежедневные задачи не выполнены.",
-  "@settingsDailyReminderDescription": {
-    "description": "Subtitle of the daily reminder setting",
-    "placeholders": {"time": {"type": "String", "example": "20:00"}}
-  },
+  "settingsDailyReminderDescription": "Каждый день, пока ежедневные задачи не выполнены.",
+  "@settingsDailyReminderDescription": {"description": "Subtitle of the daily reminder setting; the reminder times follow it"},
   "settingsWeeklyReminder": "Напоминание о еженедельных задачах",
   "@settingsWeeklyReminder": {"description": "Title of the weekly reminder setting"},
-  "settingsWeeklyReminderDescription": "Напоминание в воскресенье в {time}, пока еженедельные задачи не выполнены.",
-  "@settingsWeeklyReminderDescription": {
-    "description": "Subtitle of the weekly reminder setting",
-    "placeholders": {"time": {"type": "String", "example": "18:00"}}
-  },
+  "settingsWeeklyReminderDescription": "В воскресенье, пока еженедельные задачи не выполнены.",
+  "@settingsWeeklyReminderDescription": {"description": "Subtitle of the weekly reminder setting; the reminder times follow it"},
+  "settingsAddReminderTime": "Добавить время",
+  "@settingsAddReminderTime": {"description": "Button that adds one more reminder time"},
+  "settingsRemoveReminderTime": "Удалить время",
+  "@settingsRemoveReminderTime": {"description": "Tooltip of the button that removes a reminder time"},
   "settingsResetGroup": "Сброс задач",
   "@settingsResetGroup": {"description": "Settings group heading of the task resets"},
   "settingsResetDaily": "Сбрасывать ежедневные задачи",

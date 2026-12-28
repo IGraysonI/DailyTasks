@@ -224,17 +224,19 @@ class LocalizationRu extends Localization {
   String get settingsDailyReminder => 'Напоминание о ежедневных задачах';
 
   @override
-  String settingsDailyReminderDescription(String time) {
-    return 'Напоминание в $time, пока ежедневные задачи не выполнены.';
-  }
+  String get settingsDailyReminderDescription => 'Каждый день, пока ежедневные задачи не выполнены.';
 
   @override
   String get settingsWeeklyReminder => 'Напоминание о еженедельных задачах';
 
   @override
-  String settingsWeeklyReminderDescription(String time) {
-    return 'Напоминание в воскресенье в $time, пока еженедельные задачи не выполнены.';
-  }
+  String get settingsWeeklyReminderDescription => 'В воскресенье, пока еженедельные задачи не выполнены.';
+
+  @override
+  String get settingsAddReminderTime => 'Добавить время';
+
+  @override
+  String get settingsRemoveReminderTime => 'Удалить время';
 
   @override
   String get settingsResetGroup => 'Сброс задач';

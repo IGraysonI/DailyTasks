@@ -1,12 +1,10 @@
 # Roadmap
 
-* Notifications (next)
-   * Quiet hours: a period of the day in which no notification is shown
-
-* Custom tasks: one-off tasks next to the daily and weekly ones, e.g. "Buy groceries" or "Call mom". They do not repeat and have no cycle, weight or rewards
+* Custom tasks (next): one-off tasks next to the daily and weekly ones, e.g. "Buy groceries" or "Call mom". They do not repeat and have no cycle, weight or rewards
    * Step 1, tasks: a third tab to create, edit, complete and delete them. A task stays until it is deleted; completed tasks move to a separate "Completed" list
    * Step 2, categories: create, rename and delete categories, e.g. "Work" or "Personal", assign one to a task and filter the list by it
    * Step 3, times and reminders: set a time for a task or for a whole category and get a notification at that time
+   * Quiet hours, together with step 3: a period of the day in which no notification is shown
 
 * Desktop
    * Running in the tray

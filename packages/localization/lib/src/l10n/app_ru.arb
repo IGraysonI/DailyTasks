@@ -112,9 +112,9 @@
   "weeklyRewardsDeleteAllMessage": "Все еженедельные награды будут удалены без возможности восстановления.",
   "@weeklyRewardsDeleteAllMessage": {"description": "Message of the confirmation before deleting every weekly reward"},
 
-  "homeDailyTab": "Ежедневные задачи",
+  "homeDailyTab": "Ежедневные",
   "@homeDailyTab": {"description": "Home tab with the daily tasks and rewards"},
-  "homeWeeklyTab": "Еженедельные задачи",
+  "homeWeeklyTab": "Еженедельные",
   "@homeWeeklyTab": {"description": "Home tab with the weekly tasks and rewards"},
 
   "settingsTitle": "Настройки",

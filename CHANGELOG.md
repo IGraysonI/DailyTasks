@@ -78,7 +78,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - White flash on Android when leaving the settings in the dark theme: router pages are built with `material_ui` (`buildRouterPage`), so transitions use the theme of the application.
 - `ArkTabBar` marks the new tab as soon as a swipe passes the middle, not after the swipe has settled.
 - Descriptions in the settings are no longer cut off on narrow screens.
-- The home tabs are named "Daily Tasks" and "Weekly Tasks" again instead of "Missions".
+- The home tabs are named "Daily" and "Weekly" instead of "Missions".
 - Rescheduling notifications froze the UI on Windows, where the plugin works synchronously: only queued notifications are cancelled now, and the UI runs between the calls.
 - Windows never showed scheduled notifications under the application id `com.grayson.dailytasks`: Windows drops scheduled toasts of an application that is not MSIX-packaged until it has shown one directly. The first start on Windows now shows one notification (`NotificationPlatformDatasource.requiresFirstNotification`, stored as `NotificationSettings.isFirstNotificationShown`).
 - Android release builds failed to start ("Prepare notifications": `invalid_icon`): resource shrinking removed the notification icon `app_icon`, which only Dart references by name. `res/raw/keep.xml` keeps it.

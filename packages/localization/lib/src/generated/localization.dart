@@ -371,13 +371,13 @@ abstract class Localization {
   /// Home tab with the daily tasks and rewards
   ///
   /// In ru, this message translates to:
-  /// **'Ежедневные задачи'**
+  /// **'Ежедневные'**
   String get homeDailyTab;
 
   /// Home tab with the weekly tasks and rewards
   ///
   /// In ru, this message translates to:
-  /// **'Еженедельные задачи'**
+  /// **'Еженедельные'**
   String get homeWeeklyTab;
 
   /// Title of the settings screen and tooltip of the settings button

@@ -54,8 +54,8 @@
   "weeklyRewardsDeleteAllTitle": "Delete all weekly rewards?",
   "weeklyRewardsDeleteAllMessage": "All weekly rewards will be permanently deleted. This cannot be undone.",
 
-  "homeDailyTab": "Daily Tasks",
-  "homeWeeklyTab": "Weekly Tasks",
+  "homeDailyTab": "Daily",
+  "homeWeeklyTab": "Weekly",
 
   "settingsTitle": "Settings",
   "settingsThemeGroup": "Theme",

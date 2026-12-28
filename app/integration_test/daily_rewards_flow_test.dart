@@ -63,6 +63,22 @@ void main() {
 
     expect(_rewardStamp(l.rewardCompleted), findsOneWidget);
 
+    // A custom task with a new category goes through all layers.
+    await tester.tap(find.text(l.homeCustomTab));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.customTasksAddTask));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Milk');
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.customTaskDialogNewCategory).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Shopping');
+    await tester.tap(_dialogButton(l.commonAdd));
+    await tester.pumpAndSettle();
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('SHOPPING'), findsOneWidget);
+
     // The licenses are reachable from the settings.
     await tester.tap(find.byType(SettingsButton));
     await tester.pumpAndSettle();

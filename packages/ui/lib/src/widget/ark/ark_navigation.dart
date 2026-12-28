@@ -167,26 +167,31 @@ class _ArkTab extends StatelessWidget {
             ),
             child: InkWell(
               onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(item.icon, color: foreground, size: 26),
-                        const SizedBox(width: 10),
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            fontFamily: arkFontFamily,
-                            color: foreground,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w500,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: constraints.maxWidth >= 120 ? 12 : 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // On a phone the name needs the whole width.
+                          if (constraints.maxWidth >= 120) ...[
+                            Icon(item.icon, color: foreground, size: 26),
+                            const SizedBox(width: 10),
+                          ],
+                          Text(
+                            item.label,
+                            style: TextStyle(
+                              fontFamily: arkFontFamily,
+                              color: foreground,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

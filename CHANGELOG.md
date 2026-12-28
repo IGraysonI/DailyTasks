@@ -6,6 +6,8 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- Custom tasks (ADR `2026-12-28-custom-tasks`): a third home tab with one-off tasks and categories (`custom_tasks`, tables `CustomTasks` and `CustomTaskCategories`). Landscape shows a grid of categories with their tasks, portrait a strip of categories that filters a grouped list. A category can be created together with a task, and can have an end date; from that day on it asks to be completed, moved to another date or deleted, with or without its tasks.
+- Package tests for `database`: an upgrade from schema version 14 keeps every row.
 - Several reminders per cycle: up to 3 times for the daily and for the weekly reminder, added, changed and removed as chips in the settings (`ReminderTimesTile`, `NotificationSettingsController.updateReminderTimes`). `NotificationSettings.dailyReminderTimes` and `weeklyReminderTimes` replace the single times; a time stored by an earlier version is carried over. Every further time has its own `ScheduledNotification` (`dailyReminder2`, `dailyReminder3`, `weeklyReminder2`, `weeklyReminder3`).
 - Arknights-style dialogs: `ArkDialog` (header, scrolling content, actions) and `ArkSegmentedField` for the task weight, used by the task, reward, confirmation and notification permission dialogs. Field names stay visible while a value is entered.
 - Bundled font Oswald (SIL Open Font License) for headings, tabs, buttons, stamps and numbers (`arkFontFamily`); descriptions and entered text use the system font. Its license is on the license page, which the settings now open in every build ("Licenses" in the group "About").
@@ -35,6 +37,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- The home tabs have shorter Russian names, and tabs hide their icons on narrow screens, so three of them fit on a phone.
 - The daily and weekly dialogs share `TaskForm` and `RewardForm` (`common/widget`), which validate and return the values; saving stays in the feature. The snack bar "Please fill in all fields" is removed: every field shows its own error. A title of spaces only is rejected.
 - `copyWith` of the task and reward models takes `description` as a function, so a cleared description is stored as `null` instead of an empty text.
 - `domain_structure.md` is rewritten from the code: it described repositories, models and folders that did not exist. `vision.md` describes the notification context, the UI layer, the platform focus and where settings are stored.
@@ -71,6 +74,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- A new version of the database schema deleted all tasks, rewards and logs. Upgrades from version 14 on now have migration steps and keep the data.
 - An application start on Windows replaced every scheduled notification. The id of an occurrence now tells its time and texts (`windowsOccurrenceId`), and unchanged ones stay in the queue.
 - Completing or uncompleting the last task lagged on Windows: moving a reminder replaced its whole schedule. Occurrence ids now follow from the day, and only the days that differ are changed.
 - Opening the application dismissed every notification in the Android notification shade. Now only the reminder of a completed or turned off cycle is dismissed.

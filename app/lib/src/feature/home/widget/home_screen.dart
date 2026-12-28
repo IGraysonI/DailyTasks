@@ -1,4 +1,5 @@
 import 'package:daily_tasks/src/common/router/enum/home_tab.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_screen.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_panel.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_screen.dart';
 import 'package:daily_tasks/src/feature/developer/widget/developer_button.dart';
@@ -13,7 +14,7 @@ import 'package:octopus/octopus.dart';
 import 'package:ui/ui.dart';
 
 /// {@template home_screen}
-/// HomeScreen widget with daily and weekly missions tabs.
+/// HomeScreen widget with daily, weekly and custom tasks tabs.
 /// {@endtemplate}
 class HomeScreen extends StatefulWidget {
   /// {@macro home_screen}
@@ -82,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     items: [
                       ArkTabItem(label: Localization.of(context).homeDailyTab, icon: Icons.today),
                       ArkTabItem(label: Localization.of(context).homeWeeklyTab, icon: Icons.date_range),
+                      ArkTabItem(label: Localization.of(context).homeCustomTab, icon: Icons.checklist),
                     ],
                   ),
                 ),
@@ -103,6 +105,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 _MissionsPage(
                   rewardsBuilder: (context, axis) => WeeklyTaskRewardsPanel(axis: axis),
                   tasks: const WeeklyTasksScreen(),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: CustomTasksScreen(),
                 ),
               ],
             ),

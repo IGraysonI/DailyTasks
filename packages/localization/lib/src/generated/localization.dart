@@ -371,14 +371,20 @@ abstract class Localization {
   /// Home tab with the daily tasks and rewards
   ///
   /// In ru, this message translates to:
-  /// **'Ежедневные'**
+  /// **'День'**
   String get homeDailyTab;
 
   /// Home tab with the weekly tasks and rewards
   ///
   /// In ru, this message translates to:
-  /// **'Еженедельные'**
+  /// **'Неделя'**
   String get homeWeeklyTab;
+
+  /// Home tab with the one-off custom tasks; three tabs share the width of a phone, so the names are short
+  ///
+  /// In ru, this message translates to:
+  /// **'Свои'**
+  String get homeCustomTab;
 
   /// Title of the settings screen and tooltip of the settings button
   ///
@@ -649,6 +655,216 @@ abstract class Localization {
   /// In ru, this message translates to:
   /// **'Напоминания о задачах будут появляться здесь.'**
   String get notificationFirstBody;
+
+  /// Toolbar action that opens the dialog creating a custom task
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить задачу'**
+  String get customTasksAddTask;
+
+  /// Toolbar action that opens the dialog creating a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить категорию'**
+  String get customTasksAddCategory;
+
+  /// Card that shows the tasks of every category
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get customTasksAll;
+
+  /// Heading of the list with the tasks of every category
+  ///
+  /// In ru, this message translates to:
+  /// **'Все задачи'**
+  String get customTasksAllTitle;
+
+  /// Heading of the tasks without a category, also a choice in the task dialog
+  ///
+  /// In ru, this message translates to:
+  /// **'Без категории'**
+  String get customTasksNoCategory;
+
+  /// Heading of the category panel
+  ///
+  /// In ru, this message translates to:
+  /// **'Категории'**
+  String get customTasksCategories;
+
+  /// Collapsed section with completed tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполненные ({count})'**
+  String customTasksCompleted(int count);
+
+  /// Button that deletes the completed tasks of a list
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить выполненные'**
+  String get customTasksDeleteCompleted;
+
+  /// Confirmation before completed tasks are deleted
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{Будет удалена {count} выполненная задача.} few{Будут удалены {count} выполненные задачи.} other{Будет удалено {count} выполненных задач.}}'**
+  String customTasksDeleteCompletedMessage(int count);
+
+  /// Expands a long list in a category card
+  ///
+  /// In ru, this message translates to:
+  /// **'Показать ещё {count}'**
+  String customTasksShowMore(int count);
+
+  /// Collapsed section with completed categories
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые категории ({count})'**
+  String customTasksCompletedCategories(int count);
+
+  /// Makes a completed category active again
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернуть'**
+  String get customTasksReopen;
+
+  /// First unfinished task on a category card
+  ///
+  /// In ru, this message translates to:
+  /// **'Далее: {title}'**
+  String customTasksNext(String title);
+
+  /// Category card without unfinished tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет невыполненных задач'**
+  String get customTasksNothingToDo;
+
+  /// End date of a category
+  ///
+  /// In ru, this message translates to:
+  /// **'до {date}'**
+  String customTasksUntil(String date);
+
+  /// The end date of a category is today
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня'**
+  String get customTasksToday;
+
+  /// The end date of a category has passed
+  ///
+  /// In ru, this message translates to:
+  /// **'Просрочено'**
+  String get customTasksOverdue;
+
+  /// Asks to decide about a category on its end date
+  ///
+  /// In ru, this message translates to:
+  /// **'Категория «{title}» заканчивается сегодня'**
+  String customTasksEndsToday(String title);
+
+  /// Asks to decide about a category after its end date
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок категории «{title}» истёк: {date}'**
+  String customTasksEnded(String title, String date);
+
+  /// Completes a category; its tasks stay as they are
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершить'**
+  String get customTasksCompleteCategory;
+
+  /// Changes the end date of a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить дату'**
+  String get customTasksChangeDate;
+
+  /// Category field of the task dialog
+  ///
+  /// In ru, this message translates to:
+  /// **'Категория'**
+  String get customTaskDialogCategoryLabel;
+
+  /// Choice in the category field that creates a category with the task
+  ///
+  /// In ru, this message translates to:
+  /// **'+ Новая категория'**
+  String get customTaskDialogNewCategory;
+
+  /// Name field shown after choosing to create a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Название новой категории'**
+  String get customTaskDialogNewCategoryLabel;
+
+  /// Heading of the dialog creating a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая категория'**
+  String get categoryDialogAddTitle;
+
+  /// Heading of the dialog editing a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить категорию'**
+  String get categoryDialogEditTitle;
+
+  /// Name field of the category dialog
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get categoryDialogNameLabel;
+
+  /// Error of an empty category name
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите название категории'**
+  String get categoryDialogNameRequired;
+
+  /// End date field of the category dialog
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата окончания'**
+  String get categoryDialogEndDateLabel;
+
+  /// The category has no end date
+  ///
+  /// In ru, this message translates to:
+  /// **'Не указана'**
+  String get categoryDialogEndDateNone;
+
+  /// Tooltip of the button that removes the end date
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать дату'**
+  String get categoryDialogEndDateRemove;
+
+  /// Heading of the dialog deleting a category
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить категорию?'**
+  String get categoryDeleteTitle;
+
+  /// Asks what happens to the tasks of a deleted category
+  ///
+  /// In ru, this message translates to:
+  /// **'В категории «{title}» задач: {count}. Их можно удалить вместе с ней или оставить без категории.'**
+  String categoryDeleteMessage(String title, int count);
+
+  /// Deletes the category, its tasks stay without one
+  ///
+  /// In ru, this message translates to:
+  /// **'Оставить задачи'**
+  String get categoryDeleteKeepTasks;
+
+  /// Deletes the category and its tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить с задачами'**
+  String get categoryDeleteWithTasks;
 }
 
 class _LocalizationDelegate extends LocalizationsDelegate<Localization> {

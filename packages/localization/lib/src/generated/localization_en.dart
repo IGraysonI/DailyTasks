@@ -164,6 +164,9 @@ class LocalizationEn extends Localization {
   String get homeWeeklyTab => 'Weekly';
 
   @override
+  String get homeCustomTab => 'Custom';
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -304,4 +307,133 @@ class LocalizationEn extends Localization {
 
   @override
   String get notificationFirstBody => 'Task reminders will appear here.';
+
+  @override
+  String get customTasksAddTask => 'Add task';
+
+  @override
+  String get customTasksAddCategory => 'Add category';
+
+  @override
+  String get customTasksAll => 'All';
+
+  @override
+  String get customTasksAllTitle => 'All tasks';
+
+  @override
+  String get customTasksNoCategory => 'No category';
+
+  @override
+  String get customTasksCategories => 'Categories';
+
+  @override
+  String customTasksCompleted(int count) {
+    return 'Completed ($count)';
+  }
+
+  @override
+  String get customTasksDeleteCompleted => 'Delete completed';
+
+  @override
+  String customTasksDeleteCompletedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count completed tasks will be deleted.',
+      one: '$count completed task will be deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String customTasksShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String customTasksCompletedCategories(int count) {
+    return 'Completed categories ($count)';
+  }
+
+  @override
+  String get customTasksReopen => 'Reopen';
+
+  @override
+  String customTasksNext(String title) {
+    return 'Next: $title';
+  }
+
+  @override
+  String get customTasksNothingToDo => 'No unfinished tasks';
+
+  @override
+  String customTasksUntil(String date) {
+    return 'until $date';
+  }
+
+  @override
+  String get customTasksToday => 'Today';
+
+  @override
+  String get customTasksOverdue => 'Overdue';
+
+  @override
+  String customTasksEndsToday(String title) {
+    return '\"$title\" ends today';
+  }
+
+  @override
+  String customTasksEnded(String title, String date) {
+    return '\"$title\" ended on $date';
+  }
+
+  @override
+  String get customTasksCompleteCategory => 'Complete';
+
+  @override
+  String get customTasksChangeDate => 'Change date';
+
+  @override
+  String get customTaskDialogCategoryLabel => 'Category';
+
+  @override
+  String get customTaskDialogNewCategory => '+ New category';
+
+  @override
+  String get customTaskDialogNewCategoryLabel => 'New category name';
+
+  @override
+  String get categoryDialogAddTitle => 'New category';
+
+  @override
+  String get categoryDialogEditTitle => 'Edit category';
+
+  @override
+  String get categoryDialogNameLabel => 'Name';
+
+  @override
+  String get categoryDialogNameRequired => 'Please enter the category name';
+
+  @override
+  String get categoryDialogEndDateLabel => 'End date';
+
+  @override
+  String get categoryDialogEndDateNone => 'Not set';
+
+  @override
+  String get categoryDialogEndDateRemove => 'Remove date';
+
+  @override
+  String get categoryDeleteTitle => 'Delete category?';
+
+  @override
+  String categoryDeleteMessage(String title, int count) {
+    return 'Tasks in \"$title\": $count. Delete them with the category, or keep them without one.';
+  }
+
+  @override
+  String get categoryDeleteKeepTasks => 'Keep tasks';
+
+  @override
+  String get categoryDeleteWithTasks => 'Delete with tasks';
 }

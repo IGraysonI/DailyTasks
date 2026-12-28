@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:daily_tasks/src/common/router/router_state_mixin.dart';
 import 'package:daily_tasks/src/common/widget/window_scope.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_scope.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_scope.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_scope.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
@@ -75,7 +76,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
                 child: DailyTaskRewardsScope(
                   child: WeeklyTasksScope(
                     child: WeeklyTaskRewardsScope(
-                      child: child ?? const SizedBox.shrink(),
+                      child: CustomTasksScope(child: child ?? const SizedBox.shrink()),
                     ),
                   ),
                 ),

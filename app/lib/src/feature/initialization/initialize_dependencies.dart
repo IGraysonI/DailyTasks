@@ -7,6 +7,9 @@ import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/screen_util.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
 import 'package:daily_tasks/src/constants/windows_app_id.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/controller/custom_tasks_controller.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/data/custom_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/data/custom_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_datasource.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_repository.dart';
@@ -150,6 +153,11 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         // Tasks are loaded by the later steps and must not be read before the resets have finished.
         await dependencies.applicationSettingsController.fetchServiceStatuses(applicationSettings);
       },
+      'Prepare custom tasks controller': (dependencies) => dependencies.customTasksController = CustomTasksController(
+        customTasksRepository: CustomTasksRepositoryImpl(
+          CustomTasksDatasourceImpl(SqlDatabaseSource(dependencies.database)),
+        ),
+      ),
       'Prepare daily tasks controller': (dependencies) => dependencies.dailyTasksController = DailyTasksController(
         dailyTasksRepository: DailyTasksRepositoryImpl(
           DailyTasksDatasourceImpl(

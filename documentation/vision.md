@@ -25,6 +25,7 @@ The application is organized around bounded contexts:
 
 - **daily_tasks** — daily task management
 - **weekly_tasks** — weekly task management
+- **custom_tasks** — one-off tasks and their categories
 - **daily_task_rewards** — reward system for daily tasks
 - **weekly_task_rewards** — reward system for weekly tasks
 - **notification** — scheduled notifications, reminders and the notification permission

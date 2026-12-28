@@ -158,10 +158,13 @@ class LocalizationRu extends Localization {
   String get weeklyRewardsDeleteAllMessage => 'Все еженедельные награды будут удалены без возможности восстановления.';
 
   @override
-  String get homeDailyTab => 'Ежедневные';
+  String get homeDailyTab => 'День';
 
   @override
-  String get homeWeeklyTab => 'Еженедельные';
+  String get homeWeeklyTab => 'Неделя';
+
+  @override
+  String get homeCustomTab => 'Свои';
 
   @override
   String get settingsTitle => 'Настройки';
@@ -303,4 +306,134 @@ class LocalizationRu extends Localization {
 
   @override
   String get notificationFirstBody => 'Напоминания о задачах будут появляться здесь.';
+
+  @override
+  String get customTasksAddTask => 'Добавить задачу';
+
+  @override
+  String get customTasksAddCategory => 'Добавить категорию';
+
+  @override
+  String get customTasksAll => 'Все';
+
+  @override
+  String get customTasksAllTitle => 'Все задачи';
+
+  @override
+  String get customTasksNoCategory => 'Без категории';
+
+  @override
+  String get customTasksCategories => 'Категории';
+
+  @override
+  String customTasksCompleted(int count) {
+    return 'Выполненные ($count)';
+  }
+
+  @override
+  String get customTasksDeleteCompleted => 'Удалить выполненные';
+
+  @override
+  String customTasksDeleteCompletedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Будет удалено $count выполненных задач.',
+      few: 'Будут удалены $count выполненные задачи.',
+      one: 'Будет удалена $count выполненная задача.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String customTasksShowMore(int count) {
+    return 'Показать ещё $count';
+  }
+
+  @override
+  String customTasksCompletedCategories(int count) {
+    return 'Завершённые категории ($count)';
+  }
+
+  @override
+  String get customTasksReopen => 'Вернуть';
+
+  @override
+  String customTasksNext(String title) {
+    return 'Далее: $title';
+  }
+
+  @override
+  String get customTasksNothingToDo => 'Нет невыполненных задач';
+
+  @override
+  String customTasksUntil(String date) {
+    return 'до $date';
+  }
+
+  @override
+  String get customTasksToday => 'Сегодня';
+
+  @override
+  String get customTasksOverdue => 'Просрочено';
+
+  @override
+  String customTasksEndsToday(String title) {
+    return 'Категория «$title» заканчивается сегодня';
+  }
+
+  @override
+  String customTasksEnded(String title, String date) {
+    return 'Срок категории «$title» истёк: $date';
+  }
+
+  @override
+  String get customTasksCompleteCategory => 'Завершить';
+
+  @override
+  String get customTasksChangeDate => 'Изменить дату';
+
+  @override
+  String get customTaskDialogCategoryLabel => 'Категория';
+
+  @override
+  String get customTaskDialogNewCategory => '+ Новая категория';
+
+  @override
+  String get customTaskDialogNewCategoryLabel => 'Название новой категории';
+
+  @override
+  String get categoryDialogAddTitle => 'Новая категория';
+
+  @override
+  String get categoryDialogEditTitle => 'Изменить категорию';
+
+  @override
+  String get categoryDialogNameLabel => 'Название';
+
+  @override
+  String get categoryDialogNameRequired => 'Введите название категории';
+
+  @override
+  String get categoryDialogEndDateLabel => 'Дата окончания';
+
+  @override
+  String get categoryDialogEndDateNone => 'Не указана';
+
+  @override
+  String get categoryDialogEndDateRemove => 'Убрать дату';
+
+  @override
+  String get categoryDeleteTitle => 'Удалить категорию?';
+
+  @override
+  String categoryDeleteMessage(String title, int count) {
+    return 'В категории «$title» задач: $count. Их можно удалить вместе с ней или оставить без категории.';
+  }
+
+  @override
+  String get categoryDeleteKeepTasks => 'Оставить задачи';
+
+  @override
+  String get categoryDeleteWithTasks => 'Удалить с задачами';
 }

@@ -6,7 +6,10 @@ enum HomeTab {
   daily,
 
   /// Weekly tasks and rewards.
-  weekly;
+  weekly,
+
+  /// Custom tasks and their categories.
+  custom;
 
   /// Router state argument that holds the selected tab name.
   static const argument = 'tab';

@@ -39,6 +39,17 @@ Two separate contexts with the same structure and different cycles: a day, and a
 
 **Models:** `DailyTaskRewardModel`, `WeeklyTaskRewardModel` — id, title, description, goalWeight, createdAt, updatedAt.
 
+### Custom Tasks
+
+**Path:** `custom_tasks`
+
+- Create, edit, complete and delete one-off tasks. They have no cycle, weight or rewards.
+- Group tasks in categories, which can have an end date (`EndDateStatus`). From that day on the user is asked to complete the category, change the date or delete it.
+
+Tasks and categories are one context with one `CustomTasksController`: they are created, moved and deleted together. Decision: ADR `2026-12-28-custom-tasks`.
+
+**Models:** `CustomTaskModel` — id, title, description, isCompleted, categoryId, createdAt, updatedAt; `CustomTaskCategoryModel` — id, title, endDate, isCompleted, createdAt, updatedAt.
+
 ### Notification
 
 **Path:** `notification`

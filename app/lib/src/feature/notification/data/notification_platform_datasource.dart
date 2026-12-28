@@ -95,8 +95,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   final StreamController<ScheduledNotification> _taps = StreamController<ScheduledNotification>.broadcast();
   bool _isAvailable = false;
 
-  /// Queued occurrences by id, read from the platform once per start; `null` for those of an earlier start, whose
-  /// content is unknown.
+  /// Ids queued by an earlier start, read from the platform once: every call to the Windows plugin blocks the UI.
+  List<int>? _idsOfEarlierStart;
+
+  /// Queued occurrences by id; `null` for those of an earlier start, whose content only the id tells.
   final Map<ScheduledNotification, Map<int, _Occurrence?>> _queued = {};
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
@@ -217,8 +219,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   Future<Map<int, _Occurrence?>> _queuedOccurrences(ScheduledNotification notification) async =>
       _queued[notification] ??= {
-        for (final request in await _plugin.pendingNotificationRequests())
-          if (_belongsTo(notification, request.id)) request.id: null,
+        for (final id in _idsOfEarlierStart ??= [
+          for (final request in await _plugin.pendingNotificationRequests()) request.id,
+        ])
+          if (_belongsTo(notification, id)) id: null,
       };
 
   /// Ids of [notification] in the Android notification shade; cancelling dismisses them.
@@ -267,7 +271,15 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     );
     final occurrencesById = <int, _Occurrence>{
       for (final date in occurrences)
-        repeats ? notification.id : occurrenceId(notification, date): (date: date, title: title, body: body),
+        switch (repeats) {
+          true => notification.id,
+          false when _isWindows => windowsOccurrenceId(notification, date, title: title, body: body),
+          false => occurrenceId(notification, date),
+        }: (
+          date: date,
+          title: title,
+          body: body,
+        ),
     };
     final queued = await _queuedOccurrences(notification);
     final outdated = {
@@ -276,15 +288,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
       // notifications stay: scheduling runs on every start.
       if (notBefore != null) ...await _shownIds(notification),
     }.difference(occurrencesById.keys.toSet());
-    for (final id in outdated) {
-      await _cancel(id, queued);
-    }
-    // Replaced one by one: closing the application in between loses one occurrence, not the whole schedule.
     for (final MapEntry(key: id, value: occurrence) in occurrencesById.entries) {
-      if (queued[id] == occurrence) continue;
-      // Windows would add a second toast with the same id. Android replaces the alarm, and cancelling there would
-      // dismiss the shown notification.
-      if (_isWindows && queued.containsKey(id)) await _cancel(id, queued);
+      // On Windows the id tells the content, so what an earlier start queued is kept. Android schedules again after a
+      // start: the system drops the alarms of a force-stopped application, while the plugin still lists them.
+      if (queued.containsKey(id) && (_isWindows || queued[id] == occurrence)) continue;
       await _plugin.zonedSchedule(
         id: id,
         title: title,
@@ -304,6 +311,10 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
       queued[id] = occurrence;
       await _letUiRun();
     }
+    // Cancelled last: closing the application in between leaves duplicates, which the next start removes, and not a gap.
+    for (final id in outdated) {
+      await _cancel(id, queued);
+    }
   }
 
   /// Id of the occurrence of [notification] on the day of [date] when the occurrences are scheduled one by one.
@@ -313,8 +324,31 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   static int occurrenceId(ScheduledNotification notification, tz.TZDateTime date) =>
       notification.id * 100 + DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(1970)).inDays % 100;
 
+  /// Id of an occurrence on Windows. It also follows from the exact time and the texts, so the next start recognises
+  /// an unchanged occurrence by its id and leaves it in the queue.
+  @visibleForTesting
+  static int windowsOccurrenceId(
+    ScheduledNotification notification,
+    tz.TZDateTime date, {
+    required String title,
+    required String body,
+  }) {
+    // FNV-1a: `String.hashCode` may differ between runs.
+    var hash = 0x811c9dc5;
+    for (final unit in '${date.millisecondsSinceEpoch}\n$title\n$body'.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return notification.id * _windowsIdRange +
+        hash % (_windowsIdRange ~/ 100) * 100 +
+        occurrenceId(notification, date) % 100;
+  }
+
+  /// Ids of one notification on Windows; 21 notifications fit into the 32 bits of an id.
+  static const _windowsIdRange = 100000000;
+
+  /// Includes the ids of [occurrenceId] on Windows, where earlier versions used them.
   static bool _belongsTo(ScheduledNotification notification, int id) =>
-      id == notification.id || id ~/ 100 == notification.id;
+      id == notification.id || id ~/ 100 == notification.id || id ~/ _windowsIdRange == notification.id;
 
   /// The next [count] occurrences at [hour]:[minute], every day or every week on [weekday]:
   /// after [now] and, when [notBefore] is given, not earlier than it.

@@ -71,6 +71,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - Notification test tools (test notification, permission status, permission dialog) moved from the settings screen to the developer screen; the permission status is shown on every platform there.
 
 ### Fixed
+- An application start on Windows replaced every scheduled notification. The id of an occurrence now tells its time and texts (`windowsOccurrenceId`), and unchanged ones stay in the queue.
 - Completing or uncompleting the last task lagged on Windows: moving a reminder replaced its whole schedule. Occurrence ids now follow from the day, and only the days that differ are changed.
 - Opening the application dismissed every notification in the Android notification shade. Now only the reminder of a completed or turned off cycle is dismissed.
 - The Android status bar showed a grey square instead of the application icon: the new icon `ic_notification` is a transparent silhouette, as Android requires.

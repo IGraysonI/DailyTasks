@@ -79,11 +79,15 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   /// Ids of notifications in the notification shade; `cancel` dismisses them, as on Android.
   final Set<int> shown = {};
 
+  /// Called before a notification is cancelled.
+  void Function()? onCancel;
+
   /// Ids passed to `cancel`.
   final List<int> cancelled = [];
 
   @override
   Future<void> cancel({required int id, String? tag}) async {
+    onCancel?.call();
     calls++;
     cancelled.add(id);
     shown.remove(id);
@@ -320,19 +324,91 @@ void main() {
       expect(plugin.scheduled.last.date.difference(plugin.scheduled.first.date).inDays, greaterThanOrEqualTo(27));
     });
 
-    test('replaces the queue of an earlier start without duplicates', () async {
-      await schedule(ScheduledNotification.dayStart);
-      await schedule(ScheduledNotification.dailyReminder);
-      expect(plugin.cancelled, isEmpty);
+    /// Start the application again over the same system queue.
+    Future<void> restart() async {
       datasource = NotificationPlatformDatasourceImpl(plugin, initializationSettings: const InitializationSettings());
       await datasource.initialize();
+      plugin
+        ..calls = 0
+        ..cancelled.clear();
+    }
+
+    test('keeps the unchanged queue of an earlier start', () async {
+      await schedule(ScheduledNotification.dayStart);
+      await schedule(ScheduledNotification.dailyReminder);
+      await restart();
+
+      await schedule(ScheduledNotification.dayStart);
+      await schedule(ScheduledNotification.dailyReminder);
+
+      expect(plugin.calls, 0);
+      expect(plugin.scheduled, hasLength(60));
+    });
+
+    test('replaces the queue of an earlier start when the time, a text or the time zone differs', () async {
+      Future<void> remind({int minute = 0, String title = 'Title', String body = 'Body'}) => datasource.scheduleDaily(
+        ScheduledNotification.dailyReminder,
+        title: title,
+        body: body,
+        hour: 20,
+        minute: minute,
+      );
+      for (final change in [
+        () => remind(minute: 1),
+        () => remind(title: 'New title'),
+        () => remind(body: 'New body'),
+        () {
+          tz.setLocalLocation(tz.getLocation('America/New_York'));
+          return remind();
+        },
+      ]) {
+        tz.setLocalLocation(berlin);
+        plugin.scheduled.clear();
+        await restart();
+        await remind();
+        final before = plugin.scheduled.map((item) => item.id).toSet();
+        await restart();
+
+        await change();
+
+        expect(plugin.cancelled.toSet(), before);
+        expect(plugin.scheduled, hasLength(30));
+        expect(plugin.scheduled.map((item) => item.id).toSet().intersection(before), isEmpty);
+      }
+    });
+
+    test('replaces the queue of an earlier version, whose ids tell only the day', () async {
+      final now = tz.TZDateTime.now(berlin);
+      for (var day = 1; day <= 30; day++) {
+        final date = tz.TZDateTime(berlin, now.year, now.month, now.day + day, 20);
+        for (final notification in [ScheduledNotification.dailyReminder, ScheduledNotification.dayStart]) {
+          final id = NotificationPlatformDatasourceImpl.occurrenceId(notification, date);
+          plugin.scheduled.add((id: id, date: date, repeat: null));
+        }
+      }
+      await restart();
 
       await schedule(ScheduledNotification.dailyReminder);
 
-      final ids = plugin.scheduled.map((item) => item.id).toList();
-      expect(ids.toSet(), hasLength(ids.length));
-      expect(ids, hasLength(60));
       expect(plugin.cancelled, hasLength(30));
+      expect(plugin.scheduled, hasLength(60));
+    });
+
+    test('adds the new occurrences before it cancels the outdated ones', () async {
+      await schedule(ScheduledNotification.dailyReminder);
+      await restart();
+      int? queuedAtFirstCancel;
+      plugin.onCancel = () => queuedAtFirstCancel ??= plugin.scheduled.length;
+
+      await datasource.scheduleDaily(
+        ScheduledNotification.dailyReminder,
+        title: 'New title',
+        body: 'Body',
+        hour: 20,
+        minute: 0,
+      );
+
+      expect(queuedAtFirstCancel, 60);
     });
 
     test('moving a reminder to the next day and back changes only the affected days', () async {
@@ -370,7 +446,7 @@ void main() {
       await datasource.cancelScheduled(ScheduledNotification.dailyReminder);
 
       expect(plugin.scheduled, hasLength(30));
-      expect(plugin.scheduled.map((item) => item.id ~/ 100), everyElement(ScheduledNotification.dayStart.id));
+      expect(plugin.scheduled.map((item) => item.id ~/ 100000000), everyElement(ScheduledNotification.dayStart.id));
     });
 
     test('lets the UI run while it schedules', () async {
@@ -388,12 +464,21 @@ void main() {
       NotificationPlatformDatasourceImpl.shownNotificationId,
       for (final notification in ScheduledNotification.values) ...[
         notification.id,
-        for (var day = 0; day < 7 * NotificationPlatformDatasourceImpl.weeklyOccurrences; day++)
+        for (var day = 0; day < 7 * NotificationPlatformDatasourceImpl.weeklyOccurrences; day++) ...[
           NotificationPlatformDatasourceImpl.occurrenceId(notification, tz.TZDateTime(berlin, 2026, 12, 20 + day)),
+          NotificationPlatformDatasourceImpl.windowsOccurrenceId(
+            notification,
+            tz.TZDateTime(berlin, 2026, 12, 20 + day),
+            title: 'Title',
+            body: 'Body',
+          ),
+        ],
       ],
     ];
 
     expect(ids.toSet(), hasLength(ids.length));
+    // Ids are 32-bit integers on both platforms.
+    expect(ids, everyElement(lessThan(1 << 31)));
   });
 
   group('NotificationPlatformDatasourceImpl without a successful initialize', () {

@@ -103,8 +103,7 @@ sealed class TasksState {
 **Controller implementation:**
 
 ```dart
-final class TasksController extends StateController<TasksState> 
-    with SequentialControllerHandler {
+final class TasksController extends ReloadingController<TasksState> {
   TasksController({
     required TasksRepository tasksRepository,
     super.initialState = const TasksState.idle(
@@ -116,32 +115,31 @@ final class TasksController extends StateController<TasksState>
   final TasksRepository _tasksRepository;
 
   /// Fetch the list of tasks
-  void fetchTasks() => handle(
-    () async {
-      setState(TasksState.processing(
-        tasks: state.tasks,
-        message: 'Fetching tasks',
-      ));
-      final tasks = await _tasksRepository.getTasks();
-      setState(TasksState.idle(
-        tasks: tasks,
-        message: 'Tasks retrieved',
-      ));
-    },
-    error: (error, _) async => setState(
-      TasksState.idle(
-        tasks: state.tasks,
-        error: 'Error fetching tasks',
-        message: 'Failed to get tasks',
-      ),
-    ),
-  );
+  void fetchTasks() => change('load tasks', () async {});
+
+  /// Delete a task
+  void deleteTask(int id) => change('delete task', () => _tasksRepository.deleteTask(id));
+
+  @override
+  @protected
+  TasksState processing(String message) => TasksState.processing(tasks: state.tasks, message: message);
+
+  @override
+  @protected
+  TasksState idle(String message, {String? error}) =>
+      TasksState.idle(tasks: state.tasks, message: message, error: error);
+
+  @override
+  @protected
+  Future<TasksState> load(String message) async =>
+      TasksState.idle(tasks: await _tasksRepository.getTasks(), message: message);
 }
 ```
 
 **Key points:**
-- `StateController<T>` manages state via `setState()`
-- `handle()` wraps asynchronous operations with automatic error and processing-state handling
+- `ReloadingController` (`common/controller/`) is the base of controllers that change data in their repository and then load it again. `change(name, action)` shows the processing state, runs the action and loads the result; after a failure it keeps the current data and reports the error
+- A missing entity is an error: the action throws a `StateError`, and `change` reports it
+- A controller that does not follow "change, then reload" (settings, notifications) extends `StateController` with `SequentialControllerHandler` and uses `handle()` and `setState()` directly
 - `SequentialControllerHandler` queues operations and runs them one after another; `DroppableControllerHandler` is not used, because it silently drops an operation that arrives while another is running
 - An update method takes only the changed values and merges them into the state current when the operation runs, so queued updates do not overwrite each other
 - Methods work with the repository and update the state on success or error

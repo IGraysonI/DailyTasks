@@ -129,6 +129,7 @@ void main() {
       await pumpEventQueue();
 
       when(() => repository.deleteAllWeeklyTasks()).thenAnswer((_) async {});
+      when(() => repository.getWeeklyTasks()).thenAnswer((_) async => []);
       controller.deleteAllWeeklyTasks();
       await pumpEventQueue();
 

@@ -37,6 +37,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- The custom, daily and weekly task and reward controllers extend `ReloadingController` (`common/controller`), whose `change` runs a change, loads the data again and reports errors. Error texts are uniform ("Failed to ..."), a missing task or reward is reported like any other failure, and "delete all" reloads the list from the database.
 - `Container` and `AnimatedContainer` are replaced by the specific widgets (`SizedBox`, `Padding`, `ColoredBox`, `DecoratedBox`, ...) without a visible change; the rule is in `conventions.md`, and the lints `use_colored_box` and `use_decorated_box` are enabled.
 - The home tabs have shorter Russian names, and tabs hide their icons on narrow screens, so three of them fit on a phone.
 - The daily and weekly dialogs share `TaskForm` and `RewardForm` (`common/widget`), which validate and return the values; saving stays in the feature. The snack bar "Please fill in all fields" is removed: every field shows its own error. A title of spaces only is rejected.

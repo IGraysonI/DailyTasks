@@ -50,15 +50,18 @@ class NoDataWidget extends StatelessWidget {
           if (showPic)
             Padding(
               padding: const EdgeInsets.all(8),
-              child: Container(
-                width: pictureSize,
-                height: pictureSize,
-                padding: EdgeInsets.all(pictureSize * .1),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.primary.withValues(alpha: .1),
+              child: SizedBox.square(
+                dimension: pictureSize,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: theme.colorScheme.primary.withValues(alpha: .1),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(pictureSize * .1),
+                    child: Image.asset('packages/ui/assets/images/empty_data.png', fit: BoxFit.contain),
+                  ),
                 ),
-                child: Image.asset('packages/ui/assets/images/empty_data.png', fit: BoxFit.contain),
               ),
             ),
           Text(text, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),

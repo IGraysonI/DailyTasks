@@ -153,44 +153,51 @@ class _ArkTab extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: AnimatedContainer(
+          child: TweenAnimationBuilder<Decoration>(
             duration: const Duration(milliseconds: 200),
-            decoration: BoxDecoration(
-              color: isActive ? colors.secondary : colors.surfaceContainerLow,
-              border: Border(
-                bottom: BorderSide(color: isActive ? colors.primary : colors.outlineVariant, width: 3),
-                right: BorderSide(color: colors.outlineVariant),
+            tween: DecorationTween(
+              end: BoxDecoration(
+                color: isActive ? colors.secondary : colors.surfaceContainerLow,
+                border: Border(
+                  bottom: BorderSide(color: isActive ? colors.primary : colors.outlineVariant, width: 3),
+                  right: BorderSide(color: colors.outlineVariant),
+                ),
+                boxShadow: isActive
+                    ? const [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 3))]
+                    : null,
               ),
-              boxShadow: isActive
-                  ? const [BoxShadow(color: Color(0x40000000), blurRadius: 6, offset: Offset(0, 3))]
-                  : null,
             ),
-            child: InkWell(
-              onTap: onTap,
-              child: LayoutBuilder(
-                builder: (context, constraints) => Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: constraints.maxWidth >= 120 ? 12 : 6),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // On a phone the name needs the whole width.
-                          if (constraints.maxWidth >= 120) ...[
-                            Icon(item.icon, color: foreground, size: 26),
-                            const SizedBox(width: 10),
-                          ],
-                          Text(
-                            item.label,
-                            style: TextStyle(
-                              fontFamily: arkFontFamily,
-                              color: foreground,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500,
+            builder: (context, decoration, child) => DecoratedBox(decoration: decoration, child: child),
+            child: Padding(
+              // Keeps the content off the borders.
+              padding: const EdgeInsets.only(right: 1, bottom: 3),
+              child: InkWell(
+                onTap: onTap,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: constraints.maxWidth >= 120 ? 12 : 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // On a phone the name needs the whole width.
+                            if (constraints.maxWidth >= 120) ...[
+                              Icon(item.icon, color: foreground, size: 26),
+                              const SizedBox(width: 10),
+                            ],
+                            Text(
+                              item.label,
+                              style: TextStyle(
+                                fontFamily: arkFontFamily,
+                                color: foreground,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -177,15 +177,17 @@ class TasksPage extends StatelessWidget {
           return Column(
             children: [
               if (state.error != null)
-                Container(
+                ColoredBox(
                   color: Colors.red.shade100,
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline, color: Colors.red),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(state.error!)),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.red),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(state.error!)),
+                      ],
+                    ),
                   ),
                 ),
               if (state.tasks.isEmpty)
@@ -223,6 +225,15 @@ class TasksPage extends StatelessWidget {
 - Obtaining: `TasksScope.controller(context)`, the InheritedWidget scope of the feature; with `listen: false` in callbacks
 - Listening to state: `StateConsumer<TasksController, TasksState>`
 - Calling methods: `controller.fetchTasks()`, `controller.toggleTaskCompletion(id)`
+
+**No `Container`:** `Container` and `AnimatedContainer` are not used; take the widget that does exactly what is needed:
+- `SizedBox` for a size, `ConstrainedBox` for limits
+- `Padding` for inner and outer spacing
+- `ColoredBox` for a plain color, `DecoratedBox` for a border, shape, gradient or shadow
+- `Center` or `Align` for the position
+- `TweenAnimationBuilder` or a specific animated widget (`AnimatedPadding`, `AnimatedOpacity`) for animations
+
+Unlike `Container`, `DecoratedBox` does not keep its child off the border: add the border width to the `Padding` inside it.
 
 ## Naming
 

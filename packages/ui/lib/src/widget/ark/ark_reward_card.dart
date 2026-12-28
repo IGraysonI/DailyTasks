@@ -203,39 +203,41 @@ class _GoalBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isActive ? colors.surfaceContainerLow : colors.outlineVariant,
-        border: Border.all(color: isActive ? colors.primary : colors.onSurfaceVariant, width: 3),
-      ),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$goal',
-            style: TextStyle(
-              fontFamily: arkFontFamily,
-              color: colors.onSurface,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              height: 1,
-            ),
+    return SizedBox.square(
+      dimension: 52,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isActive ? colors.surfaceContainerLow : colors.outlineVariant,
+          border: Border.all(color: isActive ? colors.primary : colors.onSurfaceVariant, width: 3),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$goal',
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+              Text(
+                unit,
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 9,
+                  letterSpacing: 1,
+                  height: 1.2,
+                ),
+              ),
+            ],
           ),
-          Text(
-            unit,
-            style: TextStyle(
-              fontFamily: arkFontFamily,
-              color: colors.onSurfaceVariant,
-              fontSize: 9,
-              letterSpacing: 1,
-              height: 1.2,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

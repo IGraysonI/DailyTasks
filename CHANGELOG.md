@@ -37,6 +37,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- `Container` and `AnimatedContainer` are replaced by the specific widgets (`SizedBox`, `Padding`, `ColoredBox`, `DecoratedBox`, ...) without a visible change; the rule is in `conventions.md`, and the lints `use_colored_box` and `use_decorated_box` are enabled.
 - The home tabs have shorter Russian names, and tabs hide their icons on narrow screens, so three of them fit on a phone.
 - The daily and weekly dialogs share `TaskForm` and `RewardForm` (`common/widget`), which validate and return the values; saving stays in the feature. The snack bar "Please fill in all fields" is removed: every field shows its own error. A title of spaces only is rejected.
 - `copyWith` of the task and reward models takes `description` as a function, so a cleared description is stored as `null` instead of an empty text.

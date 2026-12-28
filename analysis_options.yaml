@@ -149,6 +149,8 @@ linter:
     prefer_void_to_null: true
     provide_deprecation_message: true
     sized_box_for_whitespace: true
+    use_colored_box: true
+    use_decorated_box: true
     sort_child_properties_last: true
     test_types_in_equals: true
     throw_in_finally: true

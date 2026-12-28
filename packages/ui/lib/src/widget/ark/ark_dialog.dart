@@ -72,7 +72,11 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 20),
-          Container(width: 4, height: 22, color: colors.primary),
+          SizedBox(
+            width: 4,
+            height: 22,
+            child: ColoredBox(color: colors.primary),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Padding(

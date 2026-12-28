@@ -31,7 +31,11 @@ class CustomTaskCategoryHeader extends StatelessWidget {
     final isDue = EndDateStatus.of(category?.endDate, DateTime.now()).isDue;
     return Row(
       children: [
-        Container(width: 4, height: 20, color: isDue ? colors.error : colors.primary),
+        SizedBox(
+          width: 4,
+          height: 20,
+          child: ColoredBox(color: isDue ? colors.error : colors.primary),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -123,53 +127,57 @@ class CustomTaskEndDateBar extends StatelessWidget {
     if (!status.isDue) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
     final l = Localization.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(border: Border.all(color: colors.error)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            status == EndDateStatus.today
-                ? l.customTasksEndsToday(category.title)
-                : l.customTasksEnded(
-                    category.title,
-                    MaterialLocalizations.of(context).formatShortMonthDay(category.endDate!),
-                  ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border.all(color: colors.error)),
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ArkActionButton(
-                action: ArkAction(
-                  icon: Icons.check,
-                  label: l.customTasksCompleteCategory,
-                  tone: ArkTone.primary,
-                  onPressed: () =>
-                      CustomTasksScope.controller(context).setCategoryCompleted(category.id, isCompleted: true),
-                ),
+              Text(
+                status == EndDateStatus.today
+                    ? l.customTasksEndsToday(category.title)
+                    : l.customTasksEnded(
+                        category.title,
+                        MaterialLocalizations.of(context).formatShortMonthDay(category.endDate!),
+                      ),
               ),
-              ArkActionButton(
-                action: ArkAction(
-                  icon: Icons.event,
-                  label: l.customTasksChangeDate,
-                  onPressed: () => CustomTaskCategoryDialog.changeEndDate(context, category),
-                ),
-              ),
-              ArkActionButton(
-                action: ArkAction(
-                  icon: Icons.delete_outline,
-                  label: l.commonDelete,
-                  tone: ArkTone.danger,
-                  onPressed: () => CustomTaskCategoryDialog.delete(context, category, taskCount: taskCount),
-                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ArkActionButton(
+                    action: ArkAction(
+                      icon: Icons.check,
+                      label: l.customTasksCompleteCategory,
+                      tone: ArkTone.primary,
+                      onPressed: () =>
+                          CustomTasksScope.controller(context).setCategoryCompleted(category.id, isCompleted: true),
+                    ),
+                  ),
+                  ArkActionButton(
+                    action: ArkAction(
+                      icon: Icons.event,
+                      label: l.customTasksChangeDate,
+                      onPressed: () => CustomTaskCategoryDialog.changeEndDate(context, category),
+                    ),
+                  ),
+                  ArkActionButton(
+                    action: ArkAction(
+                      icon: Icons.delete_outline,
+                      label: l.commonDelete,
+                      tone: ArkTone.danger,
+                      onPressed: () => CustomTaskCategoryDialog.delete(context, category, taskCount: taskCount),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -270,22 +278,26 @@ class CustomTaskCategoryTasksCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDue = EndDateStatus.of(category.endDate, DateTime.now()).isDue;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        border: Border.all(color: isDue ? colors.error : colors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CustomTaskCategoryHeader(category: category, tasks: tasks),
-          LinearProgressIndicator(value: tasks.isEmpty ? 0 : _completedOf(tasks) / tasks.length),
-          const SizedBox(height: 12),
-          CustomTaskEndDateBar(category: category, taskCount: tasks.length),
-          CustomTaskList(tasks: tasks, maxVisible: _maxVisible),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          border: Border.all(color: isDue ? colors.error : colors.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(13, 5, 13, 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CustomTaskCategoryHeader(category: category, tasks: tasks),
+              LinearProgressIndicator(value: tasks.isEmpty ? 0 : _completedOf(tasks) / tasks.length),
+              const SizedBox(height: 12),
+              CustomTaskEndDateBar(category: category, taskCount: tasks.length),
+              CustomTaskList(tasks: tasks, maxVisible: _maxVisible),
+            ],
+          ),
+        ),
       ),
     );
   }

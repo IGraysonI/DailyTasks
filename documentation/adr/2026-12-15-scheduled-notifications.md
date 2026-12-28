@@ -31,4 +31,5 @@ Start of day and start of week notifications are scheduled in the operating syst
 - Notifications arrive when the application is not running, and Android schedules survive a reboot through the plugin's boot receiver.
 - On Windows the notifications stop if the application is not started for a month. Running in the tray (roadmap) removes this limit.
 - Windows delivers scheduled toasts while the application is closed and not MSIX-packaged (verified with a release build on 2026-12-24).
+- Windows drops a scheduled toast when the computer is off or asleep at its time and stays so for more than 5 minutes ([documented](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/scheduled-toast); observed with the start of week notification on 2026-12-28). This is accepted: the times are configurable, and running in the tray would not wake the computer either.
 - iOS, macOS and Linux schedule nothing until they are supported (roadmap: Cross-platform).

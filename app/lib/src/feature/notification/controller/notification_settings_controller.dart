@@ -5,11 +5,14 @@ import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/enum/reminder_start.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_reminder_kind.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_reminder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:localization/localization.dart' show Localization, lookupLocalization;
 
@@ -41,6 +44,9 @@ final class NotificationSettingsController extends StateController<NotificationS
   /// The last reported reminder start per cycle; a cycle that was not reported yet counts as incomplete.
   final Map<TaskCycle, ReminderStart> _reminderStarts = {};
 
+  /// The last reported reminders about custom tasks; `null` until they are reported, so the queued ones are kept.
+  List<TaskReminder>? _taskReminders;
+
   /// Whether the stored settings were loaded; nothing is scheduled for reported progress before that.
   bool _areSettingsLoaded = false;
 
@@ -48,19 +54,19 @@ final class NotificationSettingsController extends StateController<NotificationS
   /// reported with [updateLocale].
   Localization _texts = lookupLocalization(const Locale('ru'));
 
-  StreamSubscription<ScheduledNotification>? _tapSubscription;
+  StreamSubscription<NotificationTarget>? _tapSubscription;
 
   /// Open the tasks of the notification whose tap launched the application, then of every tap on a notification
-  /// while the application runs (see [NotificationSettingsState.openCycle]).
+  /// while the application runs (see [NotificationSettingsState.openTarget]).
   /// Only the first call has an effect.
   void listenToTaps() => handle(
     () async {
       if (_tapSubscription != null) return;
       _tapSubscription = _notificationRepository.taps.listen(
-        (notification) => handle(() async => _openCycle(notification.cycle)),
+        (target) => handle(() async => _openTarget(target)),
       );
-      final launchNotification = await _notificationRepository.getLaunchNotification();
-      if (launchNotification != null) _openCycle(launchNotification.cycle);
+      final target = await _notificationRepository.getLaunchTarget();
+      if (target != null) _openTarget(target);
     },
     error: (error, _) async => setState(
       NotificationSettingsState.idle(
@@ -72,12 +78,12 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
-  void _openCycle(TaskCycle cycle) => setState(
+  void _openTarget(NotificationTarget target) => setState(
     NotificationSettingsState.idle(
       notificationSettings: state.notificationSettings,
       isPermissionGranted: state.isPermissionGranted,
-      openCycle: cycle,
-      message: 'Opening ${cycle.name} tasks',
+      openTarget: target,
+      message: 'Opening ${target.name} tasks',
     ),
   );
 
@@ -114,7 +120,8 @@ final class NotificationSettingsController extends StateController<NotificationS
             stored?.enableDailyTasksNotifications == true ||
             stored?.enableWeeklyTasksNotifications == true ||
             stored?.enableDailyReminder == true ||
-            stored?.enableWeeklyReminder == true;
+            stored?.enableWeeklyReminder == true ||
+            stored?.enableCustomTaskReminders == true;
       }
       // Stored values replace the current ones; values that are not stored keep the current ones.
       final notificationSettings = state.notificationSettings.copyWith(
@@ -122,6 +129,7 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyTasksNotifications: stored?.enableWeeklyTasksNotifications,
         enableDailyReminder: stored?.enableDailyReminder,
         enableWeeklyReminder: stored?.enableWeeklyReminder,
+        enableCustomTaskReminders: stored?.enableCustomTaskReminders,
         dayStartTime: stored?.dayStartTime,
         weekStartTime: stored?.weekStartTime,
         dailyReminderTimes: stored?.dailyReminderTimes,
@@ -264,6 +272,7 @@ final class NotificationSettingsController extends StateController<NotificationS
     bool? enableWeeklyTasksNotifications,
     bool? enableDailyReminder,
     bool? enableWeeklyReminder,
+    bool? enableCustomTaskReminders,
     NotificationTime? dayStartTime,
     NotificationTime? weekStartTime,
   }) => _update(
@@ -272,6 +281,7 @@ final class NotificationSettingsController extends StateController<NotificationS
       enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
       enableDailyReminder: enableDailyReminder,
       enableWeeklyReminder: enableWeeklyReminder,
+      enableCustomTaskReminders: enableCustomTaskReminders,
       dayStartTime: dayStartTime,
       weekStartTime: weekStartTime,
     ),
@@ -312,6 +322,7 @@ final class NotificationSettingsController extends StateController<NotificationS
         enableWeeklyTasksNotifications: changes.enableWeeklyTasksNotifications,
         enableDailyReminder: changes.enableDailyReminder,
         enableWeeklyReminder: changes.enableWeeklyReminder,
+        enableCustomTaskReminders: changes.enableCustomTaskReminders,
         dayStartTime: changes.dayStartTime,
         weekStartTime: changes.weekStartTime,
         dailyReminderTimes: changes.dailyReminderTimes,
@@ -321,7 +332,8 @@ final class NotificationSettingsController extends StateController<NotificationS
           (changes.enableDailyTasksNotifications == true && previous.enableDailyTasksNotifications != true) ||
           (changes.enableWeeklyTasksNotifications == true && previous.enableWeeklyTasksNotifications != true) ||
           (changes.enableDailyReminder == true && previous.enableDailyReminder != true) ||
-          (changes.enableWeeklyReminder == true && previous.enableWeeklyReminder != true);
+          (changes.enableWeeklyReminder == true && previous.enableWeeklyReminder != true) ||
+          (changes.enableCustomTaskReminders == true && previous.enableCustomTaskReminders != true);
       // Check again: the user may have changed the permission in the system settings.
       final isGranted = turnedOn ? await _notificationRepository.areNotificationsEnabled() : state.isPermissionGranted;
       setState(
@@ -424,6 +436,66 @@ final class NotificationSettingsController extends StateController<NotificationS
     ),
   );
 
+  /// Report the [reminders] about custom tasks; they replace the ones reported before.
+  /// Reminders reported before the stored settings are loaded are only remembered: loading them schedules the reminders.
+  void updateTaskReminders(List<TaskReminder> reminders) => handle(
+    () async {
+      if (listEquals(_taskReminders, reminders)) return;
+      if (!_areSettingsLoaded) {
+        _taskReminders = reminders;
+        return;
+      }
+      setState(
+        NotificationSettingsState.processing(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
+          message: 'Rescheduling custom task reminders',
+        ),
+      );
+      await _syncTaskReminders(state.notificationSettings, reminders);
+      // Stored only after scheduling succeeded, so a failed attempt is repeated on the next report.
+      _taskReminders = reminders;
+      setState(
+        NotificationSettingsState.idle(
+          notificationSettings: state.notificationSettings,
+          isPermissionGranted: state.isPermissionGranted,
+          message: 'Custom task reminders rescheduled',
+        ),
+      );
+    },
+    error: (error, _) async => setState(
+      NotificationSettingsState.idle(
+        notificationSettings: state.notificationSettings,
+        isPermissionGranted: state.isPermissionGranted,
+        error: kDebugMode
+            ? 'Failed to reschedule custom task reminders: $error'
+            : 'Failed to reschedule custom task reminders',
+        message: 'Failed to reschedule custom task reminders',
+      ),
+    ),
+  );
+
+  /// Schedule [reminders] about custom tasks, or cancel all of them when they are turned off.
+  Future<void> _syncTaskReminders(NotificationSettings settings, List<TaskReminder> reminders) {
+    final dayStart = settings.dayStartTime ?? NotificationSettings.defaultDayStartTime;
+    return _notificationRepository.scheduleTaskNotifications([
+      if (settings.enableCustomTaskReminders ?? true)
+        for (final reminder in reminders)
+          switch (reminder.kind) {
+            TaskReminderKind.task => (
+              at: reminder.at,
+              title: reminder.title,
+              body: reminder.description ?? _texts.notificationTaskBody,
+            ),
+            TaskReminderKind.categoryEnd => (
+              at: DateTime(reminder.at.year, reminder.at.month, reminder.at.day, dayStart.hour, dayStart.minute),
+              title: reminder.title,
+              body: _texts.notificationCategoryEndBody,
+            ),
+          },
+    ]);
+  }
+
   /// Schedule the reminders of [cycle], one for each reminder time, from the cycle given by [start].
   /// Reminders without a time are cancelled, and all of them when they are turned off or the cycle has no tasks.
   Future<void> _syncReminder(TaskCycle cycle, NotificationSettings settings, ReminderStart start) async {
@@ -506,5 +578,6 @@ final class NotificationSettingsController extends StateController<NotificationS
     for (final cycle in TaskCycle.values) {
       await _syncReminder(cycle, settings, _reminderStarts[cycle] ?? ReminderStart.currentCycle);
     }
+    if (_taskReminders case final reminders?) await _syncTaskReminders(settings, reminders);
   }
 }

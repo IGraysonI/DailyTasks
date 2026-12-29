@@ -1,8 +1,10 @@
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_notification.dart';
 
 /// {@template notification_repository}
 /// [NotificationRepository] for stored notification settings, the notification permission and showing notifications.
@@ -14,11 +16,11 @@ abstract interface class NotificationRepository {
   /// Whether the platform drops scheduled notifications until the application has shown one directly.
   bool get requiresFirstNotification;
 
-  /// Taps on scheduled notifications while the application runs.
-  Stream<ScheduledNotification> get taps;
+  /// Tasks to open after taps on scheduled notifications while the application runs.
+  Stream<NotificationTarget> get taps;
 
-  /// The scheduled notification whose tap launched the application, if any.
-  Future<ScheduledNotification?> getLaunchNotification();
+  /// Tasks to open when a tap on a scheduled notification launched the application.
+  Future<NotificationTarget?> getLaunchTarget();
 
   /// Load the stored [NotificationSettings], `null` when nothing is stored.
   Future<NotificationSettings?> getNotificationSettings();
@@ -60,6 +62,10 @@ abstract interface class NotificationRepository {
 
   /// Cancel every scheduled occurrence of [notification].
   Future<void> cancelScheduled(ScheduledNotification notification);
+
+  /// Schedule [notifications] about custom tasks, replacing the previous ones; those whose time has passed are not
+  /// shown again. An empty list cancels all of them.
+  Future<void> scheduleTaskNotifications(List<TaskNotification> notifications);
 }
 
 /// {@macro notification_repository}
@@ -77,10 +83,10 @@ final class NotificationRepositoryImpl implements NotificationRepository {
   bool get requiresFirstNotification => _platformDatasource.requiresFirstNotification;
 
   @override
-  Stream<ScheduledNotification> get taps => _platformDatasource.taps;
+  Stream<NotificationTarget> get taps => _platformDatasource.taps;
 
   @override
-  Future<ScheduledNotification?> getLaunchNotification() => _platformDatasource.getLaunchNotification();
+  Future<NotificationTarget?> getLaunchTarget() => _platformDatasource.getLaunchTarget();
 
   @override
   Future<NotificationSettings?> getNotificationSettings() => _settingsDatasource.getNotificationSettings();
@@ -137,4 +143,8 @@ final class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<void> cancelScheduled(ScheduledNotification notification) => _platformDatasource.cancelScheduled(notification);
+
+  @override
+  Future<void> scheduleTaskNotifications(List<TaskNotification> notifications) =>
+      _platformDatasource.scheduleTaskNotifications(notifications);
 }

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_notification.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -201,16 +203,23 @@ void main() {
     });
   });
 
-  group('NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload', () {
-    test('returns the notification the payload names', () {
+  group('NotificationPlatformDatasourceImpl.targetFromPayload', () {
+    test('returns the tasks of the notification the payload names', () {
       for (final notification in ScheduledNotification.values) {
-        expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload(notification.name), notification);
+        expect(
+          NotificationPlatformDatasourceImpl.targetFromPayload(notification.name),
+          NotificationTarget.ofCycle(notification.cycle),
+        );
       }
+      expect(
+        NotificationPlatformDatasourceImpl.targetFromPayload(NotificationPlatformDatasourceImpl.taskPayload),
+        NotificationTarget.custom,
+      );
     });
 
     test('returns null without a payload or for an unknown one', () {
-      expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload(null), isNull);
-      expect(NotificationPlatformDatasourceImpl.scheduledNotificationFromPayload('unknown'), isNull);
+      expect(NotificationPlatformDatasourceImpl.targetFromPayload(null), isNull);
+      expect(NotificationPlatformDatasourceImpl.targetFromPayload('unknown'), isNull);
     });
   });
 
@@ -462,6 +471,12 @@ void main() {
   test('occurrence ids do not overlap with each other or with the id of shown notifications', () {
     final ids = [
       NotificationPlatformDatasourceImpl.shownNotificationId,
+      for (var day = 0; day < 7; day++)
+        NotificationPlatformDatasourceImpl.taskNotificationId(
+          tz.TZDateTime(berlin, 2026, 12, 20 + day),
+          title: 'Title',
+          body: 'Body',
+        ),
       for (final notification in ScheduledNotification.values) ...[
         notification.id,
         for (var day = 0; day < 7 * NotificationPlatformDatasourceImpl.weeklyOccurrences; day++) ...[
@@ -481,6 +496,100 @@ void main() {
     expect(ids, everyElement(lessThan(1 << 31)));
   });
 
+  for (final isWindows in [false, true]) {
+    group('NotificationPlatformDatasourceImpl.scheduleTaskNotifications on ${isWindows ? 'Windows' : 'Android'}', () {
+      late _FakePlugin plugin;
+      late NotificationPlatformDatasource datasource;
+
+      Future<NotificationPlatformDatasource> start() async {
+        final started = NotificationPlatformDatasourceImpl(
+          plugin,
+          initializationSettings: const InitializationSettings(),
+        );
+        await started.initialize();
+        return started;
+      }
+
+      setUp(() async {
+        tz.setLocalLocation(berlin);
+        plugin = _FakePlugin(isWindows: isWindows);
+        datasource = await start();
+      });
+
+      TaskNotification milk([int minute = 0]) => (at: DateTime(2100, 1, 2, 15, minute), title: 'Milk', body: 'Body');
+      final bread = (at: DateTime(2100, 1, 3, 9), title: 'Bread', body: 'Body');
+      final passed = (at: DateTime(2020), title: 'Report', body: 'Body');
+
+      int idOf(TaskNotification item) => NotificationPlatformDatasourceImpl.taskNotificationId(
+        tz.TZDateTime(berlin, item.at.year, item.at.month, item.at.day, item.at.hour, item.at.minute),
+        title: item.title,
+        body: item.body,
+      );
+
+      test('schedules each once at its local time, but none in the past', () async {
+        await datasource.scheduleTaskNotifications([bread, milk(), passed]);
+
+        expect(plugin.scheduled.map((item) => item.date), [at(2100, 1, 2, 15), at(2100, 1, 3, 9)]);
+        expect(plugin.scheduled.map((item) => item.repeat), everyElement(isNull));
+      });
+
+      test('changes only what differs', () async {
+        await datasource.scheduleTaskNotifications([milk(), bread]);
+        final calls = plugin.calls;
+
+        await datasource.scheduleTaskNotifications([milk(), bread]);
+        expect(plugin.calls, calls);
+
+        await datasource.scheduleTaskNotifications([milk(30), bread]);
+        expect(plugin.calls, calls + 2);
+        expect(plugin.scheduled.map((item) => item.id).toSet(), {idOf(milk(30)), idOf(bread)});
+      });
+
+      test('an empty list cancels all of them and no other notification', () async {
+        await datasource.scheduleDaily(ScheduledNotification.dayStart, title: 'T', body: 'B', hour: 9, minute: 0);
+        final others = plugin.scheduled.length;
+        await datasource.scheduleTaskNotifications([milk(), bread]);
+
+        await datasource.scheduleTaskNotifications([]);
+
+        expect(plugin.scheduled, hasLength(others));
+        await datasource.scheduleTaskNotifications([milk()]);
+        await datasource.cancelScheduled(ScheduledNotification.dayStart);
+        expect(plugin.scheduled.single.id, idOf(milk()));
+      });
+
+      test('removes on the next start what is no longer wanted', () async {
+        await datasource.scheduleTaskNotifications([milk(), bread]);
+
+        await (await start()).scheduleTaskNotifications([bread]);
+
+        expect(plugin.scheduled.single.id, idOf(bread));
+      });
+
+      test('schedules only the closest ones', () async {
+        const limit = NotificationPlatformDatasourceImpl.maxTaskNotifications;
+        final all = [for (var day = limit + 10; day > 0; day--) (at: DateTime(2100, 1, day), title: 'T', body: 'B')];
+
+        await datasource.scheduleTaskNotifications(all);
+
+        expect(plugin.scheduled, hasLength(limit));
+        expect(plugin.scheduled.last.date, at(2100, 1, limit));
+      });
+
+      if (!isWindows) {
+        test('a shown notification stays until its task is no longer reported', () async {
+          plugin.shown.add(idOf(passed));
+
+          await datasource.scheduleTaskNotifications([passed, milk()]);
+          expect(plugin.shown, {idOf(passed)});
+
+          await datasource.scheduleTaskNotifications([milk()]);
+          expect(plugin.shown, isEmpty);
+        });
+      }
+    });
+  }
+
   group('NotificationPlatformDatasourceImpl without a successful initialize', () {
     late _FakePlugin plugin;
     late NotificationPlatformDatasource datasource;
@@ -494,7 +603,7 @@ void main() {
     Future<void> useEveryOperation() async {
       expect(await datasource.areNotificationsEnabled(), isFalse);
       expect(await datasource.requestNotificationsPermission(), isFalse);
-      expect(await datasource.getLaunchNotification(), isNull);
+      expect(await datasource.getLaunchTarget(), isNull);
       await datasource.showNotification(title: 'Title', body: 'Body', channel: NotificationChannel.general);
       await datasource.scheduleDaily(ScheduledNotification.dayStart, title: 'Title', body: 'Body', hour: 9, minute: 0);
       await datasource.scheduleWeekly(
@@ -505,6 +614,7 @@ void main() {
         hour: 9,
         minute: 0,
       );
+      await datasource.scheduleTaskNotifications([(at: DateTime(2100), title: 'Title', body: 'Body')]);
       await datasource.cancelScheduled(ScheduledNotification.dailyReminder);
     }
 

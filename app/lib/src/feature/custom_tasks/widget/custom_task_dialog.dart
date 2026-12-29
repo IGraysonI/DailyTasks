@@ -1,3 +1,5 @@
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_task_date_field.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_task_time.dart';
 import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_scope.dart';
 import 'package:database/database.dart' show CustomTaskCategoryId, CustomTaskModel;
 import 'package:localization/localization.dart' show Localization;
@@ -37,6 +39,7 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
   late final _title = TextEditingController(text: widget.task?.title);
   late final _description = TextEditingController(text: widget.task?.description);
   final _newCategoryTitle = TextEditingController();
+  late DateTime? _dueAt = widget.task?.dueAt;
   late int _category = (widget.task == null ? widget.categoryId : widget.task!.categoryId) ?? _noCategory;
 
   @override
@@ -45,6 +48,11 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
     _description.dispose();
     _newCategoryTitle.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickTime() async {
+    final dueAt = await pickTaskTime(context, _dueAt);
+    if (dueAt != null && mounted) setState(() => _dueAt = dueAt);
   }
 
   void _submit() {
@@ -60,6 +68,7 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
         task.id,
         title: title,
         description: description,
+        dueAt: _dueAt,
         categoryId: categoryId,
         newCategory: newCategory,
       );
@@ -67,6 +76,7 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
       controller.createTask(
         title: title,
         description: description,
+        dueAt: _dueAt,
         categoryId: categoryId,
         newCategory: newCategory,
       );
@@ -78,6 +88,7 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
   Widget build(BuildContext context) {
     final l = Localization.of(context);
     final isNew = widget.task == null;
+    final dueAt = _dueAt;
     return ArkDialog(
       title: isNew ? l.taskDialogAddTitle : l.taskDialogEditTitle,
       actions: [
@@ -105,6 +116,14 @@ class _CustomTaskDialogState extends State<CustomTaskDialog> {
             TextFormField(
               controller: _description,
               decoration: InputDecoration(labelText: l.taskDialogDescriptionLabel),
+            ),
+            CustomTaskDateField(
+              label: l.customTaskDialogTimeLabel,
+              value: dueAt == null ? null : formatTaskTime(context, dueAt),
+              emptyText: l.customTaskDialogTimeNone,
+              removeTooltip: l.customTaskDialogTimeRemove,
+              onPick: _pickTime,
+              onRemove: () => setState(() => _dueAt = null),
             ),
             DropdownButtonFormField<int>(
               initialValue: _category,

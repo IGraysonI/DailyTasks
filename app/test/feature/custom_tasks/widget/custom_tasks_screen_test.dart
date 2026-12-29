@@ -78,6 +78,49 @@ void main() {
       expect(find.text('Молоко'), findsOneWidget);
     });
 
+    testWidgets('$name: a time is picked for a new task and removed again', (tester) async {
+      await pumpScreen(tester, size);
+      await tester.tap(find.byTooltip('Добавить задачу'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'Молоко');
+
+      Future<void> pickSuggested() async {
+        await tester.tap(find.text('Без времени'));
+        await tester.pumpAndSettle();
+        // The day, then the time.
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.text('ОК'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Без времени'), findsNothing);
+      }
+
+      await pickSuggested();
+      await tester.tap(find.byTooltip('Убрать время'));
+      await tester.pumpAndSettle();
+      await pickSuggested();
+      await tester.tap(dialogButton('ДОБАВИТЬ'));
+      await tester.pumpAndSettle();
+
+      final dueAt = repository.tasks.single.dueAt!;
+      expect(dueAt.minute, 0);
+      expect(dueAt.isAfter(DateTime.now().subtract(const Duration(days: 1))), isTrue);
+    });
+
+    testWidgets('$name: a passed time is red until the task is completed', (tester) async {
+      repository.addTask('Молоко', dueAt: DateTime(2020, 1, 2, 15));
+      await pumpScreen(tester, size);
+      final colors = Theme.of(tester.element(find.byType(CustomTasksScreen))).colorScheme;
+      Color? colorOfTime() => tester.widget<Text>(find.textContaining('2020')).style?.color;
+      expect(colorOfTime(), colors.error);
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Выполненные (1)'));
+      await tester.pumpAndSettle();
+      expect(colorOfTime(), isNot(colors.error));
+    });
+
     testWidgets('$name: an overdue category can be completed and reopened', (tester) async {
       final id = repository.addCategory('Поездка', endDate: DateTime(2020));
       repository.addTask('Билеты', categoryId: id);

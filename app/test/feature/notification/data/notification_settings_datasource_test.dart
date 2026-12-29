@@ -22,6 +22,7 @@ void main() {
         enableDailyTasksNotifications: true,
         enableWeeklyTasksNotifications: false,
         enableDailyReminder: false,
+        enableCustomTaskReminders: false,
         enableWeeklyReminder: true,
         dayStartTime: NotificationTime(0),
         weekStartTime: NotificationTime(7, 5),

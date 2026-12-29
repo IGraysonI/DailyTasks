@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_notification.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:meta/meta.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -22,11 +24,11 @@ abstract interface class NotificationPlatformDatasource {
   /// Whether the platform drops scheduled notifications until the application has shown one directly.
   bool get requiresFirstNotification;
 
-  /// Taps on scheduled notifications while the application runs.
-  Stream<ScheduledNotification> get taps;
+  /// Tasks to open after taps on scheduled notifications while the application runs.
+  Stream<NotificationTarget> get taps;
 
-  /// The scheduled notification whose tap launched the application, if any.
-  Future<ScheduledNotification?> getLaunchNotification();
+  /// Tasks to open when a tap on a scheduled notification launched the application.
+  Future<NotificationTarget?> getLaunchTarget();
 
   /// Whether the platform allows the application to show notifications.
   /// Always `true` on Windows and `false` on other platforms without a supported permission API.
@@ -65,6 +67,10 @@ abstract interface class NotificationPlatformDatasource {
 
   /// Cancel every scheduled occurrence of [notification].
   Future<void> cancelScheduled(ScheduledNotification notification);
+
+  /// Schedule [notifications] about custom tasks, replacing the previous ones; those whose time has passed are not
+  /// shown again. An empty list cancels all of them.
+  Future<void> scheduleTaskNotifications(List<TaskNotification> notifications);
 }
 
 /// What is queued under an id: an occurrence with the same content is not scheduled again.
@@ -90,9 +96,20 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   /// Weekly occurrences scheduled ahead when they are scheduled one by one.
   static const weeklyOccurrences = 5;
 
+  /// Notifications about custom tasks scheduled ahead, the closest ones; the others follow on later starts and changes.
+  static const maxTaskNotifications = 50;
+
+  /// Payload of notifications about custom tasks.
+  @visibleForTesting
+  static const taskPayload = 'customTasks';
+
+  /// Notifications about custom tasks use the ids from here on, [_windowsIdRange] of them, after every
+  /// [ScheduledNotification].
+  static const _firstTaskId = 9 * _windowsIdRange;
+
   final FlutterLocalNotificationsPlugin _plugin;
   final InitializationSettings _initializationSettings;
-  final StreamController<ScheduledNotification> _taps = StreamController<ScheduledNotification>.broadcast();
+  final StreamController<NotificationTarget> _taps = StreamController<NotificationTarget>.broadcast();
   bool _isAvailable = false;
 
   /// Ids queued by an earlier start, read from the platform once: every call to the Windows plugin blocks the UI.
@@ -100,6 +117,9 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   /// Queued occurrences by id; `null` for those of an earlier start, whose content only the id tells.
   final Map<ScheduledNotification, Map<int, _Occurrence?>> _queued = {};
+
+  /// Queued ids of notifications about custom tasks; the value tells whether this start scheduled them.
+  Map<int, bool>? _queuedTasks;
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -113,7 +133,7 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     await _plugin.initialize(
       settings: _initializationSettings,
       onDidReceiveNotificationResponse: (response) {
-        if (scheduledNotificationFromPayload(response.payload) case final notification?) _taps.add(notification);
+        if (targetFromPayload(response.payload) case final target?) _taps.add(target);
       },
     );
     if (_android case final android?) {
@@ -133,20 +153,26 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
   bool get requiresFirstNotification => _isAvailable && _isWindows;
 
   @override
-  Stream<ScheduledNotification> get taps => _taps.stream;
+  Stream<NotificationTarget> get taps => _taps.stream;
 
   @override
-  Future<ScheduledNotification?> getLaunchNotification() async {
+  Future<NotificationTarget?> getLaunchTarget() async {
     if (!_isAvailable) return null;
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details == null || !details.didNotificationLaunchApp) return null;
-    return scheduledNotificationFromPayload(details.notificationResponse?.payload);
+    return targetFromPayload(details.notificationResponse?.payload);
   }
 
-  /// The scheduled notification a payload names; `null` for notifications without a target.
+  /// The tasks a notification with [payload] opens; `null` for notifications without a target.
   @visibleForTesting
-  static ScheduledNotification? scheduledNotificationFromPayload(String? payload) =>
-      payload == null ? null : ScheduledNotification.values.asNameMap()[payload];
+  static NotificationTarget? targetFromPayload(String? payload) => switch (payload) {
+    null => null,
+    taskPayload => NotificationTarget.custom,
+    _ => switch (ScheduledNotification.values.asNameMap()[payload]) {
+      final notification? => NotificationTarget.ofCycle(notification.cycle),
+      null => null,
+    },
+  };
 
   @override
   Future<bool> areNotificationsEnabled() async {
@@ -219,11 +245,61 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
 
   Future<Map<int, _Occurrence?>> _queuedOccurrences(ScheduledNotification notification) async =>
       _queued[notification] ??= {
-        for (final id in _idsOfEarlierStart ??= [
-          for (final request in await _plugin.pendingNotificationRequests()) request.id,
-        ])
+        for (final id in await _earlierIds())
           if (_belongsTo(notification, id)) id: null,
       };
+
+  Future<List<int>> _earlierIds() async => _idsOfEarlierStart ??= [
+    for (final request in await _plugin.pendingNotificationRequests()) request.id,
+  ];
+
+  @override
+  Future<void> scheduleTaskNotifications(List<TaskNotification> notifications) async {
+    if (!_isAvailable || (_android == null && !_isWindows)) return;
+    final now = tz.TZDateTime.now(tz.local);
+    final byDate = [
+      for (final (:at, :title, :body) in notifications)
+        (date: tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute), title: title, body: body),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    final passed = {
+      for (final item in byDate)
+        if (!item.date.isAfter(now)) taskNotificationId(item.date, title: item.title, body: item.body),
+    };
+    final upcoming = {
+      for (final item in byDate.where((item) => item.date.isAfter(now)).take(maxTaskNotifications))
+        taskNotificationId(item.date, title: item.title, body: item.body): item,
+    };
+    final queued = _queuedTasks ??= {
+      for (final id in await _earlierIds())
+        if (_isTaskId(id)) id: false,
+    };
+    for (final MapEntry(key: id, value: item) in upcoming.entries) {
+      // The id tells the content. Android schedules again once after a start, see [_schedule].
+      if (queued[id] case final isOfThisStart? when _isWindows || isOfThisStart) continue;
+      await _plugin.zonedSchedule(
+        id: id,
+        title: item.title,
+        body: item.body,
+        scheduledDate: item.date,
+        notificationDetails: NotificationChannel.customTasks.details,
+        payload: taskPayload,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+      queued[id] = true;
+      await _letUiRun();
+    }
+    // A shown notification stays as long as its task is unfinished.
+    final outdated = {
+      ...queued.keys,
+      for (final shown in await _android?.getActiveNotifications() ?? const <ActiveNotification>[])
+        if (shown.id case final id? when _isTaskId(id)) id,
+    }.difference({...upcoming.keys, ...passed});
+    for (final id in outdated) {
+      await _plugin.cancel(id: id);
+      queued.remove(id);
+      await _letUiRun();
+    }
+  }
 
   /// Ids of [notification] in the Android notification shade; cancelling dismisses them.
   /// Windows does not report shown toasts of an application that is not MSIX-packaged.
@@ -333,17 +409,31 @@ final class NotificationPlatformDatasourceImpl implements NotificationPlatformDa
     required String title,
     required String body,
   }) {
-    // FNV-1a: `String.hashCode` may differ between runs.
-    var hash = 0x811c9dc5;
-    for (final unit in '${date.millisecondsSinceEpoch}\n$title\n$body'.codeUnits) {
-      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
-    }
+    final hash = _contentHash(date, title, body);
     return notification.id * _windowsIdRange +
         hash % (_windowsIdRange ~/ 100) * 100 +
         occurrenceId(notification, date) % 100;
   }
 
-  /// Ids of one notification on Windows; 21 notifications fit into the 32 bits of an id.
+  /// Id of a notification about a custom task: it follows from the time and the texts, so an unchanged one is
+  /// recognised, also after a start.
+  @visibleForTesting
+  static int taskNotificationId(tz.TZDateTime date, {required String title, required String body}) =>
+      _firstTaskId + _contentHash(date, title, body) % _windowsIdRange;
+
+  static bool _isTaskId(int id) => id ~/ _windowsIdRange == _firstTaskId ~/ _windowsIdRange;
+
+  /// FNV-1a: `String.hashCode` may differ between runs.
+  static int _contentHash(tz.TZDateTime date, String title, String body) {
+    var hash = 0x811c9dc5;
+    for (final unit in '${date.millisecondsSinceEpoch}\n$title\n$body'.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash;
+  }
+
+  /// Ids of one notification on Windows; 21 ranges fit into the 32 bits of an id, and [taskNotificationId] uses the
+  /// ninth.
   static const _windowsIdRange = 100000000;
 
   /// Includes the ids of [occurrenceId] on Windows, where earlier versions used them.

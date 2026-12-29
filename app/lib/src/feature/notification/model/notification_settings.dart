@@ -14,6 +14,7 @@ class NotificationSettings with Diagnosticable {
     this.enableWeeklyTasksNotifications,
     this.enableDailyReminder,
     this.enableWeeklyReminder,
+    this.enableCustomTaskReminders,
     this.dayStartTime,
     this.weekStartTime,
     this.dailyReminderTimes,
@@ -40,6 +41,7 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyTasksNotifications: true,
     enableDailyReminder: true,
     enableWeeklyReminder: true,
+    enableCustomTaskReminders: true,
     dayStartTime: defaultDayStartTime,
     weekStartTime: defaultWeekStartTime,
     dailyReminderTimes: defaultDailyReminderTimes,
@@ -58,6 +60,9 @@ class NotificationSettings with Diagnosticable {
 
   /// Enable the reminder about incomplete weekly tasks.
   final bool? enableWeeklyReminder;
+
+  /// Enable the reminders about custom tasks and the end dates of their categories.
+  final bool? enableCustomTaskReminders;
 
   /// Time of the start of day notification.
   final NotificationTime? dayStartTime;
@@ -90,6 +95,7 @@ class NotificationSettings with Diagnosticable {
     bool? enableWeeklyTasksNotifications,
     bool? enableDailyReminder,
     bool? enableWeeklyReminder,
+    bool? enableCustomTaskReminders,
     NotificationTime? dayStartTime,
     NotificationTime? weekStartTime,
     List<NotificationTime>? dailyReminderTimes,
@@ -101,6 +107,7 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyTasksNotifications: enableWeeklyTasksNotifications ?? this.enableWeeklyTasksNotifications,
     enableDailyReminder: enableDailyReminder ?? this.enableDailyReminder,
     enableWeeklyReminder: enableWeeklyReminder ?? this.enableWeeklyReminder,
+    enableCustomTaskReminders: enableCustomTaskReminders ?? this.enableCustomTaskReminders,
     dayStartTime: dayStartTime ?? this.dayStartTime,
     weekStartTime: weekStartTime ?? this.weekStartTime,
     dailyReminderTimes: dailyReminderTimes ?? this.dailyReminderTimes,
@@ -117,6 +124,7 @@ class NotificationSettings with Diagnosticable {
         other.enableWeeklyTasksNotifications == enableWeeklyTasksNotifications &&
         other.enableDailyReminder == enableDailyReminder &&
         other.enableWeeklyReminder == enableWeeklyReminder &&
+        other.enableCustomTaskReminders == enableCustomTaskReminders &&
         other.dayStartTime == dayStartTime &&
         other.weekStartTime == weekStartTime &&
         listEquals(other.dailyReminderTimes, dailyReminderTimes) &&
@@ -131,6 +139,7 @@ class NotificationSettings with Diagnosticable {
     enableWeeklyTasksNotifications,
     enableDailyReminder,
     enableWeeklyReminder,
+    enableCustomTaskReminders,
     dayStartTime,
     weekStartTime,
     Object.hashAll(dailyReminderTimes ?? const []),
@@ -146,6 +155,7 @@ class NotificationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<bool>('enableWeeklyTasksNotifications', enableWeeklyTasksNotifications))
       ..add(DiagnosticsProperty<bool>('enableDailyReminder', enableDailyReminder))
       ..add(DiagnosticsProperty<bool>('enableWeeklyReminder', enableWeeklyReminder))
+      ..add(DiagnosticsProperty<bool>('enableCustomTaskReminders', enableCustomTaskReminders))
       ..add(DiagnosticsProperty<NotificationTime>('dayStartTime', dayStartTime))
       ..add(DiagnosticsProperty<NotificationTime>('weekStartTime', weekStartTime))
       ..add(IterableProperty<NotificationTime>('dailyReminderTimes', dailyReminderTimes))

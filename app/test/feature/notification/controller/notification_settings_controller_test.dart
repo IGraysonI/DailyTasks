@@ -4,10 +4,14 @@ import 'dart:ui' show Locale;
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
 import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_reminder_kind.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_notification.dart';
+import 'package:daily_tasks/src/feature/notification/model/task_reminder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -53,6 +57,7 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => repository.cancelScheduled(any())).thenAnswer((_) async {});
+    when(() => repository.scheduleTaskNotifications(any())).thenAnswer((_) async {});
     controller = NotificationSettingsController(notificationRepository: repository, now: () => _now);
   });
 
@@ -625,44 +630,44 @@ void main() {
   });
 
   group('NotificationSettingsController.listenToTaps', () {
-    late StreamController<ScheduledNotification> taps;
+    late StreamController<NotificationTarget> taps;
 
     setUp(() {
-      taps = StreamController<ScheduledNotification>.broadcast();
+      taps = StreamController<NotificationTarget>.broadcast();
       when(() => repository.taps).thenAnswer((_) => taps.stream);
-      when(() => repository.getLaunchNotification()).thenAnswer((_) async => null);
+      when(() => repository.getLaunchTarget()).thenAnswer((_) async => null);
     });
 
     tearDown(() => taps.close());
 
-    test('opens the cycle of the notification that launched the application once', () async {
-      when(() => repository.getLaunchNotification()).thenAnswer((_) async => ScheduledNotification.weeklyReminder);
+    test('opens the tasks of the notification that launched the application once', () async {
+      when(() => repository.getLaunchTarget()).thenAnswer((_) async => NotificationTarget.weekly);
 
       controller.listenToTaps();
       await pumpEventQueue();
-      expect(controller.state.openCycle, TaskCycle.weekly);
+      expect(controller.state.openTarget, NotificationTarget.weekly);
 
       when(() => repository.areNotificationsEnabled()).thenAnswer((_) async => true);
       controller.refreshPermissionStatus();
       await pumpEventQueue();
-      expect(controller.state.openCycle, isNull);
+      expect(controller.state.openTarget, isNull);
     });
 
     test('opens nothing when the application was not launched by a notification', () async {
       controller.listenToTaps();
       await pumpEventQueue();
 
-      expect(controller.state.openCycle, isNull);
+      expect(controller.state.openTarget, isNull);
     });
 
-    test('opens the cycle of a notification tapped while the application runs', () async {
+    test('opens the tasks of a notification tapped while the application runs', () async {
       controller.listenToTaps();
       await pumpEventQueue();
 
-      taps.add(ScheduledNotification.dayStart);
+      taps.add(NotificationTarget.daily);
       await pumpEventQueue();
 
-      expect(controller.state.openCycle, TaskCycle.daily);
+      expect(controller.state.openTarget, NotificationTarget.daily);
     });
 
     test('reads the launch notification and subscribes only on the first call', () async {
@@ -671,7 +676,7 @@ void main() {
         ..listenToTaps();
       await pumpEventQueue();
 
-      verify(() => repository.getLaunchNotification()).called(1);
+      verify(() => repository.getLaunchTarget()).called(1);
       verify(() => repository.taps).called(1);
     });
 
@@ -972,6 +977,97 @@ void main() {
 
       expect(controller.state.shouldRequestPermission, isFalse);
       verifyNever(() => repository.areNotificationsEnabled());
+    });
+  });
+
+  group('NotificationSettingsController.updateTaskReminders', () {
+    final task = TaskReminder(kind: TaskReminderKind.task, title: 'Milk', at: DateTime(2027, 1, 2, 15));
+    final categoryEnd = TaskReminder(kind: TaskReminderKind.categoryEnd, title: 'Shopping', at: DateTime(2027, 1, 3));
+    const taskBody = 'Пора выполнить задачу.';
+    const categoryBody = 'Сегодня последний день категории.';
+
+    List<List<TaskNotification>> scheduled() =>
+        verify(() => repository.scheduleTaskNotifications(captureAny())).captured.cast<List<TaskNotification>>();
+
+    Future<void> report(List<TaskReminder> reminders) async {
+      controller.updateTaskReminders(reminders);
+      await pumpEventQueue();
+    }
+
+    test('schedules tasks at their time and categories at the start of day time', () async {
+      await check(isGranted: true, stored: const NotificationSettings(dayStartTime: NotificationTime(7, 30)));
+
+      await report([
+        task,
+        TaskReminder(kind: TaskReminderKind.task, title: 'Bread', description: 'Rye', at: DateTime(2027, 1, 2, 16)),
+        categoryEnd,
+      ]);
+
+      expect(scheduled().single, [
+        (at: DateTime(2027, 1, 2, 15), title: 'Milk', body: taskBody),
+        (at: DateTime(2027, 1, 2, 16), title: 'Bread', body: 'Rye'),
+        (at: DateTime(2027, 1, 3, 7, 30), title: 'Shopping', body: categoryBody),
+      ]);
+    });
+
+    test('keeps the queue until reminders are reported, and ignores an unchanged report', () async {
+      await check(isGranted: true);
+      verifyNever(() => repository.scheduleTaskNotifications(any()));
+
+      await report([task]);
+      await report([task]);
+      expect(scheduled(), hasLength(1));
+    });
+
+    test('schedules reminders reported before the settings are loaded once they are', () async {
+      await report([task]);
+      verifyNever(() => repository.scheduleTaskNotifications(any()));
+
+      await check(isGranted: true);
+      expect(scheduled().single, hasLength(1));
+    });
+
+    test('cancels them when turned off and schedules them again when turned on', () async {
+      await check(isGranted: true);
+      await report([task]);
+      scheduled();
+
+      controller.updateNotificationSettings(enableCustomTaskReminders: false);
+      await pumpEventQueue();
+      expect(scheduled().single, isEmpty);
+
+      await report([task, categoryEnd]);
+      expect(scheduled().single, isEmpty);
+
+      controller.updateNotificationSettings(enableCustomTaskReminders: true);
+      await pumpEventQueue();
+      expect(scheduled().single, hasLength(2));
+    });
+
+    test('uses the new start of day time and language', () async {
+      await check(isGranted: true);
+      await report([categoryEnd]);
+      scheduled();
+
+      controller.updateNotificationSettings(dayStartTime: const NotificationTime(8));
+      await pumpEventQueue();
+      expect(scheduled().single.single.at, DateTime(2027, 1, 3, 8));
+
+      controller.updateLocale(const Locale('en'));
+      await pumpEventQueue();
+      expect(scheduled().single.single.body, 'Today is the last day of this category.');
+    });
+
+    test('tries again on the next report after a failure', () async {
+      await check(isGranted: true);
+      when(() => repository.scheduleTaskNotifications(any())).thenThrow(Exception('failed'));
+      await report([task]);
+      expect(controller.state.error, isNotNull);
+
+      when(() => repository.scheduleTaskNotifications(any())).thenAnswer((_) async {});
+      await report([task]);
+      expect(controller.state.error, isNull);
+      expect(scheduled(), hasLength(2));
     });
   });
 }

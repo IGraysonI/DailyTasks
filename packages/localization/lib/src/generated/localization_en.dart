@@ -245,6 +245,12 @@ class LocalizationEn extends Localization {
   String get settingsWeeklyReminderDescription => 'On Sunday while weekly tasks are unfinished.';
 
   @override
+  String get settingsCustomReminders => 'Custom task reminders';
+
+  @override
+  String get settingsCustomRemindersDescription => 'At the time set in a task and on the last day of a category.';
+
+  @override
   String get settingsAddReminderTime => 'Add time';
 
   @override
@@ -310,6 +316,12 @@ class LocalizationEn extends Localization {
 
   @override
   String get notificationWeeklyReminderBody => 'You have unfinished weekly tasks.';
+
+  @override
+  String get notificationTaskBody => 'It is time for this task.';
+
+  @override
+  String get notificationCategoryEndBody => 'Today is the last day of this category.';
 
   @override
   String get notificationFirstTitle => 'Notifications are on';
@@ -401,6 +413,15 @@ class LocalizationEn extends Localization {
 
   @override
   String get customTasksChangeDate => 'Change date';
+
+  @override
+  String get customTaskDialogTimeLabel => 'When';
+
+  @override
+  String get customTaskDialogTimeNone => 'No time';
+
+  @override
+  String get customTaskDialogTimeRemove => 'Remove the time';
 
   @override
   String get customTaskDialogCategoryLabel => 'Category';

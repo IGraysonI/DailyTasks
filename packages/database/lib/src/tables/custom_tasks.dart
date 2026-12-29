@@ -12,6 +12,9 @@ class CustomTasks extends BaseSchema {
 
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
 
+  /// Wall clock time stored as UTC, so 15:00 stays 15:00 in every time zone; `null` for a task without a time.
+  DateTimeColumn get dueAt => dateTime().nullable()();
+
   /// `null` for a task without a category.
   IntColumn get categoryId => integer().nullable().references(CustomTaskCategories, #id)();
 }

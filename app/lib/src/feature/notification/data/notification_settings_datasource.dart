@@ -63,6 +63,11 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     key: '$key.enableWeeklyReminder',
   );
 
+  late final _enableCustomTaskReminders = BoolPreferencesEntry(
+    sharedPreferences: sharedPreferences,
+    key: '$key.enableCustomTaskReminders',
+  );
+
   // Times are stored as minutes since midnight.
   late final _dayStartTime = IntPreferencesEntry(
     sharedPreferences: sharedPreferences,
@@ -122,6 +127,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     final enableWeeklyTasksNotifications = await _enableWeeklyTasksNotifications.read();
     final enableDailyReminder = await _enableDailyReminder.read();
     final enableWeeklyReminder = await _enableWeeklyReminder.read();
+    final enableCustomTaskReminders = await _enableCustomTaskReminders.read();
     final dayStartTime = NotificationTime.fromMinutesOfDay(await _dayStartTime.read());
     final weekStartTime = NotificationTime.fromMinutesOfDay(await _weekStartTime.read());
     final dailyReminderTimes = await _readTimes(_dailyReminderTimes, _dailyReminderTime);
@@ -132,6 +138,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
         enableWeeklyTasksNotifications == null &&
         enableDailyReminder == null &&
         enableWeeklyReminder == null &&
+        enableCustomTaskReminders == null &&
         dayStartTime == null &&
         weekStartTime == null &&
         dailyReminderTimes == null &&
@@ -145,6 +152,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
       enableWeeklyTasksNotifications: enableWeeklyTasksNotifications,
       enableDailyReminder: enableDailyReminder,
       enableWeeklyReminder: enableWeeklyReminder,
+      enableCustomTaskReminders: enableCustomTaskReminders,
       dayStartTime: dayStartTime,
       weekStartTime: weekStartTime,
       dailyReminderTimes: dailyReminderTimes,
@@ -160,6 +168,7 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     _enableWeeklyTasksNotifications.remove(),
     _enableDailyReminder.remove(),
     _enableWeeklyReminder.remove(),
+    _enableCustomTaskReminders.remove(),
     _dayStartTime.remove(),
     _weekStartTime.remove(),
     _dailyReminderTime.remove(),
@@ -183,6 +192,9 @@ class NotificationSettingsPersistedEntry extends SharedPreferencesEntry<Notifica
     }
     if (value.enableWeeklyReminder != null) {
       await _enableWeeklyReminder.set(value.enableWeeklyReminder!);
+    }
+    if (value.enableCustomTaskReminders != null) {
+      await _enableCustomTaskReminders.set(value.enableCustomTaskReminders!);
     }
     if (value.dayStartTime != null) {
       await _dayStartTime.set(value.dayStartTime!.minutesOfDay);

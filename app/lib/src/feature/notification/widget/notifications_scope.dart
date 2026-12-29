@@ -2,7 +2,7 @@ import 'package:control/control.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/router/enum/home_tab.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
-import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
+import 'package:daily_tasks/src/feature/notification/enum/notification_target.dart';
 import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,11 +84,12 @@ class _NotificationsScopeState extends State<NotificationsScope> {
 
   /* #endregion */
 
-  /// Return to the home screen, closing screens and dialogs above it, and select the tab of [cycle].
-  void _openTasks(TaskCycle cycle) {
-    final tab = switch (cycle) {
-      TaskCycle.daily => HomeTab.daily,
-      TaskCycle.weekly => HomeTab.weekly,
+  /// Return to the home screen, closing screens and dialogs above it, and select the tab of [target].
+  void _openTasks(NotificationTarget target) {
+    final tab = switch (target) {
+      NotificationTarget.daily => HomeTab.daily,
+      NotificationTarget.weekly => HomeTab.weekly,
+      NotificationTarget.custom => HomeTab.custom,
     };
     final octopus = Octopus.instance;
     Future<void>(() async {
@@ -102,7 +103,7 @@ class _NotificationsScopeState extends State<NotificationsScope> {
     controller: _notificationSettingsController,
     listener: (context, controller, previous, current) {
       if (current.isIdle && current.shouldRequestPermission) NotificationRequestDialog.show(this.context);
-      if (current.openCycle case final cycle?) _openTasks(cycle);
+      if (current.openTarget case final target?) _openTasks(target);
     },
     builder: (context, state, child) => _InheritedNotifications(
       controller: _notificationSettingsController,

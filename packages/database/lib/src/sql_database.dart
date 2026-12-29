@@ -43,7 +43,7 @@ class SqlDatabase extends _$SqlDatabase {
   /// Version of the database schema. Raising it needs a step in [migration] that keeps the data of the user, and a
   /// test in `sql_database_migration_test.dart`.
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,7 +56,10 @@ class SqlDatabase extends _$SqlDatabase {
       if (from < 14) return _recreateDb(m);
       if (from < 15) {
         await m.createTable(customTaskCategories);
+        // Already with the columns of the later versions.
         await m.createTable(customTasks);
+      } else if (from < 16) {
+        await m.addColumn(customTasks, customTasks.dueAt);
       }
     },
   );

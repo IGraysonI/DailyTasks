@@ -23,6 +23,14 @@ enum NotificationChannel {
     importance: Importance.high,
   ),
 
+  /// Reminders about custom tasks and their categories.
+  customTasks(
+    id: 'custom_tasks',
+    name: 'Custom tasks',
+    description: 'Reminders about custom tasks and the end dates of categories',
+    importance: Importance.high,
+  ),
+
   /// Service and test notifications.
   general(
     id: 'general',

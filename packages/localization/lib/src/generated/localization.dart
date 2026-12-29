@@ -530,6 +530,18 @@ abstract class Localization {
   /// **'В воскресенье, пока еженедельные задачи не выполнены.'**
   String get settingsWeeklyReminderDescription;
 
+  /// Title of the setting for reminders about custom tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминания о своих задачах'**
+  String get settingsCustomReminders;
+
+  /// Subtitle of the setting for reminders about custom tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Во время, указанное в задаче, и в последний день категории.'**
+  String get settingsCustomRemindersDescription;
+
   /// Button that adds one more reminder time
   ///
   /// In ru, this message translates to:
@@ -661,6 +673,18 @@ abstract class Localization {
   /// In ru, this message translates to:
   /// **'У вас есть невыполненные еженедельные задачи.'**
   String get notificationWeeklyReminderBody;
+
+  /// Text of the reminder about a custom task without a description; its title is the task
+  ///
+  /// In ru, this message translates to:
+  /// **'Пора выполнить задачу.'**
+  String get notificationTaskBody;
+
+  /// Text of the notification on the end date of a category; its title is the category
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня последний день категории.'**
+  String get notificationCategoryEndBody;
 
   /// Title of the notification shown once on the first start on Windows
   ///
@@ -799,6 +823,24 @@ abstract class Localization {
   /// In ru, this message translates to:
   /// **'Изменить дату'**
   String get customTasksChangeDate;
+
+  /// Field with the day and time of a custom task
+  ///
+  /// In ru, this message translates to:
+  /// **'Когда'**
+  String get customTaskDialogTimeLabel;
+
+  /// Shown in the time field of a custom task without a time
+  ///
+  /// In ru, this message translates to:
+  /// **'Без времени'**
+  String get customTaskDialogTimeNone;
+
+  /// Tooltip of the button that removes the time of a custom task
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать время'**
+  String get customTaskDialogTimeRemove;
 
   /// Category field of the task dialog
   ///

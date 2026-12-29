@@ -15,6 +15,7 @@ class CustomTaskModel {
     required this.description,
     required this.isCompleted,
     required this.categoryId,
+    required this.dueAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -25,6 +26,7 @@ class CustomTaskModel {
     required this.title,
     required this.description,
     this.categoryId,
+    this.dueAt,
     this.isCompleted = false,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -33,22 +35,27 @@ class CustomTaskModel {
        updatedAt = updatedAt ?? DateTime.now();
 
   /// Creates a [CustomTaskModel] from a [CustomTask] table instance.
-  factory CustomTaskModel.fromTable(CustomTask data) => CustomTaskModel(
-    id: data.id,
-    title: data.title,
-    description: data.description,
-    isCompleted: data.isCompleted,
-    categoryId: data.categoryId,
-    createdAt: data.createdAt,
-    updatedAt: data.updatedAt,
-  );
+  factory CustomTaskModel.fromTable(CustomTask data) {
+    final dueAt = data.dueAt?.toUtc();
+    return CustomTaskModel(
+      id: data.id,
+      title: data.title,
+      description: data.description,
+      isCompleted: data.isCompleted,
+      categoryId: data.categoryId,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      dueAt: dueAt == null ? null : DateTime(dueAt.year, dueAt.month, dueAt.day, dueAt.hour, dueAt.minute),
+    );
+  }
 
-  /// Copy with method; [description] and [categoryId] are functions, so they can also be cleared with `() => null`.
+  /// Copy with method; [description], [categoryId] and [dueAt] are functions, so they can also be cleared with `() => null`.
   CustomTaskModel copyWith({
     String? title,
     String? Function()? description,
     bool? isCompleted,
     CustomTaskCategoryId? Function()? categoryId,
+    DateTime? Function()? dueAt,
     DateTime? updatedAt,
   }) => CustomTaskModel(
     id: id,
@@ -56,6 +63,7 @@ class CustomTaskModel {
     description: description == null ? this.description : description(),
     isCompleted: isCompleted ?? this.isCompleted,
     categoryId: categoryId == null ? this.categoryId : categoryId(),
+    dueAt: dueAt == null ? this.dueAt : dueAt(),
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -74,6 +82,9 @@ class CustomTaskModel {
 
   /// The category of the task; `null` when it has none.
   final CustomTaskCategoryId? categoryId;
+
+  /// When the task is due, in local time to the minute; `null` when it has no time.
+  final DateTime? dueAt;
 
   /// The date and time the task was created.
   final DateTime createdAt;

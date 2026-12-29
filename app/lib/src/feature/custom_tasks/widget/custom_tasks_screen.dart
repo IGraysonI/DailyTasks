@@ -30,7 +30,8 @@ class CustomTasksScreen extends StatefulWidget {
 
 class _CustomTasksScreenState extends State<CustomTasksScreen> with AutomaticKeepAliveClientMixin {
   late final AppLifecycleListener _lifecycleListener;
-  Timer? _midnight;
+  Timer? _refreshTimer;
+  DateTime? _refreshAt;
   _Selection _selection = const _All();
 
   @override
@@ -40,26 +41,31 @@ class _CustomTasksScreenState extends State<CustomTasksScreen> with AutomaticKee
   void initState() {
     super.initState();
     _lifecycleListener = AppLifecycleListener(onResume: _refreshDates);
-    _waitForMidnight();
   }
 
   @override
   void dispose() {
-    _midnight?.cancel();
+    _refreshTimer?.cancel();
     _lifecycleListener.dispose();
     super.dispose();
   }
 
-  /// End dates are shown relative to today, so a new day changes them.
+  /// End dates are shown relative to today and a task turns red when its time comes, so both change with time.
   void _refreshDates() {
+    _refreshAt = null;
     setState(() {});
-    _waitForMidnight();
   }
 
-  void _waitForMidnight() {
+  /// Rebuild when the next task becomes due, at the latest at midnight.
+  void _scheduleRefresh(CustomTasksState state) {
     final now = DateTime.now();
-    _midnight?.cancel();
-    _midnight = Timer(DateTime(now.year, now.month, now.day + 1).difference(now), _refreshDates);
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    final dueAt = state.nextDueAt(now);
+    final refreshAt = dueAt != null && dueAt.isBefore(midnight) ? dueAt : midnight;
+    if (refreshAt == _refreshAt) return;
+    _refreshAt = refreshAt;
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(refreshAt.difference(now), _refreshDates);
   }
 
   @override
@@ -68,19 +74,22 @@ class _CustomTasksScreenState extends State<CustomTasksScreen> with AutomaticKee
     return StateConsumer<CustomTasksController, CustomTasksState>(
       controller: CustomTasksScope.controller(context),
       listener: StateListenerUtil.defaultStateListener,
-      builder: (context, state, _) => IgnorePointer(
-        ignoring: state.isProcessing,
-        child: LayoutBuilder(
-          // The same rule as in ArkMissionsLayout.
-          builder: (context, constraints) => constraints.maxWidth >= constraints.maxHeight
-              ? _Grid(state)
-              : _GroupedList(
-                  state,
-                  selection: _selection,
-                  onSelected: (selection) => setState(() => _selection = selection),
-                ),
-        ),
-      ),
+      builder: (context, state, _) {
+        _scheduleRefresh(state);
+        return IgnorePointer(
+          ignoring: state.isProcessing,
+          child: LayoutBuilder(
+            // The same rule as in ArkMissionsLayout.
+            builder: (context, constraints) => constraints.maxWidth >= constraints.maxHeight
+                ? _Grid(state)
+                : _GroupedList(
+                    state,
+                    selection: _selection,
+                    onSelected: (selection) => setState(() => _selection = selection),
+                  ),
+          ),
+        );
+      },
     );
   }
 }

@@ -33,19 +33,22 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
     required String? description,
     CustomTaskCategoryId? categoryId,
     String? newCategory,
+    DateTime? dueAt,
   }) => change(
     'create custom task',
     () => _repository.createTask(
-      CustomTaskModel.create(title: title, description: description, categoryId: categoryId),
+      CustomTaskModel.create(title: title, description: description, categoryId: categoryId, dueAt: dueAt),
       newCategory: newCategory,
     ),
   );
 
   /// Change a task and move it to the category [categoryId], or to a new category named [newCategory].
+  /// Without [dueAt] it has no time.
   void updateTask(
     CustomTaskId taskId, {
     required String title,
     required String? description,
+    required DateTime? dueAt,
     CustomTaskCategoryId? categoryId,
     String? newCategory,
   }) => change('update custom task', () async {
@@ -55,6 +58,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
         title: title,
         description: () => description,
         categoryId: () => categoryId,
+        dueAt: () => dueAt,
         updatedAt: DateTime.now(),
       ),
       newCategory: newCategory,

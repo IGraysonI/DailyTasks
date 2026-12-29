@@ -245,6 +245,12 @@ class LocalizationRu extends Localization {
   String get settingsWeeklyReminderDescription => 'В воскресенье, пока еженедельные задачи не выполнены.';
 
   @override
+  String get settingsCustomReminders => 'Напоминания о своих задачах';
+
+  @override
+  String get settingsCustomRemindersDescription => 'Во время, указанное в задаче, и в последний день категории.';
+
+  @override
   String get settingsAddReminderTime => 'Добавить время';
 
   @override
@@ -309,6 +315,12 @@ class LocalizationRu extends Localization {
 
   @override
   String get notificationWeeklyReminderBody => 'У вас есть невыполненные еженедельные задачи.';
+
+  @override
+  String get notificationTaskBody => 'Пора выполнить задачу.';
+
+  @override
+  String get notificationCategoryEndBody => 'Сегодня последний день категории.';
 
   @override
   String get notificationFirstTitle => 'Уведомления включены';
@@ -401,6 +413,15 @@ class LocalizationRu extends Localization {
 
   @override
   String get customTasksChangeDate => 'Изменить дату';
+
+  @override
+  String get customTaskDialogTimeLabel => 'Когда';
+
+  @override
+  String get customTaskDialogTimeNone => 'Без времени';
+
+  @override
+  String get customTaskDialogTimeRemove => 'Убрать время';
 
   @override
   String get customTaskDialogCategoryLabel => 'Категория';

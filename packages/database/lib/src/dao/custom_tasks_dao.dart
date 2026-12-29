@@ -25,6 +25,7 @@ final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase
       title: task.title,
       description: Value(task.description),
       isCompleted: Value(task.isCompleted),
+      dueAt: Value(_storedTime(task.dueAt)),
       categoryId: Value(task.categoryId),
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
@@ -38,6 +39,7 @@ final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase
       title: Value(task.title),
       description: Value(task.description),
       isCompleted: Value(task.isCompleted),
+      dueAt: Value(_storedTime(task.dueAt)),
       categoryId: Value(task.categoryId),
       updatedAt: Value(task.updatedAt),
     ),
@@ -56,4 +58,7 @@ final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase
       await (update(table)..where((tbl) => tbl.categoryId.equals(categoryId))).write(
         const CustomTasksCompanion(categoryId: Value(null)),
       );
+
+  static DateTime? _storedTime(DateTime? time) =>
+      time == null ? null : DateTime.utc(time.year, time.month, time.day, time.hour, time.minute);
 }

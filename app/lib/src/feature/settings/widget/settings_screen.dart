@@ -246,6 +246,14 @@ class _NotificationSettings extends StatelessWidget {
             onTimesChanged: ({add, remove}) =>
                 controller.updateReminderTimes(TaskCycle.weekly, remove: remove, add: add),
           ),
+          ListTile(
+            title: Text(Localization.of(context).settingsCustomReminders),
+            subtitle: Text(Localization.of(context).settingsCustomRemindersDescription),
+            trailing: Switch(
+              value: settings.enableCustomTaskReminders ?? true,
+              onChanged: (value) => controller.updateNotificationSettings(enableCustomTaskReminders: value),
+            ),
+          ),
         ],
       ),
     );

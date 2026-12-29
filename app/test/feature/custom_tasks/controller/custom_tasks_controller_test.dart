@@ -6,12 +6,13 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockCustomTasksRepository extends Mock implements CustomTasksRepository {}
 
-CustomTaskModel _task(int id, {int? categoryId, bool isCompleted = false}) => CustomTaskModel(
+CustomTaskModel _task(int id, {int? categoryId, bool isCompleted = false, DateTime? dueAt}) => CustomTaskModel(
   id: id,
   title: 'Task $id',
   description: 'Description',
   isCompleted: isCompleted,
   categoryId: categoryId,
+  dueAt: dueAt,
   createdAt: DateTime(2026),
   updatedAt: DateTime(2026),
 );
@@ -80,7 +81,7 @@ void main() {
     });
 
     test('updateTask clears the description and the category', () async {
-      controller.updateTask(1, title: 'New', description: null);
+      controller.updateTask(1, title: 'New', description: null, dueAt: null);
       await pumpEventQueue();
 
       final task = updatedTask();
@@ -146,6 +147,44 @@ void main() {
       expect(state.openTasks.map((task) => task.id), [1, 2]);
       expect(state.tasksOf(null).single.id, 1);
       expect(state.tasksOf(13).single.id, 3);
+    });
+  });
+
+  group('CustomTasksController times', () {
+    test('a time is set, kept when the task is completed and removed', () async {
+      final dueAt = DateTime(2027, 1, 2, 15);
+      controller.createTask(title: 'Milk', description: null, dueAt: dueAt);
+      await pumpEventQueue();
+      final created = verify(() => repository.createTask(captureAny())).captured.single as CustomTaskModel;
+      expect(created.dueAt, dueAt);
+
+      when(() => repository.getTaskById(1)).thenAnswer((_) async => _task(1, dueAt: dueAt));
+      controller.toggleTask(1);
+      await pumpEventQueue();
+      expect(updatedTask().dueAt, dueAt);
+
+      controller.updateTask(1, title: 'Milk', description: null, dueAt: null);
+      await pumpEventQueue();
+      expect(updatedTask().dueAt, isNull);
+    });
+
+    test('unfinished tasks with a time come first, the closest on top', () {
+      final now = DateTime(2027, 1, 2, 12);
+      final state = CustomTasksState.idle(
+        tasks: [
+          _task(1),
+          _task(2, dueAt: DateTime(2027, 1, 3)),
+          _task(3, dueAt: DateTime(2027), isCompleted: true),
+          _task(4, dueAt: DateTime(2027, 1, 2, 9)),
+          _task(5, dueAt: DateTime(2027, 1, 2, 15)),
+        ],
+        categories: const [],
+      );
+
+      expect(state.tasksOf(null).map((task) => task.id), [4, 5, 2, 1, 3]);
+      expect(state.openTasks.map((task) => task.id), [4, 5, 2, 1, 3]);
+      expect(state.nextDueAt(now), DateTime(2027, 1, 2, 15));
+      expect(state.nextDueAt(DateTime(2027, 1, 3)), isNull);
     });
   });
 }

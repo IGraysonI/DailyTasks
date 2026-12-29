@@ -21,12 +21,12 @@ import 'package:daily_tasks/src/feature/developer/controller/logs_controller.dar
 import 'package:daily_tasks/src/feature/developer/data/logs_datasource.dart';
 import 'package:daily_tasks/src/feature/developer/data/logs_repository.dart';
 import 'package:daily_tasks/src/feature/developer/service/logs_collector.dart';
+import 'package:daily_tasks/src/feature/initialization/connect_reminders.dart';
 import 'package:daily_tasks/src/feature/initialization/platform/platform_initialization.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
-import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
@@ -226,32 +226,19 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
         );
       },
       'Connect task lists to resets and reminders': (dependencies) {
-        // The task features do not know about notifications: every loaded task list reports its completion state
-        // to the notification controller, which decides about the reminders.
-        final notificationSettingsController = dependencies.notificationSettingsController;
         final dailyTasksController = dependencies.dailyTasksController;
         final weeklyTasksController = dependencies.weeklyTasksController;
-        dailyTasksController.addListener(() {
-          final state = dailyTasksController.state;
-          if (!state.isIdle) return;
-          notificationSettingsController.updateCycleProgress(
-            TaskCycle.daily,
-            total: state.dailyTasks.length,
-            completed: state.dailyTasks.where((task) => task.isCompleted).length,
-          );
-        });
-        weeklyTasksController.addListener(() {
-          final state = weeklyTasksController.state;
-          if (!state.isIdle) return;
-          notificationSettingsController.updateCycleProgress(
-            TaskCycle.weekly,
-            total: state.weeklyTasks.length,
-            completed: state.weeklyTasks.where((task) => task.isCompleted).length,
-          );
-        });
-        // A screen loads its tasks only when its tab is opened; the reminders need both cycles from the start.
+        final customTasksController = dependencies.customTasksController;
+        connectReminders(
+          notifications: dependencies.notificationSettingsController,
+          dailyTasks: dailyTasksController,
+          weeklyTasks: weeklyTasksController,
+          customTasks: customTasksController,
+        );
+        // A screen loads its tasks only when its tab is opened; the reminders need all of them from the start.
         dailyTasksController.fetchDailyTasks();
         weeklyTasksController.fetchWeeklyTasks();
+        customTasksController.fetch();
         // A reset changes the tasks in storage; the lists are loaded again, which also reports the new progress.
         final dailyTasksResetService = dependencies.dailyTasksResetService;
         final weeklyTasksResetService = dependencies.weeklyTasksResetService;

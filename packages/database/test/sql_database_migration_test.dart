@@ -27,6 +27,18 @@ const _version14 = [
   'INSERT INTO "Logs" (created_at, updated_at, timestamp, level, message) VALUES (1, 1, 1, 1, \'Message\')',
 ];
 
+/// Tables that version 15 added to [_version14], with one row in each. Never changed either.
+const _version15 = [
+  ..._version14,
+  'CREATE TABLE "CustomTaskCategories" ($_base, "title" TEXT NOT NULL, "end_date" INTEGER NULL, '
+      '"is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1)))',
+  'CREATE TABLE "CustomTasks" ($_base, "title" TEXT NOT NULL, "description" TEXT NULL, '
+      '"is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1)), '
+      '"category_id" INTEGER NULL REFERENCES "CustomTaskCategories" (id))',
+  'INSERT INTO "CustomTaskCategories" (created_at, updated_at, title) VALUES (1, 1, \'Shopping\')',
+  'INSERT INTO "CustomTasks" (created_at, updated_at, title, category_id, is_completed) VALUES (1, 1, \'Milk\', 1, 1)',
+];
+
 void main() {
   test('an upgrade from version 14 keeps every row', () async {
     final database = SqlDatabase.forTesting(
@@ -46,7 +58,7 @@ void main() {
     expect((await database.select(database.weeklyTaskRewards).get()).single.title, 'Weekly reward');
     expect((await database.select(database.logs).get()).single.message, 'Message');
 
-    // The tables of version 15 work.
+    // The tables added since then work.
     final categoryId = await database
         .into(database.customTaskCategories)
         .insert(
@@ -58,10 +70,28 @@ void main() {
           CustomTasksCompanion.insert(
             title: 'Report',
             categoryId: Value(categoryId),
+            dueAt: Value(DateTime.utc(2027, 1, 2, 15)),
             createdAt: DateTime(2026),
             updatedAt: DateTime(2026),
           ),
         );
     expect((await database.select(database.customTasks).get()).single.categoryId, categoryId);
+  });
+
+  test('an upgrade from version 15 keeps custom tasks and gives them no time', () async {
+    final database = SqlDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (raw) {
+          _version15.forEach(raw.execute);
+          raw.userVersion = 15;
+        },
+      ),
+    );
+    addTearDown(database.close);
+
+    final task = (await database.select(database.customTasks).get()).single;
+    expect((task.title, task.categoryId, task.isCompleted, task.dueAt), ('Milk', 1, true, null));
+    expect((await database.select(database.customTaskCategories).get()).single.title, 'Shopping');
+    expect((await database.select(database.dailyTasks).get()).single.title, 'Daily task');
   });
 }

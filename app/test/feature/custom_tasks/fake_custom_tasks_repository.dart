@@ -22,7 +22,7 @@ class FakeCustomTasksRepository implements CustomTasksRepository {
     return _lastId;
   }
 
-  void addTask(String title, {CustomTaskCategoryId? categoryId, bool isCompleted = false}) {
+  void addTask(String title, {CustomTaskCategoryId? categoryId, bool isCompleted = false, DateTime? dueAt}) {
     final now = DateTime.now();
     tasks.add(
       CustomTaskModel(
@@ -31,6 +31,7 @@ class FakeCustomTasksRepository implements CustomTasksRepository {
         description: null,
         isCompleted: isCompleted,
         categoryId: categoryId,
+        dueAt: dueAt,
         createdAt: now,
         updatedAt: now,
       ),
@@ -45,8 +46,11 @@ class FakeCustomTasksRepository implements CustomTasksRepository {
       tasks.where((task) => task.id == taskId).firstOrNull;
 
   @override
-  Future<void> createTask(CustomTaskModel task, {String? newCategory}) async =>
-      addTask(task.title, categoryId: newCategory == null ? task.categoryId : addCategory(newCategory));
+  Future<void> createTask(CustomTaskModel task, {String? newCategory}) async => addTask(
+    task.title,
+    categoryId: newCategory == null ? task.categoryId : addCategory(newCategory),
+    dueAt: task.dueAt,
+  );
 
   @override
   Future<void> updateTask(CustomTaskModel task, {String? newCategory}) async =>

@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_task_date_field.dart';
 import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_scope.dart';
 import 'package:database/database.dart' show CustomTaskCategoryModel;
 import 'package:localization/localization.dart' show Localization;
@@ -128,25 +129,13 @@ class _CustomTaskCategoryDialogState extends State<CustomTaskCategoryDialog> {
               decoration: InputDecoration(labelText: l.categoryDialogNameLabel),
               validator: (value) => value == null || value.trim().isEmpty ? l.categoryDialogNameRequired : null,
             ),
-            InkWell(
-              onTap: _pick,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: l.categoryDialogEndDateLabel,
-                  suffixIcon: endDate == null
-                      ? const Icon(Icons.event)
-                      : IconButton(
-                          onPressed: () => setState(() => _endDate = null),
-                          icon: const Icon(Icons.close),
-                          tooltip: l.categoryDialogEndDateRemove,
-                        ),
-                ),
-                child: Text(
-                  endDate == null
-                      ? l.categoryDialogEndDateNone
-                      : MaterialLocalizations.of(context).formatMediumDate(endDate),
-                ),
-              ),
+            CustomTaskDateField(
+              label: l.categoryDialogEndDateLabel,
+              value: endDate == null ? null : MaterialLocalizations.of(context).formatMediumDate(endDate),
+              emptyText: l.categoryDialogEndDateNone,
+              removeTooltip: l.categoryDialogEndDateRemove,
+              onPick: _pick,
+              onRemove: () => setState(() => _endDate = null),
             ),
           ],
         ),

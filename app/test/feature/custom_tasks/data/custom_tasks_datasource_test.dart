@@ -52,6 +52,20 @@ void main() {
     });
   });
 
+  test('CustomTasksDatasource keeps the wall clock time of a task and can remove it', () async {
+    final dueAt = DateTime(2027, 1, 2, 15, 30);
+    await datasource.createTask(CustomTaskModel.create(title: 'Milk', description: null, dueAt: dueAt));
+    final task = (await datasource.getTasks()).single;
+    expect(task.dueAt, dueAt);
+    // 15:30 UTC, whatever the time zone of the device is.
+    expect((await database.select(database.customTasks).get()).single.dueAt?.toUtc(), DateTime.utc(2027, 1, 2, 15, 30));
+
+    await datasource.updateTask(task.copyWith(title: 'Oat milk'));
+    expect((await datasource.getTaskById(task.id))?.dueAt, dueAt);
+    await datasource.updateTask(task.copyWith(dueAt: () => null));
+    expect((await datasource.getTaskById(task.id))?.dueAt, isNull);
+  });
+
   group('CustomTasksDatasource categories', () {
     test('keeps the calendar day of the end date and can remove it', () async {
       final category = await createCategory('Shopping', endDate: DateTime(2027, 1, 2, 18, 30));

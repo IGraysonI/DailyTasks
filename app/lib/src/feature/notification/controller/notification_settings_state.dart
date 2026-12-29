@@ -10,7 +10,7 @@ sealed class NotificationSettingsState extends _$NotificationSettingsStateBase {
     required super.notificationSettings,
     required super.isPermissionGranted,
     required super.shouldRequestPermission,
-    required super.openCycle,
+    required super.openTarget,
     required super.message,
   });
 
@@ -20,7 +20,7 @@ sealed class NotificationSettingsState extends _$NotificationSettingsStateBase {
     required NotificationSettings notificationSettings,
     required bool isPermissionGranted,
     bool shouldRequestPermission,
-    TaskCycle? openCycle,
+    NotificationTarget? openTarget,
     String message,
     String? error,
   }) = NotificationSettingsState$Idle;
@@ -43,7 +43,7 @@ final class NotificationSettingsState$Idle extends NotificationSettingsState {
     required super.notificationSettings,
     required super.isPermissionGranted,
     super.shouldRequestPermission = false,
-    super.openCycle,
+    super.openTarget,
     super.message = 'Idling',
     this.error,
   });
@@ -61,7 +61,7 @@ final class NotificationSettingsState$Processing extends NotificationSettingsSta
     required super.notificationSettings,
     required super.isPermissionGranted,
     super.message = 'Processing ',
-  }) : super(shouldRequestPermission: false, openCycle: null);
+  }) : super(shouldRequestPermission: false, openTarget: null);
 
   @override
   String? get error => null;
@@ -73,7 +73,7 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
     required this.notificationSettings,
     required this.isPermissionGranted,
     required this.shouldRequestPermission,
-    required this.openCycle,
+    required this.openTarget,
     required super.message,
   });
 
@@ -91,10 +91,10 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
   @nonVirtual
   final bool shouldRequestPermission;
 
-  /// Cycle whose tasks should be opened, after a tap on a notification about it.
+  /// Tasks that should be opened, after a tap on a notification about them.
   /// Like [shouldRequestPermission], only the state that received the tap carries it.
   @nonVirtual
-  final TaskCycle? openCycle;
+  final NotificationTarget? openTarget;
 
   /// Pattern matching for [NotificationSettingsState].
   @override
@@ -139,7 +139,7 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
       notificationSettings: notificationSettings ?? s.notificationSettings,
       isPermissionGranted: isPermissionGranted ?? s.isPermissionGranted,
       shouldRequestPermission: s.shouldRequestPermission,
-      openCycle: s.openCycle,
+      openTarget: s.openTarget,
       message: message ?? s.message,
       error: s.error,
     ),
@@ -157,7 +157,7 @@ abstract base class _$NotificationSettingsStateBase extends StateBase<Notificati
       ..write('notificationSettings: $notificationSettings, ')
       ..write('isPermissionGranted: $isPermissionGranted, ')
       ..write('shouldRequestPermission: $shouldRequestPermission, ')
-      ..write('openCycle: $openCycle')
+      ..write('openTarget: $openTarget')
       ..write(')');
     return buffer.toString();
   }

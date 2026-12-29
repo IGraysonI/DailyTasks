@@ -24,4 +24,4 @@ Three layouts were compared in a mock with example data: a category filter with 
 
 - Installed applications keep their data.
 - SQLite does not enforce the reference from a task to its category, because foreign keys are off; the datasource deletes or releases the tasks of a category itself.
-- Times of tasks, reminders and a notification on the end date are not part of this decision (roadmap: Custom tasks).
+- Times of tasks, reminders and a notification on the end date are decided in ADR `2026-12-29-custom-task-reminders`.

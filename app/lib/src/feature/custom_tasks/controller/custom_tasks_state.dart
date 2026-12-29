@@ -94,18 +94,29 @@ abstract base class _$CustomTasksStateBase extends StateBase<CustomTasksState> {
       if (category.isCompleted) category,
   ];
 
-  /// Tasks of the category [categoryId]; `null` for the tasks without one.
-  List<CustomTaskModel> tasksOf(CustomTaskCategoryId? categoryId) => [
-    for (final task in tasks)
-      if (task.categoryId == categoryId) task,
-  ];
+  /// Tasks of the category [categoryId], `null` for the tasks without one; see [_byTime] for their order.
+  List<CustomTaskModel> tasksOf(CustomTaskCategoryId? categoryId) =>
+      _byTime(tasks.where((task) => task.categoryId == categoryId));
 
-  /// Tasks that do not belong to a completed category.
+  /// Tasks that do not belong to a completed category; see [_byTime] for their order.
   List<CustomTaskModel> get openTasks {
     final completed = {for (final category in completedCategories) category.id};
+    return _byTime(tasks.where((task) => !completed.contains(task.categoryId)));
+  }
+
+  /// The next moment after [now] at which an unfinished task becomes due.
+  DateTime? nextDueAt(DateTime now) =>
+      openTasks.where((task) => !task.isCompleted && (task.dueAt?.isAfter(now) ?? false)).firstOrNull?.dueAt;
+
+  /// Unfinished tasks with a time first, the closest on top; the others keep the order of creation.
+  static List<CustomTaskModel> _byTime(Iterable<CustomTaskModel> tasks) {
+    bool hasTime(CustomTaskModel task) => !task.isCompleted && task.dueAt != null;
     return [
-      for (final task in tasks)
-        if (!completed.contains(task.categoryId)) task,
+      ...tasks.where(hasTime).toList()..sort((a, b) {
+        final byTime = a.dueAt!.compareTo(b.dueAt!);
+        return byTime == 0 ? a.id.compareTo(b.id) : byTime;
+      }),
+      ...tasks.where((task) => !hasTime(task)),
     ];
   }
 

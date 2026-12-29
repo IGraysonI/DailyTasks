@@ -1,4 +1,5 @@
 import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_task_dialog.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_task_time.dart';
 import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_scope.dart';
 import 'package:database/database.dart' show CustomTaskModel;
 import 'package:localization/localization.dart' show Localization;
@@ -114,6 +115,17 @@ class _TaskRow extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+                          ),
+                        if (task.dueAt case final dueAt?)
+                          Text(
+                            formatTaskTime(context, dueAt),
+                            style: TextStyle(
+                              fontFamily: arkFontFamily,
+                              fontSize: 13,
+                              color: !task.isCompleted && !dueAt.isAfter(DateTime.now())
+                                  ? colors.error
+                                  : colors.onSurfaceVariant,
+                            ),
                           ),
                       ],
                     ),

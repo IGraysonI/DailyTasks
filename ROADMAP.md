@@ -11,6 +11,7 @@
 
 * Logic
    * Allow more than 3 weights for tasks
+   * During creation of new reward show total weight of all tasks
 
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows

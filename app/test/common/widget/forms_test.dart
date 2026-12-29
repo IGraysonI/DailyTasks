@@ -78,6 +78,39 @@ void main() {
       expect(submitted, [(title: 'Read', description: null, weight: 2)]);
     });
 
+    testWidgets('offers the weights 1 to 5 and keeps the chosen one when editing', (tester) async {
+      final submitted = <TaskFormValues>[];
+      await open(tester, TaskForm(onSubmit: submitted.add));
+      await tester.enterText(field(l.taskDialogTitleLabel), 'Read');
+      for (final weight in [1, 2, 3, 4, 5]) {
+        expect(find.text('$weight'), findsOneWidget);
+      }
+      await tester.tap(find.text('5'));
+      await press(tester, l.commonAdd);
+      expect(submitted.single.weight, 5);
+
+      await open(tester, TaskForm(initial: submitted.single, onSubmit: submitted.add));
+      expect(tester.widget<ArkSegmentedField>(find.byType(ArkSegmentedField)).value, 5);
+      await press(tester, l.commonSave);
+      expect(submitted.last.weight, 5);
+    });
+
+    testWidgets('weights fit a narrow phone and stay easy to tap', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      // An overflow fails the test.
+      await open(tester, TaskForm(onSubmit: (_) {}));
+
+      for (final weight in TaskForm.weights) {
+        final button = find.ancestor(of: find.text('$weight'), matching: find.byType(InkWell));
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(48), reason: '$weight');
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48), reason: '$weight');
+      }
+    });
+
     testWidgets('cancel returns nothing', (tester) async {
       final submitted = <TaskFormValues>[];
       await open(tester, TaskForm(onSubmit: submitted.add));

@@ -227,7 +227,7 @@ Unlike `Container`, `DecoratedBox` does not keep its child off the border: add t
 
 - **Classes:** PascalCase (`Task`, `TasksController`, `TaskRepository`)
 - **Variables, methods:** camelCase (`getTasks`, `taskList`, `isCompleted`)
-- **Constants:** camelCase (`maxDailyWeight`, `defaultTaskTimeout`)
+- **Constants:** camelCase (`maxTaskNotifications`, `defaultTaskTimeout`)
 - **Private members:** `_privateMember`
 - **Files:** snake_case (`tasks_controller.dart`, `task_repository.dart`)
 
@@ -239,10 +239,8 @@ Keep comments to a minimum. Code should be self-documenting. Comments only for:
 - TODO, FIXME, NOTE
 
 ```dart
-// Weight is recalculated taking into account the tasks completed today
-int calculateRemainingWeight() {
-  return maxDailyWeight - completedWeight;
-}
+// After a failed load the list is empty, which must not cancel the reminders
+if (!state.isIdle || state.hasError) return;
 ```
 
 ## Imports

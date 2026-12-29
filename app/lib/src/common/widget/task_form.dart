@@ -18,7 +18,7 @@ class TaskForm extends StatefulWidget {
   });
 
   /// Weights a task can have.
-  static const weights = [1, 2, 3];
+  static const weights = [1, 2, 3, 4, 5];
 
   /// Values of the edited task; `null` creates a new one.
   final TaskFormValues? initial;

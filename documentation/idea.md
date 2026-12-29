@@ -2,7 +2,7 @@
 
 ## Essence
 
-DailyTasks is an app for managing daily and weekly tasks with a weight system. The user sets a maximum task weight for the day and assigns a weight to each task. The system rewards the user for completing tasks, providing a gamified experience inspired by the task systems in gacha games.
+DailyTasks is an app for managing daily and weekly tasks with a weight system. The user assigns a weight to each task. The system rewards the user for completing tasks, providing a gamified experience inspired by the task systems in gacha games.
 
 ## Problem
 
@@ -27,4 +27,4 @@ Users looking for a gamified way to manage everyday tasks and habits. Age range 
 
 ## Value
 
-Increased personal productivity through visual progress tracking and a reward system. Reduced cognitive load thanks to automatic management of limits and reminders.
+Increased personal productivity through visual progress tracking and a reward system. Reduced cognitive load thanks to automatic resets and reminders.

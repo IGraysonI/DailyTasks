@@ -14,26 +14,26 @@ A unit of work the user wants to complete. A task has:
 **Synonyms:** Item, Activity, Chore, Assignment
 
 **Examples:**
-- "Do morning exercises" (Daily Task, weight: 5)
-- "Read 20 pages of a book" (Daily Task, weight: 10)
-- "Finish project X" (Weekly Task, weight: 50)
+- "Do morning exercises" (Daily Task, weight: 1)
+- "Read 20 pages of a book" (Daily Task, weight: 2)
+- "Finish project X" (Weekly Task, weight: 5)
 
 ---
 
 ### Weight
 
-A numeric value indicating the "difficulty" or "effort" required to complete a task. Used to control workload.
+A numeric value indicating the "difficulty" or "effort" required to complete a task. Completed weight counts toward the goals of the rewards.
 
 **Unit:** arbitrary units (points)
 
-**Range:** a positive integer (usually 1-100)
+**Range:** a whole number from 1 to 5
 
-**Purpose:** keep the amount of work per day/week balanced
+**Purpose:** harder or more important tasks bring the user closer to a reward
 
 **Weight examples:**
-- Simple task: 1-5
-- Medium task: 5-20
-- Hard task: 20+
+- Simple task: 1
+- Medium task: 3
+- Hard task: 5
 
 ---
 
@@ -82,17 +82,9 @@ The time interval in which a task is active.
 
 ---
 
-### Weight Limit / Daily Limit / Weekly Limit
+### Total Weight
 
-The maximum amount of weight the user can/should complete in a day or week.
-
-**Purpose:** prevent overload and ensure a sustainable pace of work
-
-**Value:** configured by the user
-
-**Examples:**
-- Daily Limit: 50 (the user plans to complete no more than 50 points per day)
-- Weekly Limit: 200 (no more than 200 per week)
+The total weight of all tasks in the current cycle, completed or not. A reward whose goal is above it is unreachable.
 
 ---
 
@@ -106,21 +98,6 @@ CompletedWeight = Σ(weight of completed tasks in current cycle)
 ```
 
 **Usage:** for tracking progress
-
----
-
-### Remaining Weight
-
-The remaining available weight the user can complete in the current cycle.
-
-**Formula:**
-```
-RemainingWeight = WeightLimit - CompletedWeight
-```
-
-**Purpose:** show the user how many more tasks they can take on
-
-**Property:** can be negative if the user has exceeded the limit
 
 ---
 
@@ -158,8 +135,8 @@ A task's completion status — whether it is finished or not.
 A visual display of task completion progress for the current cycle.
 
 **Metrics:**
-- Completion percentage: `(CompletedWeight / WeightLimit) * 100`
-- Absolute values: `CompletedWeight / WeightLimit`
+- Completion percentage: `(CompletedWeight / TotalWeight) * 100`
+- Absolute values: `CompletedWeight / TotalWeight`
 - Examples: "45/50", "90%", a progress bar
 
 ---
@@ -187,7 +164,6 @@ User settings of the application.
 **Categories:**
 - **General** — language, theme
 - **Notifications** — enable/disable notifications, reminder times
-- **Limits** — daily/weekly weight limits
 - **Appearance** — color scheme, font size
 
 ---
@@ -254,34 +230,17 @@ DailyTaskModel(
   id: 1,
   title: 'Morning Jog',
   description: '30 minutes run',
-  weight: 10,
+  weight: 3,
   isCompleted: false,
   createdAt: DateTime.now(),
   completedAt: null,
 )
 ```
 
-### Calculating the remaining weight
+### Calculating the completed weight
 
 ```dart
-// Daily limit: 50 points
-// Completed: 3 tasks worth 10, 8, 15 points = 33
-// Remaining: 50 - 33 = 17 points
-
-int remainingWeight(int dailyLimit, List<DailyTaskModel> tasks) {
-  final completedWeight = tasks
-      .where((t) => t.isCompleted)
-      .fold<int>(0, (sum, t) => sum + t.weight);
-  return dailyLimit - completedWeight;
-}
-```
-
-### Checking whether a task can be added
-
-```dart
-bool canAddTask(int taskWeight, int remainingWeight) {
-  return taskWeight <= remainingWeight;
-}
+int get weightOfCompletedTasks => dailyTasks.fold(0, (sum, task) => sum + (task.isCompleted ? task.weight : 0));
 ```
 
 ---
@@ -290,7 +249,6 @@ bool canAddTask(int taskWeight, int remainingWeight) {
 
 DailyTasks adapts concepts from FMCG:
 
-- **Stock / Inventory** → **Daily Limit / Weekly Limit** (the available "stock" of time/energy)
 - **SKU (Stock Keeping Unit)** → **Task** (a unit of work)
 - **Turnover / Velocity** → **Completion Rate** (speed of completion)
 - **Demand** → **Task Priority / Weight** (the need for completion)

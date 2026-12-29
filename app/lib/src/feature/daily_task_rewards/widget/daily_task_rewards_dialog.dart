@@ -1,5 +1,6 @@
 import 'package:daily_tasks/src/common/widget/reward_form.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_scope.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_scope.dart';
 import 'package:database/database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
@@ -30,6 +31,7 @@ class DailyTaskRewardDialog extends StatelessWidget {
     final reward = dailyTaskRewardModel;
     final controller = DailyTaskRewardsScope.controller(context);
     return RewardForm(
+      totalWeight: DailyTasksScope.controller(context).state.totalWeight,
       initial: reward == null
           ? null
           : (title: reward.title, description: reward.description, goalWeight: reward.goalWeight),

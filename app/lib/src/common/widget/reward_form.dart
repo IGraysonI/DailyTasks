@@ -12,10 +12,14 @@ typedef RewardFormValues = ({String title, String? description, int goalWeight})
 class RewardForm extends StatefulWidget {
   /// {@macro reward_form}
   const RewardForm({
+    required this.totalWeight,
     required this.onSubmit,
     this.initial,
     super.key,
   });
+
+  /// Weight of all tasks in the cycle of the reward, completed or not.
+  final int totalWeight;
 
   /// Values of the edited reward; `null` creates a new one.
   final RewardFormValues? initial;
@@ -92,11 +96,21 @@ class _RewardFormState extends State<RewardForm> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(labelText: l.rewardDialogDescriptionLabel),
             ),
-            TextFormField(
-              controller: _goalWeight,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.rewardDialogGoalLabel),
-              validator: _validateGoalWeight,
+            ValueListenableBuilder(
+              valueListenable: _goalWeight,
+              builder: (context, goal, _) => TextFormField(
+                controller: _goalWeight,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l.rewardDialogGoalLabel,
+                  // Only a hint: the tasks for a high goal may be added later.
+                  helperText: (int.tryParse(goal.text.trim()) ?? 0) > widget.totalWeight
+                      ? l.rewardDialogTotalWeightBelowGoal(widget.totalWeight)
+                      : l.rewardDialogTotalWeight(widget.totalWeight),
+                  helperMaxLines: 2,
+                ),
+                validator: _validateGoalWeight,
+              ),
             ),
           ],
         ),

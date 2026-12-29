@@ -9,9 +9,6 @@
    * Responsive design for mobile and desktop
    * Readable developer JSON viewer in dark theme
 
-* Logic
-   * During creation of new reward show total weight of all tasks
-
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows
       * Weekly reminder after a restart without opening the weekly tab, with all weekly tasks completed

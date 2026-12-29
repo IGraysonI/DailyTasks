@@ -83,6 +83,9 @@ void main() {
     await tester.tap(find.byType(SettingsButton));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(l.settingsLicenses), 200);
+    // The row is found as soon as it is built, which can be below the edge of the window.
+    await tester.ensureVisible(find.text(l.settingsLicenses));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l.settingsLicenses));
     // The page shows a progress indicator while it loads, so the animations do not settle.
     await tester.pump(const Duration(seconds: 1));

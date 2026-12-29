@@ -125,7 +125,7 @@ void main() {
   group('RewardForm', () {
     testWidgets('returns the entered values', (tester) async {
       final submitted = <RewardFormValues>[];
-      await open(tester, RewardForm(onSubmit: submitted.add));
+      await open(tester, RewardForm(totalWeight: 12, onSubmit: submitted.add));
 
       await tester.enterText(field(l.rewardDialogTitleLabel), 'Coffee');
       await tester.enterText(field(l.rewardDialogDescriptionLabel), 'Large');
@@ -137,7 +137,7 @@ void main() {
 
     testWidgets('rejects a goal that is empty or not a positive whole number', (tester) async {
       final submitted = <RewardFormValues>[];
-      await open(tester, RewardForm(onSubmit: submitted.add));
+      await open(tester, RewardForm(totalWeight: 12, onSubmit: submitted.add));
       await tester.enterText(field(l.rewardDialogTitleLabel), 'Coffee');
 
       await press(tester, l.commonAdd);
@@ -151,6 +151,25 @@ void main() {
       expect(submitted, isEmpty);
     });
 
+    testWidgets('shows the total weight while typing and saves a goal above it', (tester) async {
+      final submitted = <RewardFormValues>[];
+      await open(tester, RewardForm(totalWeight: 12, onSubmit: submitted.add));
+      final reachable = find.text(l.rewardDialogTotalWeight(12));
+      final tooHigh = find.text(l.rewardDialogTotalWeightBelowGoal(12));
+      expect(reachable, findsOneWidget);
+
+      for (final (goal, isReachable) in [('13', false), ('12', true), ('', true), ('20', false)]) {
+        await tester.enterText(field(l.rewardDialogGoalLabel), goal);
+        await tester.pumpAndSettle();
+        expect(reachable, isReachable ? findsOneWidget : findsNothing, reason: goal);
+        expect(tooHigh, isReachable ? findsNothing : findsOneWidget, reason: goal);
+      }
+
+      await tester.enterText(field(l.rewardDialogTitleLabel), 'Coffee');
+      await press(tester, l.commonAdd);
+      expect(submitted.single.goalWeight, 20);
+    });
+
     testWidgets('fits a small phone with the keyboard open', (tester) async {
       tester.view
         ..physicalSize = const Size(320, 568)
@@ -161,7 +180,7 @@ void main() {
       // An overflow fails the test.
       await open(
         tester,
-        RewardForm(initial: (title: 'Coffee', description: null, goalWeight: 5), onSubmit: (_) {}),
+        RewardForm(totalWeight: 3, initial: (title: 'Coffee', description: null, goalWeight: 5), onSubmit: (_) {}),
       );
 
       expect(find.widgetWithText(ArkActionButton, l.commonSave.toUpperCase()).hitTestable(), findsOneWidget);

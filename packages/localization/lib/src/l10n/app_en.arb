@@ -52,6 +52,8 @@
   "rewardDialogGoalLabel": "Goal: weight of completed tasks",
   "rewardDialogGoalRequired": "Please enter the reward goal",
   "rewardDialogGoalInvalid": "Please enter a valid reward goal",
+  "rewardDialogTotalWeight": "Weight of all tasks: {weight}",
+  "rewardDialogTotalWeightBelowGoal": "Weight of all tasks: {weight}. Not reachable yet",
 
   "dailyRewardsDeleteAllTitle": "Delete all daily rewards?",
   "dailyRewardsDeleteAllMessage": "All daily rewards will be permanently deleted. This cannot be undone.",

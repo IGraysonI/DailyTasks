@@ -155,6 +155,16 @@ class LocalizationRu extends Localization {
   String get rewardDialogGoalInvalid => 'Пожалуйста, введите корректную цель награды';
 
   @override
+  String rewardDialogTotalWeight(int weight) {
+    return 'Вес всех задач: $weight';
+  }
+
+  @override
+  String rewardDialogTotalWeightBelowGoal(int weight) {
+    return 'Вес всех задач: $weight. Пока недостижима';
+  }
+
+  @override
   String get dailyRewardsDeleteAllTitle => 'Удалить все ежедневные награды?';
 
   @override

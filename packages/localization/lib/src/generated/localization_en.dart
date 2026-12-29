@@ -155,6 +155,16 @@ class LocalizationEn extends Localization {
   String get rewardDialogGoalInvalid => 'Please enter a valid reward goal';
 
   @override
+  String rewardDialogTotalWeight(int weight) {
+    return 'Weight of all tasks: $weight';
+  }
+
+  @override
+  String rewardDialogTotalWeightBelowGoal(int weight) {
+    return 'Weight of all tasks: $weight. Not reachable yet';
+  }
+
+  @override
   String get dailyRewardsDeleteAllTitle => 'Delete all daily rewards?';
 
   @override

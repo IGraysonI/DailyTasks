@@ -362,6 +362,18 @@ abstract class Localization {
   /// **'Пожалуйста, введите корректную цель награды'**
   String get rewardDialogGoalInvalid;
 
+  /// Hint under the reward goal field: total weight of the tasks of the cycle
+  ///
+  /// In ru, this message translates to:
+  /// **'Вес всех задач: {weight}'**
+  String rewardDialogTotalWeight(int weight);
+
+  /// Hint under the reward goal field when the goal is above the total weight of the tasks
+  ///
+  /// In ru, this message translates to:
+  /// **'Вес всех задач: {weight}. Пока недостижима'**
+  String rewardDialogTotalWeightBelowGoal(int weight);
+
   /// Title of the confirmation before deleting every daily reward
   ///
   /// In ru, this message translates to:

@@ -109,6 +109,16 @@
   "@rewardDialogGoalRequired": {"description": "Error of an empty reward goal"},
   "rewardDialogGoalInvalid": "Пожалуйста, введите корректную цель награды",
   "@rewardDialogGoalInvalid": {"description": "Error of a reward goal that is not a positive whole number"},
+  "rewardDialogTotalWeight": "Вес всех задач: {weight}",
+  "@rewardDialogTotalWeight": {
+    "description": "Hint under the reward goal field: total weight of the tasks of the cycle",
+    "placeholders": {"weight": {"type": "int"}}
+  },
+  "rewardDialogTotalWeightBelowGoal": "Вес всех задач: {weight}. Пока недостижима",
+  "@rewardDialogTotalWeightBelowGoal": {
+    "description": "Hint under the reward goal field when the goal is above the total weight of the tasks",
+    "placeholders": {"weight": {"type": "int"}}
+  },
 
   "dailyRewardsDeleteAllTitle": "Удалить все ежедневные награды?",
   "@dailyRewardsDeleteAllTitle": {"description": "Title of the confirmation before deleting every daily reward"},

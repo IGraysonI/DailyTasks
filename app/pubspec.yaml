@@ -75,6 +75,7 @@ dependencies:
   stack_trace: ^1.12.2
 
   # Desktop
+  ffi: ^2.2.0
   win32: ^6.4.0
   window_manager: ^0.5.2
 

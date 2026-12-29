@@ -7,6 +7,8 @@ import 'package:daily_tasks/src/feature/notification/model/notification_settings
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
+import 'package:platform_info/platform_info.dart';
+import 'package:window_manager/window_manager.dart';
 
 /// {@template notifications_scope}
 /// NotificationsScope widget for managing notifications within the application.
@@ -85,12 +87,14 @@ class _NotificationsScopeState extends State<NotificationsScope> {
   /* #endregion */
 
   /// Return to the home screen, closing screens and dialogs above it, and select the tab of [target].
+  /// On desktop the window comes to the front first, also when it is minimized.
   void _openTasks(NotificationTarget target) {
     final tab = switch (target) {
       NotificationTarget.daily => HomeTab.daily,
       NotificationTarget.weekly => HomeTab.weekly,
       NotificationTarget.custom => HomeTab.custom,
     };
+    if (platform.desktop) windowManager.focus().ignore();
     final octopus = Octopus.instance;
     Future<void>(() async {
       await octopus.popAll();

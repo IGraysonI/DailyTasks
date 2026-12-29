@@ -2,7 +2,6 @@
 
 * Desktop
    * Running in the tray
-   * Open the Windows application from a notification while it is closed: register the EXE path in the registry (`HKCU\Software\Classes\CLSID\{windowsGuid}\LocalServer32`) and keep the tap until the controller listens
 
 * UI
    * Improved task visualization (e.g., progress bars, color coding)
@@ -16,7 +15,7 @@
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows
       * Weekly reminder after a restart without opening the weekly tab, with all weekly tasks completed
-      * Reminders of custom tasks and of the end date of a category, with the application closed
+      * Windows: a tap on a notification with the application closed, minimized and behind another window
 
 * Publishing
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)

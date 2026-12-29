@@ -6,6 +6,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 
 ## [Unreleased]
 ### Added
+- Windows: a tap on a notification opens the closed application on the tab of its tasks (`registerNotificationLaunch`, release builds only), and brings the window of a running one to the front.
 - Times and reminders of custom tasks (ADR `2026-12-29-custom-task-reminders`): a task can have a day and time, is sorted by it and turns red when it has passed. A notification comes at that time, and on the end date of a category; a tap opens the custom tab. Setting `enableCustomTaskReminders`. Schema version 16 adds `CustomTasks.dueAt` and keeps all data.
 - Custom tasks (ADR `2026-12-28-custom-tasks`): a third home tab with one-off tasks and categories (`custom_tasks`, tables `CustomTasks` and `CustomTaskCategories`). Landscape shows a grid of categories with their tasks, portrait a strip of categories that filters a grouped list. A category can be created together with a task, and can have an end date; from that day on it asks to be completed, moved to another date or deleted, with or without its tasks.
 - Package tests for `database`: an upgrade from schema version 14 keeps every row.

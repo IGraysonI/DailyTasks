@@ -38,6 +38,9 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   /// Fails `initialize`, as a missing notification icon does.
   bool failsToInitialize = false;
 
+  /// Payload of the notification whose tap started the application.
+  String? tappedBeforeStart;
+
   /// Number of calls that reached the plugin after `initialize`.
   int calls = 0;
 
@@ -63,7 +66,15 @@ class _FakePlugin extends Fake implements FlutterLocalNotificationsPlugin {
   @override
   Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async {
     calls++;
-    return null;
+    final payload = tappedBeforeStart;
+    if (payload == null) return null;
+    return NotificationAppLaunchDetails(
+      true,
+      notificationResponse: NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: payload,
+      ),
+    );
   }
 
   @override
@@ -289,6 +300,21 @@ void main() {
 
       expect(plugin.scheduled, hasLength(1));
     });
+  });
+
+  test('a tap that started the application is kept until it is asked for', () async {
+    for (final isWindows in [false, true]) {
+      final plugin = _FakePlugin(isWindows: isWindows);
+      final datasource = NotificationPlatformDatasourceImpl(
+        plugin,
+        initializationSettings: const InitializationSettings(),
+      );
+      await datasource.initialize();
+      expect(await datasource.getLaunchTarget(), isNull);
+
+      plugin.tappedBeforeStart = NotificationPlatformDatasourceImpl.taskPayload;
+      expect(await datasource.getLaunchTarget(), NotificationTarget.custom);
+    }
   });
 
   test('only Windows requires a first notification, once the plugin is initialized', () async {

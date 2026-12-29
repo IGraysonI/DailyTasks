@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/custom_tasks/data/custom_tasks_repository.dart';
@@ -24,7 +25,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
   final CustomTasksRepository _repository;
 
   /// Load the tasks and categories.
-  void fetch() => change('load custom tasks', () async {});
+  void fetch() => change('load custom tasks', () async {}, kind: ChangeKind.load);
 
   /// Create a task in the category [categoryId], or in a new category named [newCategory].
   void createTask({
@@ -68,7 +69,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
 
   /// Delete the tasks with [taskIds].
   void deleteTasks(Iterable<CustomTaskId> taskIds) =>
-      change('delete custom tasks', () => _repository.deleteTasks(taskIds));
+      change('delete custom tasks', () => _repository.deleteTasks(taskIds), kind: ChangeKind.delete);
 
   /// Create a category.
   void createCategory({required String title, DateTime? endDate}) => change(
@@ -97,8 +98,11 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
   );
 
   /// Delete a category; its tasks stay without a category when [keepTasks] is set and are deleted otherwise.
-  void deleteCategory(CustomTaskCategoryId categoryId, {required bool keepTasks}) =>
-      change('delete category', () => _repository.deleteCategory(categoryId, keepTasks: keepTasks));
+  void deleteCategory(CustomTaskCategoryId categoryId, {required bool keepTasks}) => change(
+    'delete category',
+    () => _repository.deleteCategory(categoryId, keepTasks: keepTasks),
+    kind: ChangeKind.delete,
+  );
 
   Future<CustomTaskModel> _requireTask(CustomTaskId taskId) async =>
       await _repository.getTaskById(taskId) ?? (throw StateError('Custom task $taskId not found'));
@@ -113,7 +117,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
 
   @override
   @protected
-  CustomTasksState idle(String message, {String? error}) =>
+  CustomTasksState idle(String message, {ChangeKind? error}) =>
       CustomTasksState.idle(tasks: state.tasks, categories: state.categories, message: message, error: error);
 
   @override

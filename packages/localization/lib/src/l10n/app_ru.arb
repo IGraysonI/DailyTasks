@@ -18,6 +18,13 @@
   "commonRefresh": "Обновить",
   "@commonRefresh": {"description": "Toolbar action that loads a list again"},
 
+  "errorLoad": "Не удалось загрузить данные",
+  "@errorLoad": {"description": "Message bar: the data of a screen could not be read"},
+  "errorSave": "Не удалось сохранить изменения",
+  "@errorSave": {"description": "Message bar: creating or changing an item failed"},
+  "errorDelete": "Не удалось удалить",
+  "@errorDelete": {"description": "Message bar: deleting one or several items failed"},
+
   "tasksEmpty": "Задачи отсутствуют",
   "@tasksEmpty": {"description": "Placeholder of an empty task list"},
   "tasksResetAll": "Сбросить все",

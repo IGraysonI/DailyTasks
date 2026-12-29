@@ -33,6 +33,15 @@ class LocalizationEn extends Localization {
   String get commonRefresh => 'Refresh';
 
   @override
+  String get errorLoad => 'Couldn\'t load the data';
+
+  @override
+  String get errorSave => 'Couldn\'t save the changes';
+
+  @override
+  String get errorDelete => 'Couldn\'t delete';
+
+  @override
   String get tasksEmpty => 'No tasks';
 
   @override

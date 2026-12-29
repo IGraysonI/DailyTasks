@@ -18,7 +18,7 @@ sealed class CustomTasksState extends _$CustomTasksStateBase {
     required List<CustomTaskModel> tasks,
     required List<CustomTaskCategoryModel> categories,
     String message,
-    String? error,
+    ChangeKind? error,
   }) = CustomTasksState$Idle;
 
   /// Processing
@@ -43,7 +43,7 @@ final class CustomTasksState$Idle extends CustomTasksState {
   });
 
   @override
-  final String? error;
+  final ChangeKind? error;
 }
 
 /// {@template CustomTasksState$Processing}
@@ -58,7 +58,7 @@ final class CustomTasksState$Processing extends CustomTasksState {
   });
 
   @override
-  String? get error => null;
+  ChangeKind? get error => null;
 }
 
 @immutable
@@ -147,7 +147,7 @@ abstract base class _$CustomTasksStateBase extends StateBase<CustomTasksState> {
     List<CustomTaskModel>? tasks,
     List<CustomTaskCategoryModel>? categories,
     String? message,
-    String? error,
+    ChangeKind? error,
   }) => map(
     idle: (s) => CustomTasksState$Idle(
       tasks: tasks ?? s.tasks,

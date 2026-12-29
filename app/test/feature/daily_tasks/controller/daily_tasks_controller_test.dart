@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -96,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateDailyTask(any()));
       expect(controller.state.dailyTasks, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('toggleTaskCompletion toggles the task and reloads the list', () async {
@@ -161,7 +162,7 @@ void main() {
 
       expect(controller.state, isA<DailyTasksState$Idle>());
       expect(controller.state.dailyTasks, tasks);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.save);
     });
   });
 

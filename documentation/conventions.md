@@ -85,12 +85,12 @@ sealed class TasksState {
 
   final List<TaskModel> tasks;
   final String message;
-  final String? error;
+  final ChangeKind? error;
 
   const factory TasksState.idle({
     required List<TaskModel> tasks,
     required String message,
-    String? error,
+    ChangeKind? error,
   }) = _Idle;
 
   const factory TasksState.processing({
@@ -115,10 +115,11 @@ final class TasksController extends ReloadingController<TasksState> {
   final TasksRepository _tasksRepository;
 
   /// Fetch the list of tasks
-  void fetchTasks() => change('load tasks', () async {});
+  void fetchTasks() => change('load tasks', () async {}, kind: ChangeKind.load);
 
   /// Delete a task
-  void deleteTask(int id) => change('delete task', () => _tasksRepository.deleteTask(id));
+  void deleteTask(int id) =>
+      change('delete task', () => _tasksRepository.deleteTask(id), kind: ChangeKind.delete);
 
   @override
   @protected
@@ -126,7 +127,7 @@ final class TasksController extends ReloadingController<TasksState> {
 
   @override
   @protected
-  TasksState idle(String message, {String? error}) =>
+  TasksState idle(String message, {ChangeKind? error}) =>
       TasksState.idle(tasks: state.tasks, message: message, error: error);
 
   @override
@@ -138,6 +139,7 @@ final class TasksController extends ReloadingController<TasksState> {
 
 **Key points:**
 - `ReloadingController` (`common/controller/`) is the base of controllers that change data in their repository and then load it again. `change(name, action)` shows the processing state, runs the action and loads the result; after a failure it keeps the current data and reports the error
+- `kind` (`ChangeKind`: `load`, `save`, `delete`; `save` by default) is what the state holds as its `error`; the exception itself goes only to the log. Controllers contain no texts for the user
 - A missing entity is an error: the action throws a `StateError`, and `change` reports it
 - A controller that does not follow "change, then reload" (settings, notifications) extends `StateController` with `SequentialControllerHandler` and uses `handle()` and `setState()` directly
 - `SequentialControllerHandler` queues operations and runs them one after another; `DroppableControllerHandler` is not used, because it silently drops an operation that arrives while another is running
@@ -171,23 +173,10 @@ class TasksPage extends StatelessWidget {
       ),
       body: StateConsumer<TasksController, TasksState>(
         controller: TasksScope.controller(context, listen: false),
+        listener: StateListenerUtil.defaultStateListener,
         builder: (context, state, child) {
           return Column(
             children: [
-              if (state.error != null)
-                ColoredBox(
-                  color: Colors.red.shade100,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.error_outline, color: Colors.red),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(state.error!)),
-                      ],
-                    ),
-                  ),
-                ),
               if (state.tasks.isEmpty)
                 const Center(
                   child: Text('No tasks yet'),
@@ -223,6 +212,7 @@ class TasksPage extends StatelessWidget {
 - Obtaining: `TasksScope.controller(context)`, the InheritedWidget scope of the feature; with `listen: false` in callbacks
 - Listening to state: `StateConsumer<TasksController, TasksState>`
 - Calling methods: `controller.fetchTasks()`, `controller.toggleTaskCompletion(id)`
+- Showing errors: `StateListenerUtil.defaultStateListener` shows the translated message for the failed `ChangeKind`
 
 **No `Container`:** `Container` and `AnimatedContainer` are not used; take the widget that does exactly what is needed:
 - `SizedBox` for a size, `ConstrainedBox` for limits

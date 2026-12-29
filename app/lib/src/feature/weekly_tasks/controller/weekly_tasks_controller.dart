@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/common/enum/reward_status.dart';
@@ -49,18 +50,22 @@ final class WeeklyTasksController extends ReloadingController<WeeklyTasksState> 
   });
 
   /// Delete the existing weekly task
-  void deleteWeeklyTask(int weeklyTaskId) =>
-      change('delete weekly task', () => _weeklyTasksRepository.deleteWeeklyTask(weeklyTaskId));
+  void deleteWeeklyTask(int weeklyTaskId) => change(
+    'delete weekly task',
+    () => _weeklyTasksRepository.deleteWeeklyTask(weeklyTaskId),
+    kind: ChangeKind.delete,
+  );
 
   /// Toggle the completion status of a weekly task
   void toggleWeeklyTaskCompletion(int weeklyTaskId) =>
       change('toggle weekly task completion', () => _weeklyTasksRepository.toggleWeeklyTaskCompletion(weeklyTaskId));
 
   /// Get the list of [WeeklyTaskModel]
-  void fetchWeeklyTasks() => change('load weekly tasks', () async {});
+  void fetchWeeklyTasks() => change('load weekly tasks', () async {}, kind: ChangeKind.load);
 
   /// Delete all [WeeklyTask]
-  void deleteAllWeeklyTasks() => change('delete all weekly tasks', _weeklyTasksRepository.deleteAllWeeklyTasks);
+  void deleteAllWeeklyTasks() =>
+      change('delete all weekly tasks', _weeklyTasksRepository.deleteAllWeeklyTasks, kind: ChangeKind.delete);
 
   /// Reset all weekly tasks.
   void resetWeeklyTasks() => change('reset weekly tasks', _weeklyTasksRepository.resetWeeklyTasks);
@@ -72,7 +77,7 @@ final class WeeklyTasksController extends ReloadingController<WeeklyTasksState> 
 
   @override
   @protected
-  WeeklyTasksState idle(String message, {String? error}) =>
+  WeeklyTasksState idle(String message, {ChangeKind? error}) =>
       WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: message, error: error);
 
   @override

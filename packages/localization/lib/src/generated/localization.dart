@@ -140,6 +140,24 @@ abstract class Localization {
   /// **'Обновить'**
   String get commonRefresh;
 
+  /// Message bar: the data of a screen could not be read
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить данные'**
+  String get errorLoad;
+
+  /// Message bar: creating or changing an item failed
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить изменения'**
+  String get errorSave;
+
+  /// Message bar: deleting one or several items failed
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось удалить'**
+  String get errorDelete;
+
   /// Placeholder of an empty task list
   ///
   /// In ru, this message translates to:

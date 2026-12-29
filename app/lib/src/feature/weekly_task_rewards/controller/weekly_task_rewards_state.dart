@@ -16,7 +16,7 @@ sealed class WeeklyTaskRewardsState extends _$WeeklyTaskRewardsStateBase {
   const factory WeeklyTaskRewardsState.idle({
     required List<WeeklyTaskRewardModel> weeklyTaskRewards,
     String message,
-    String? error,
+    ChangeKind? error,
   }) = WeeklyTaskRewardsState$Idle;
 
   /// Processing
@@ -39,7 +39,7 @@ final class WeeklyTaskRewardsState$Idle extends WeeklyTaskRewardsState {
   });
 
   @override
-  final String? error;
+  final ChangeKind? error;
 }
 
 /// {@template WeeklyTaskRewardsState$Processing}
@@ -53,7 +53,7 @@ final class WeeklyTaskRewardsState$Processing extends WeeklyTaskRewardsState {
   });
 
   @override
-  String? get error => null;
+  ChangeKind? get error => null;
 }
 
 @immutable
@@ -106,7 +106,7 @@ abstract base class _$WeeklyTaskRewardsStateBase extends StateBase<WeeklyTaskRew
   WeeklyTaskRewardsState copyWith({
     List<WeeklyTaskRewardModel>? weeklyTaskRewards,
     String? message,
-    String? error,
+    ChangeKind? error,
   }) => map(
     idle: (s) => WeeklyTaskRewardsState$Idle(
       weeklyTaskRewards: weeklyTaskRewards ?? s.weeklyTaskRewards,

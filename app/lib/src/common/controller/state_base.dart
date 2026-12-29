@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:meta/meta.dart';
 
 /// Pattern matching for [StateBase].
@@ -15,8 +16,8 @@ abstract base class StateBase<T> {
   @nonVirtual
   final String message;
 
-  /// Error message.
-  abstract final String? error;
+  /// What failed: a [ChangeKind] shown to the user in their language, or a text; null without an error.
+  abstract final Object? error;
 
   /// If an error has occurred.
   bool get hasError => error != null;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/controller/weekly_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/weekly_task_rewards/data/weekly_task_rewards_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -96,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateWeeklyTaskReward(any()));
       expect(controller.state.weeklyTaskRewards, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('deleteWeeklyTaskReward deletes the reward and reloads the list', () async {
@@ -137,7 +138,7 @@ void main() {
 
       expect(controller.state, isA<WeeklyTaskRewardsState$Idle>());
       expect(controller.state.weeklyTaskRewards, rewards);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.delete);
     });
   });
 

@@ -33,6 +33,15 @@ class LocalizationRu extends Localization {
   String get commonRefresh => 'Обновить';
 
   @override
+  String get errorLoad => 'Не удалось загрузить данные';
+
+  @override
+  String get errorSave => 'Не удалось сохранить изменения';
+
+  @override
+  String get errorDelete => 'Не удалось удалить';
+
+  @override
   String get tasksEmpty => 'Задачи отсутствуют';
 
   @override

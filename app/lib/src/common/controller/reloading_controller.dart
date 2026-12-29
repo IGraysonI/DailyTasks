@@ -1,4 +1,5 @@
 import 'package:control/control.dart';
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:flutter/foundation.dart';
 
@@ -15,25 +16,29 @@ abstract base class ReloadingController<S extends StateBase<S>> extends StateCon
   @protected
   S processing(String message);
 
-  /// The current data in the idle state, with [error] if something failed.
+  /// The current data in the idle state, with [error] as the kind of change that failed.
   @protected
-  S idle(String message, {String? error});
+  S idle(String message, {ChangeKind? error});
 
   /// Read the data from the repository into an idle state.
   @protected
   Future<S> load(String message);
 
-  /// Run [action] and load the result; after a failure the current data stays. [name] describes the action in
-  /// messages, for example `delete daily task`.
+  /// Run [action] and load the result; after a failure the current data stays. [name] describes the action in the
+  /// log, for example `delete daily task`; [kind] selects the message for the user.
   @protected
-  void change(String name, Future<void> Function() action) => handle(
-    () async {
-      setState(processing('Started: $name'));
-      await action();
-      setState(await load('Finished: $name'));
-    },
-    error: (error, _) async => setState(
-      idle('Failed to $name', error: kDebugMode ? 'Failed to $name: $error' : 'Failed to $name'),
-    ),
-  );
+  void change(String name, Future<void> Function() action, {ChangeKind kind = ChangeKind.save}) {
+    var current = kind;
+    handle(
+      () async {
+        setState(processing('Started: $name'));
+        await action();
+        // The change is stored; from here on only loading can fail.
+        current = ChangeKind.load;
+        setState(await load('Finished: $name'));
+      },
+      name: name,
+      error: (_, _) async => setState(idle('Failed to $name', error: current)),
+    );
+  }
 }

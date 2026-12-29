@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/common/enum/reward_status.dart';
@@ -50,17 +51,18 @@ final class DailyTasksController extends ReloadingController<DailyTasksState> {
 
   /// Delete the existing daily task
   void deleteDailyTask(int dailyTaskId) =>
-      change('delete daily task', () => _dailyTasksRepository.deleteDailyTask(dailyTaskId));
+      change('delete daily task', () => _dailyTasksRepository.deleteDailyTask(dailyTaskId), kind: ChangeKind.delete);
 
   /// Toggle the completion status of a daily task
   void toggleTaskCompletion(int dailyTaskId) =>
       change('toggle daily task completion', () => _dailyTasksRepository.toggleTaskCompletetion(dailyTaskId));
 
   /// Get the list of [DailyTaskModel]
-  void fetchDailyTasks() => change('load daily tasks', () async {});
+  void fetchDailyTasks() => change('load daily tasks', () async {}, kind: ChangeKind.load);
 
   /// Delete all [DailyTask]
-  void deleteAllDailyTasks() => change('delete all daily tasks', _dailyTasksRepository.deleteAllDailyTasks);
+  void deleteAllDailyTasks() =>
+      change('delete all daily tasks', _dailyTasksRepository.deleteAllDailyTasks, kind: ChangeKind.delete);
 
   /// Reset all daily tasks.
   void resetDailyTasks() => change('reset daily tasks', _dailyTasksRepository.resetDailyTasks);
@@ -72,7 +74,7 @@ final class DailyTasksController extends ReloadingController<DailyTasksState> {
 
   @override
   @protected
-  DailyTasksState idle(String message, {String? error}) =>
+  DailyTasksState idle(String message, {ChangeKind? error}) =>
       DailyTasksState.idle(dailyTasks: state.dailyTasks, message: message, error: error);
 
   @override

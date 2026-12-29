@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_repository.dart';
@@ -48,15 +49,21 @@ final class DailyTaskRewardsController extends ReloadingController<DailyTaskRewa
   });
 
   /// Delete the existing daily task reward
-  void deleteDailyTaskReward(int id) =>
-      change('delete daily task reward', () => _dailyTaskRewardsRepository.deleteDailyTaskReward(id));
+  void deleteDailyTaskReward(int id) => change(
+    'delete daily task reward',
+    () => _dailyTaskRewardsRepository.deleteDailyTaskReward(id),
+    kind: ChangeKind.delete,
+  );
 
   /// Get the list of [DailyTaskRewardModel]
-  void fetchDailyTaskRewards() => change('load daily task rewards', () async {});
+  void fetchDailyTaskRewards() => change('load daily task rewards', () async {}, kind: ChangeKind.load);
 
   /// Delete all [DailyTaskReward]
-  void deleteAllDailyTaskRewards() =>
-      change('delete all daily task rewards', _dailyTaskRewardsRepository.deleteAllDailyTaskRewards);
+  void deleteAllDailyTaskRewards() => change(
+    'delete all daily task rewards',
+    _dailyTaskRewardsRepository.deleteAllDailyTaskRewards,
+    kind: ChangeKind.delete,
+  );
 
   @override
   @protected
@@ -65,7 +72,7 @@ final class DailyTaskRewardsController extends ReloadingController<DailyTaskRewa
 
   @override
   @protected
-  DailyTaskRewardsState idle(String message, {String? error}) =>
+  DailyTaskRewardsState idle(String message, {ChangeKind? error}) =>
       DailyTaskRewardsState.idle(dailyTaskRewards: state.dailyTaskRewards, message: message, error: error);
 
   @override

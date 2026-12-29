@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/controller/weekly_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -96,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateWeeklyTask(any()));
       expect(controller.state.weeklyTasks, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('toggleWeeklyTaskCompletion toggles the task and reloads the list', () async {
@@ -161,7 +162,7 @@ void main() {
 
       expect(controller.state, isA<WeeklyTasksState$Idle>());
       expect(controller.state.weeklyTasks, tasks);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.save);
     });
   });
 

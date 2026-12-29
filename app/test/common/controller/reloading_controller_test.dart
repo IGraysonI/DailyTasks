@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:database/database.dart' hide isNull;
@@ -13,14 +14,15 @@ final class _Controller extends ReloadingController<DailyTasksState> {
   final List<DailyTaskModel> stored = [];
   bool failLoad = false;
 
-  void run(String name, Future<void> Function() action) => change(name, action);
+  void run(String name, Future<void> Function() action, {ChangeKind kind = ChangeKind.save}) =>
+      change(name, action, kind: kind);
 
   @override
   DailyTasksState processing(String message) =>
       DailyTasksState.processing(dailyTasks: state.dailyTasks, message: message);
 
   @override
-  DailyTasksState idle(String message, {String? error}) =>
+  DailyTasksState idle(String message, {ChangeKind? error}) =>
       DailyTasksState.idle(dailyTasks: state.dailyTasks, message: message, error: error);
 
   @override
@@ -58,10 +60,10 @@ void main() {
       ..run('load', () async {});
     await pumpEventQueue();
 
-    controller.run('delete task', () async => throw StateError('broken'));
+    controller.run('delete task', () async => throw StateError('broken'), kind: ChangeKind.delete);
     await pumpEventQueue();
     expect(controller.state.isIdle, isTrue);
-    expect(controller.state.error, startsWith('Failed to delete task'));
+    expect(controller.state.error, ChangeKind.delete);
     expect(controller.state.dailyTasks, hasLength(1));
 
     controller
@@ -69,7 +71,8 @@ void main() {
       ..run('reset tasks', () async {});
     await pumpEventQueue();
     expect(controller.state.isIdle, isTrue);
-    expect(controller.state.error, startsWith('Failed to reset tasks'));
+    // The change itself succeeded, only loading failed.
+    expect(controller.state.error, ChangeKind.load);
     expect(controller.state.dailyTasks, hasLength(1));
   });
 
@@ -89,7 +92,7 @@ void main() {
     first.complete();
     await pumpEventQueue();
     expect(started, ['first', 'second']);
-    expect(states.map((state) => state.error), contains(startsWith('Failed to first')));
+    expect(states.map((state) => state.error), contains(ChangeKind.save));
     expect(controller.state.message, 'Finished: second');
     expect(controller.state.error, isNull);
   });

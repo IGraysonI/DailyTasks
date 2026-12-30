@@ -40,6 +40,7 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 - CI workflow (`.github/workflows/ci.yml`): code generation, `flutter analyze` and tests on pushes to main and on pull requests.
 
 ### Changed
+- The database viewer of the developer screen follows the light and dark theme of the application (`DatabaseViewer`) instead of always using the light default colors of Flutter.
 - Daily and weekly tasks can have a weight from 1 to 5 instead of 1 to 3 (`TaskForm.weights`). The documentation no longer describes a weight limit per day or week, which was never built.
 - Failed changes of tasks and rewards show a message in the language of the user instead of an English text: the state holds a `ChangeKind` (`load`, `save`, `delete`) and `StateListenerUtil.defaultStateListener` translates it. The exception is only in the log, now with the name of the action.
 - The custom, daily and weekly task and reward controllers extend `ReloadingController` (`common/controller`), whose `change` runs a change, loads the data again and reports errors. A missing task or reward is reported like any other failure, and "delete all" reloads the list from the database.

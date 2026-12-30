@@ -7,7 +7,6 @@
    * Improved task visualization (e.g., progress bars, color coding)
    * Customizable themes and layouts
    * Responsive design for mobile and desktop
-   * Readable developer JSON viewer in dark theme
 
 * Testing
    * Device tests of release builds: APK on an Android device, EXE on Windows

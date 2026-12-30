@@ -2,10 +2,10 @@
 
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/feature/developer/widget/database_viewer.dart';
 import 'package:daily_tasks/src/feature/developer/widget/logs_dialog.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
-import 'package:database/database.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
@@ -299,7 +299,7 @@ class _ViewDatabaseTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         onTap: () => Octopus.of(context).showDialog<void>(
-          (_) => Dialog(child: DriftDbViewer(Dependencies.of(context).database)),
+          (_) => Dialog(child: DatabaseViewer(database: Dependencies.of(context).database)),
         ),
       ),
     ),

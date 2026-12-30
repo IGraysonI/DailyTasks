@@ -14,7 +14,6 @@
 
 * Publishing
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
-   * Generate release notes automatically
 
 * Synchronization
    * Have a single source of truth for the task state, synchronized across devices and platforms

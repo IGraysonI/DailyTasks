@@ -1,10 +1,12 @@
 # Changelog
 
-NovaForge Starter's changelog. It follows a format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Types of changes: Added, Fixed, Changed, Removed and Security.
+DailyTasks changelog. It follows a format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Types of changes: Added, Fixed, Changed, Removed and Security.
 
 Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/workflow.md`).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-30
 ### Added
 - The reward dialogs show the total weight of the tasks of their cycle under the goal and say when the goal is above it; such a goal can still be saved (`RewardForm.totalWeight`).
 - Windows: a tap on a notification opens the closed application on the tab of its tasks (`registerNotificationLaunch`, release builds only), and brings the window of a running one to the front.

@@ -112,3 +112,20 @@ flutter build windows --release
 ```
 
 The whole `Release` folder is the application: copy it entirely, the EXE does not run alone.
+
+### Prepare the release files
+
+The process is in `documentation/workflow.md`, "Releases". On main, at the tag of the release (PowerShell, from the repository root; replace the version):
+
+```powershell
+$version = '0.1.0'
+cd app
+dart run build_runner build   # the version shown in the application comes from generated code
+flutter build apk --release
+flutter build windows --release
+New-Item -ItemType Directory -Force build\release
+Copy-Item build\app\outputs\flutter-apk\app-release.apk "build\release\DailyTasks-$version.apk"
+Compress-Archive -Force build\windows\x64\runner\Release\* "build\release\DailyTasks-$version-windows.zip"
+```
+
+`flutter clean` deletes `app/build` with these files.

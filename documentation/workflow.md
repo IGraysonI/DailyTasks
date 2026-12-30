@@ -141,11 +141,12 @@ docs: update workflow documentation
 - `PATCH` — bug fixes
 
 **Release process:**
-1. Update the version in `app/pubspec.yaml`
-2. Update `CHANGELOG.md` in the repository root with new features and fixes
-3. Create a git tag: `v1.2.3`
-4. Merge into main
-5. Build artifacts for each platform
+1. Update the version in `app/pubspec.yaml`: `MAJOR.MINOR.PATCH+BUILD`. The build number grows by one with every release, because Android refuses to install a lower one over a higher one. The internal packages keep their version.
+2. In `CHANGELOG.md` move the entries of `[Unreleased]` into a section with the version and the date
+3. Write the release notes for users, in Russian and English, in `documentation/releases/{version}.md`. They are written by hand: the changelog is for developers
+4. Merge into main through a pull request, so CI checks the release
+5. Create the git tag on main: `v1.2.3`
+6. Build the files from the tag (`HOWTO.md`, "Prepare the release files")
 
 ## Localization
 

@@ -1,7 +1,7 @@
 name: daily_tasks
 description: "My project description"
 publish_to: 'none'
-version: 0.0.1
+version: 0.1.0+2
 
 resolution: workspace
 

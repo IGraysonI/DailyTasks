@@ -8,11 +8,8 @@
    * Customizable themes and layouts
    * Responsive design for mobile and desktop
 
-* Testing
-   * Device tests of release builds: APK on an Android device, EXE on Windows
-      * Weekly reminder after a restart without opening the weekly tab, with all weekly tasks completed
-
 * Publishing
+   * Include the Visual C++ runtime files in the Windows build, so the ZIP also starts on PCs without the runtime
    * Support for publishing to app stores (e.g., Google Play, Microsoft Store)
 
 * Synchronization

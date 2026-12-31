@@ -28,6 +28,12 @@ abstract interface class WeeklyTasksRepository {
 
   /// Set the all weekly tasks as not completed on new week.
   Future<void> resetWeeklyTasks();
+
+  /// Get the time of the last reset as milliseconds since epoch.
+  Future<int?> getLastResetDate();
+
+  /// Store the time of the last reset as milliseconds since epoch.
+  Future<void> setLastResetDate(int timestamp);
 }
 
 /// {@macro weekly_tasks_repository}
@@ -62,4 +68,10 @@ final class WeeklyTasksRepositoryImpl implements WeeklyTasksRepository {
 
   @override
   Future<void> resetWeeklyTasks() => weeklyTasksDatasource.resetWeeklyTasks();
+
+  @override
+  Future<int?> getLastResetDate() => weeklyTasksDatasource.getLastResetDate();
+
+  @override
+  Future<void> setLastResetDate(int timestamp) => weeklyTasksDatasource.setLastResetDate(timestamp);
 }

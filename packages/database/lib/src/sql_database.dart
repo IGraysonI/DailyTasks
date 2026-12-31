@@ -14,6 +14,8 @@ export 'package:drift/drift.dart' hide Column, JsonKey;
 part 'sql_database.g.dart';
 
 const List<Type> _driftTables = <Type>[
+  CustomTaskCategories,
+  CustomTasks,
   DailyTaskRewards,
   DailyTasks,
   WeeklyTaskRewards,
@@ -38,23 +40,26 @@ class SqlDatabase extends _$SqlDatabase {
   @visibleForTesting
   SqlDatabase.forTesting(super.executor);
 
-  /// Version of the database schema
+  /// Version of the database schema. Raising it needs a step in [migration] that keeps the data of the user, and a
+  /// test in `sql_database_migration_test.dart`.
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     beforeOpen: (details) async => l.i('Open existing schema | Upgrade schema? ${details.hadUpgrade}'),
-    onCreate: (m) async {
-      await m.createAll();
-      //await _recreateDb(m);
-    },
+    onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from >= to) {
-        return;
-      } else {
-        l.v('Upgrading database from version $from to $to');
-        await _recreateDb(m);
+      if (from >= to) return;
+      l.v('Upgrading database from version $from to $to');
+      // Versions before 14 were development builds without migrations.
+      if (from < 14) return _recreateDb(m);
+      if (from < 15) {
+        await m.createTable(customTaskCategories);
+        // Already with the columns of the later versions.
+        await m.createTable(customTasks);
+      } else if (from < 16) {
+        await m.addColumn(customTasks, customTasks.dueAt);
       }
     },
   );

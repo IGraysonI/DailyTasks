@@ -2,8 +2,10 @@
 
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/feature/developer/widget/database_viewer.dart';
 import 'package:daily_tasks/src/feature/developer/widget/logs_dialog.dart';
-import 'package:database/database.dart';
+import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
+import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:octopus/octopus.dart';
@@ -28,7 +30,6 @@ class DeveloperScreen extends StatelessWidget {
         // GroupSeparator(title: Localization.of(context).application),
         GroupSeparator(title: 'Application'),
         _ShowApplicationInfoTile(),
-        _ShowLicensePageTile(),
         _ShowApplicationDependenciesTile(),
         _ShowApplicationDevDependenciesTile(),
         _ShowLogsScreenTile(),
@@ -48,6 +49,12 @@ class DeveloperScreen extends StatelessWidget {
         GroupSeparator(title: 'Cache'),
         _ShowSharedPreferences(),
         _ClearSharedPreferences(),
+
+        // --- Notifications --- //
+        GroupSeparator(title: 'Notifications'),
+        _SendTestNotificationTile(),
+        _NotificationPermissionStatusTile(),
+        _ShowNotificationRequestDialogTile(),
 
         // --- Useful links --- //
         // GroupSeparator(title: Localization.of(context).usefulLinks),
@@ -133,35 +140,6 @@ class _ShowApplicationInfoTile extends StatelessWidget {
               const _CopyTile(title: 'Repository', subtitle: Pubspec.repository, content: Pubspec.repository),
             ],
           ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _ShowLicensePageTile extends StatelessWidget {
-  const _ShowLicensePageTile();
-
-  @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: ScaffoldPadding.of(context),
-    sliver: SliverToBoxAdapter(
-      child: ListTile(
-        title: Text(MaterialLocalizations.of(context).viewLicensesButtonLabel),
-        subtitle: Text(
-          MaterialLocalizations.of(context).licensesPageTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        onTap: () => showLicensePage(
-          context: context,
-          applicationName: Pubspec.name,
-          applicationVersion: Pubspec.version.representation,
-          applicationIcon: const SizedBox.square(
-            dimension: 64,
-            child: Icon(Icons.apps, size: 64),
-          ),
-          useRootNavigator: true,
         ),
       ),
     ),
@@ -321,7 +299,7 @@ class _ViewDatabaseTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         onTap: () => Octopus.of(context).showDialog<void>(
-          (_) => Dialog(child: DriftDbViewer(Dependencies.of(context).database)),
+          (_) => Dialog(child: DatabaseViewer(database: Dependencies.of(context).database)),
         ),
       ),
     ),
@@ -497,6 +475,78 @@ class _ClearSharedPreferences extends StatelessWidget {
             ?..clearSnackBars()
             ..showSnackBar(const SnackBar(content: Text('Shared preferences cleared'), duration: Duration(seconds: 3)));
         },
+      ),
+    ),
+  );
+}
+
+class _SendTestNotificationTile extends StatelessWidget {
+  const _SendTestNotificationTile();
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: ScaffoldPadding.of(context),
+    sliver: SliverToBoxAdapter(
+      child: ListTile(
+        title: const Text('Test notification'),
+        subtitle: const Text(
+          'Send a test notification on the general channel.',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: () => NotificationsScope.controllerOf(context, listen: false).showNotification(
+          title: 'Test Notification',
+          body: 'This is a test notification from the Daily Tasks app.',
+        ),
+      ),
+    ),
+  );
+}
+
+class _NotificationPermissionStatusTile extends StatelessWidget {
+  const _NotificationPermissionStatusTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isPermissionGranted = NotificationsScope.isPermissionGrantedOf(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return SliverPadding(
+      padding: ScaffoldPadding.of(context),
+      sliver: SliverToBoxAdapter(
+        child: ListTile(
+          title: const Text('Notification permission'),
+          subtitle: const Text(
+            'Current platform permission status.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Text(
+            isPermissionGranted ? 'Granted' : 'Denied',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: isPermissionGranted ? colorScheme.primary : colorScheme.error,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShowNotificationRequestDialogTile extends StatelessWidget {
+  const _ShowNotificationRequestDialogTile();
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: ScaffoldPadding.of(context),
+    sliver: SliverToBoxAdapter(
+      child: ListTile(
+        title: const Text('Notification permission dialog'),
+        subtitle: const Text(
+          'Show the dialog that asks for the notification permission.',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: () => NotificationRequestDialog.show(context).ignore(),
       ),
     ),
   );

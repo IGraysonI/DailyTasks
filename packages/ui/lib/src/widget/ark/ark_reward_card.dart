@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 
 /// Height of [ArkRewardCard] including its label.
 const arkRewardCardHeight = 108.0;
@@ -34,6 +35,9 @@ class ArkRewardCard extends StatelessWidget {
     required this.status,
     this.description,
     this.menu,
+    this.completedLabel = 'Completed',
+    this.unreachableLabel = 'Unreachable',
+    this.weightUnitLabel = 'WT',
     super.key,
   });
 
@@ -58,6 +62,15 @@ class ArkRewardCard extends StatelessWidget {
   /// Trailing menu button.
   final Widget? menu;
 
+  /// Stamp text of a completed reward.
+  final String completedLabel;
+
+  /// Stamp text of an unreachable reward.
+  final String unreachableLabel;
+
+  /// Short unit under the goal weight.
+  final String weightUnitLabel;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -73,7 +86,12 @@ class ArkRewardCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11, letterSpacing: 1.5),
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                ),
               ),
               const SizedBox(width: 4),
               Icon(Icons.arrow_drop_down, size: 16, color: colors.primary),
@@ -101,7 +119,7 @@ class ArkRewardCard extends StatelessWidget {
                             padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
                             child: Row(
                               children: [
-                                _GoalBadge(goal: goal, isActive: isActive),
+                                _GoalBadge(goal: goal, unit: weightUnitLabel, isActive: isActive),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
@@ -114,6 +132,7 @@ class ArkRewardCard extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           color: foreground,
+                                          fontFamily: arkFontFamily,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -130,6 +149,7 @@ class ArkRewardCard extends StatelessWidget {
                                         '${progress.clamp(0, goal)} / $goal',
                                         style: TextStyle(
                                           color: isActive ? colors.primary : foreground,
+                                          fontFamily: arkFontFamily,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 1,
@@ -157,7 +177,7 @@ class ArkRewardCard extends StatelessWidget {
                       bottom: 0,
                       child: Center(
                         child: _Stamp(
-                          text: status == ArkRewardStatus.completed ? 'Completed' : 'Unreachable',
+                          text: status == ArkRewardStatus.completed ? completedLabel : unreachableLabel,
                           color: status == ArkRewardStatus.completed ? colors.secondary : colors.error,
                           textColor: colors.onSecondary,
                         ),
@@ -174,35 +194,50 @@ class ArkRewardCard extends StatelessWidget {
 }
 
 class _GoalBadge extends StatelessWidget {
-  const _GoalBadge({required this.goal, required this.isActive});
+  const _GoalBadge({required this.goal, required this.unit, required this.isActive});
 
   final int goal;
+  final String unit;
   final bool isActive;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isActive ? colors.surfaceContainerLow : colors.outlineVariant,
-        border: Border.all(color: isActive ? colors.primary : colors.onSurfaceVariant, width: 3),
-      ),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$goal',
-            style: TextStyle(color: colors.onSurface, fontSize: 18, fontWeight: FontWeight.w700, height: 1),
+    return SizedBox.square(
+      dimension: 52,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isActive ? colors.surfaceContainerLow : colors.outlineVariant,
+          border: Border.all(color: isActive ? colors.primary : colors.onSurfaceVariant, width: 3),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$goal',
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurface,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+              Text(
+                unit,
+                style: TextStyle(
+                  fontFamily: arkFontFamily,
+                  color: colors.onSurfaceVariant,
+                  fontSize: 9,
+                  letterSpacing: 1,
+                  height: 1.2,
+                ),
+              ),
+            ],
           ),
-          Text(
-            'WT',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 9, letterSpacing: 1, height: 1.2),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -222,7 +257,7 @@ class _Stamp extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Text(
         text,
-        style: TextStyle(color: textColor, fontSize: 18, fontWeight: FontWeight.w500),
+        style: TextStyle(fontFamily: arkFontFamily, color: textColor, fontSize: 18, fontWeight: FontWeight.w500),
       ),
     ),
   );

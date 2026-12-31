@@ -1,4 +1,5 @@
-import 'package:control/control.dart';
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
+import 'package:daily_tasks/src/common/controller/reloading_controller.dart';
 import 'package:daily_tasks/src/common/controller/state_base.dart';
 import 'package:daily_tasks/src/common/enum/reward_status.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
@@ -10,7 +11,7 @@ part 'weekly_tasks_state.dart';
 /// {@template weekly_tasks_controller}
 /// Controller for managing and viewing weekly tasks.
 /// {@endtemplate}
-final class WeeklyTasksController extends StateController<WeeklyTasksState> with DroppableControllerHandler {
+final class WeeklyTasksController extends ReloadingController<WeeklyTasksState> {
   /// {@macro weekly_tasks_controller}
   WeeklyTasksController({
     required WeeklyTasksRepository weeklyTasksRepository,
@@ -27,24 +28,10 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
     required String title,
     required String? description,
     required int weight,
-  }) => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Creating weekly task'));
-      final weeklyTaskModel = WeeklyTaskModel.create(
-        title: title,
-        description: description,
-        weight: weight,
-      );
-      await _weeklyTasksRepository.createWeeklyTask(weeklyTaskModel);
-      final newWeeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: newWeeklyTasks, message: 'Weekly task created'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: 'Error creating weekly task: ${kDebugMode ? '$error' : ''}',
-        message: 'Failed to create weekly task',
-      ),
+  }) => change(
+    'create weekly task',
+    () => _weeklyTasksRepository.createWeeklyTask(
+      WeeklyTaskModel.create(title: title, description: description, weight: weight),
     ),
   );
 
@@ -54,120 +41,47 @@ final class WeeklyTasksController extends StateController<WeeklyTasksState> with
     required String title,
     required String? description,
     required int weight,
-  }) => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Updating weekly task'));
-      final existingWeeklyTaskModel = await _weeklyTasksRepository.getWeeklyTaskById(weeklyTaskId);
-      if (existingWeeklyTaskModel == null) {
-        setState(
-          WeeklyTasksState.idle(
-            weeklyTasks: state.weeklyTasks,
-            error: 'Error updating weekly task: Task with id $weeklyTaskId not found',
-            message: 'Failed to update weekly task',
-          ),
-        );
-        return;
-      }
-      final newWeeklyTask = existingWeeklyTaskModel.copyWith(
-        title: title,
-        description: description,
-        weight: weight,
-      );
-      await _weeklyTasksRepository.updateWeeklyTask(newWeeklyTask);
-      final newWeeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: newWeeklyTasks, message: 'Weekly task updated'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: 'Error updating weekly task: ${kDebugMode ? '$error' : ''}',
-        message: 'Failed to update weekly task',
-      ),
-    ),
-  );
+  }) => change('update weekly task', () async {
+    final task = await _weeklyTasksRepository.getWeeklyTaskById(weeklyTaskId);
+    if (task == null) throw StateError('Weekly task $weeklyTaskId not found');
+    await _weeklyTasksRepository.updateWeeklyTask(
+      task.copyWith(title: title, description: () => description, weight: weight),
+    );
+  });
 
-  /// Delete existing weekly task
-  void deleteWeeklyTask(int weeklyTaskId) => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Deleting weekly task'));
-      await _weeklyTasksRepository.deleteWeeklyTask(weeklyTaskId);
-      final newWeeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: newWeeklyTasks, message: 'Weekly task deleted'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: 'Error deleting weekly task: ${kDebugMode ? '$error' : ''}',
-        message: 'Failed to delete weekly task',
-      ),
-    ),
+  /// Delete the existing weekly task
+  void deleteWeeklyTask(int weeklyTaskId) => change(
+    'delete weekly task',
+    () => _weeklyTasksRepository.deleteWeeklyTask(weeklyTaskId),
+    kind: ChangeKind.delete,
   );
 
   /// Toggle the completion status of a weekly task
-  void toggleWeeklyTaskCompletion(int weeklyTaskId) => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Toggling weekly task completion'));
-      await _weeklyTasksRepository.toggleWeeklyTaskCompletion(weeklyTaskId);
-      final newWeeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: newWeeklyTasks, message: 'Weekly task completion toggled'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: 'Error toggling weekly task completion: ${kDebugMode ? '$error' : ''}',
-        message: 'Failed to toggle weekly task completion',
-      ),
-    ),
-  );
+  void toggleWeeklyTaskCompletion(int weeklyTaskId) =>
+      change('toggle weekly task completion', () => _weeklyTasksRepository.toggleWeeklyTaskCompletion(weeklyTaskId));
 
   /// Get the list of [WeeklyTaskModel]
-  void fetchWeeklyTasks() => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Preparing to get weekly tasks'));
-      final weeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: weeklyTasks, message: 'Weekly tasks retrieved'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: kDebugMode ? 'Error fetching weekly tasks: $error' : 'Error fetching weekly tasks',
-        message: 'Failed to get weekly tasks',
-      ),
-    ),
-  );
+  void fetchWeeklyTasks() => change('load weekly tasks', () async {}, kind: ChangeKind.load);
 
   /// Delete all [WeeklyTask]
-  void deleteAllWeeklyTasks() => handle(
-    () async {
-      setState(
-        WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Preparing to delete all weekly tasks'),
-      );
-      await _weeklyTasksRepository.deleteAllWeeklyTasks();
-      setState(const WeeklyTasksState.idle(weeklyTasks: [], message: 'All weekly tasks deleted'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: kDebugMode ? 'Error deleting all weekly tasks: $error' : 'Error deleting all weekly tasks',
-        message: 'Failed to delete all weekly tasks',
-      ),
-    ),
-  );
+  void deleteAllWeeklyTasks() =>
+      change('delete all weekly tasks', _weeklyTasksRepository.deleteAllWeeklyTasks, kind: ChangeKind.delete);
 
   /// Reset all weekly tasks.
-  void resetWeeklyTasks() => handle(
-    () async {
-      setState(WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: 'Resetting weekly tasks'));
-      await _weeklyTasksRepository.resetWeeklyTasks();
-      final newWeeklyTasks = await _weeklyTasksRepository.getWeeklyTasks();
-      setState(WeeklyTasksState.idle(weeklyTasks: newWeeklyTasks, message: 'Weekly tasks reset'));
-    },
-    error: (error, _) async => setState(
-      WeeklyTasksState.idle(
-        weeklyTasks: state.weeklyTasks,
-        error: kDebugMode ? 'Error resetting weekly tasks: $error' : 'Error resetting weekly tasks',
-        message: 'Failed to reset weekly tasks',
-      ),
-    ),
-  );
+  void resetWeeklyTasks() => change('reset weekly tasks', _weeklyTasksRepository.resetWeeklyTasks);
+
+  @override
+  @protected
+  WeeklyTasksState processing(String message) =>
+      WeeklyTasksState.processing(weeklyTasks: state.weeklyTasks, message: message);
+
+  @override
+  @protected
+  WeeklyTasksState idle(String message, {ChangeKind? error}) =>
+      WeeklyTasksState.idle(weeklyTasks: state.weeklyTasks, message: message, error: error);
+
+  @override
+  @protected
+  Future<WeeklyTasksState> load(String message) async =>
+      WeeklyTasksState.idle(weeklyTasks: await _weeklyTasksRepository.getWeeklyTasks(), message: message);
 }

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -73,6 +76,19 @@ void main() {
       expect(model.isCompleted, isTrue);
     });
 
+    test('updateDailyTask without a description clears the stored one', () async {
+      final existing = _task(id: 1).copyWith(description: () => 'Old');
+      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateDailyTask(any())).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => [existing]);
+
+      controller.updateDailyTask(dailyTaskId: 1, title: 'Read', description: null, weight: 1);
+      await pumpEventQueue();
+
+      final model = verify(() => repository.updateDailyTask(captureAny())).captured.single as DailyTaskModel;
+      expect(model.description, isNull);
+    });
+
     test('updateDailyTask does not update a missing task and reports an error', () async {
       when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => null);
 
@@ -81,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateDailyTask(any()));
       expect(controller.state.dailyTasks, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('toggleTaskCompletion toggles the task and reloads the list', () async {
@@ -114,6 +130,7 @@ void main() {
       await pumpEventQueue();
 
       when(() => repository.deleteAllDailyTasks()).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks()).thenAnswer((_) async => []);
       controller.deleteAllDailyTasks();
       await pumpEventQueue();
 
@@ -145,7 +162,25 @@ void main() {
 
       expect(controller.state, isA<DailyTasksState$Idle>());
       expect(controller.state.dailyTasks, tasks);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.save);
     });
+  });
+
+  test('runs an operation requested while another one is running', () async {
+    // The first operation is slow, so the second one arrives while it is still running.
+    final first = Completer<void>();
+    var calls = 0;
+    when(() => repository.getDailyTasks()).thenAnswer((_) async => []);
+    when(
+      () => repository.toggleTaskCompletetion(any()),
+    ).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
+
+    controller
+      ..toggleTaskCompletion(1)
+      ..toggleTaskCompletion(2);
+    first.complete();
+    await pumpEventQueue();
+
+    verify(() => repository.toggleTaskCompletetion(2)).called(1);
   });
 }

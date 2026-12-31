@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/controller/weekly_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -73,6 +76,19 @@ void main() {
       expect(model.isCompleted, isTrue);
     });
 
+    test('updateWeeklyTask without a description clears the stored one', () async {
+      final existing = _task(id: 1).copyWith(description: () => 'Old');
+      when(() => repository.getWeeklyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateWeeklyTask(any())).thenAnswer((_) async {});
+      when(() => repository.getWeeklyTasks()).thenAnswer((_) async => [existing]);
+
+      controller.updateWeeklyTask(weeklyTaskId: 1, title: 'Read', description: null, weight: 1);
+      await pumpEventQueue();
+
+      final model = verify(() => repository.updateWeeklyTask(captureAny())).captured.single as WeeklyTaskModel;
+      expect(model.description, isNull);
+    });
+
     test('updateWeeklyTask does not update a missing task and reports an error', () async {
       when(() => repository.getWeeklyTaskById(1)).thenAnswer((_) async => null);
 
@@ -81,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateWeeklyTask(any()));
       expect(controller.state.weeklyTasks, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('toggleWeeklyTaskCompletion toggles the task and reloads the list', () async {
@@ -114,6 +130,7 @@ void main() {
       await pumpEventQueue();
 
       when(() => repository.deleteAllWeeklyTasks()).thenAnswer((_) async {});
+      when(() => repository.getWeeklyTasks()).thenAnswer((_) async => []);
       controller.deleteAllWeeklyTasks();
       await pumpEventQueue();
 
@@ -145,7 +162,25 @@ void main() {
 
       expect(controller.state, isA<WeeklyTasksState$Idle>());
       expect(controller.state.weeklyTasks, tasks);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.save);
     });
+  });
+
+  test('runs an operation requested while another one is running', () async {
+    // The first operation is slow, so the second one arrives while it is still running.
+    final first = Completer<void>();
+    var calls = 0;
+    when(() => repository.getWeeklyTasks()).thenAnswer((_) async => []);
+    when(
+      () => repository.toggleWeeklyTaskCompletion(any()),
+    ).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
+
+    controller
+      ..toggleWeeklyTaskCompletion(1)
+      ..toggleWeeklyTaskCompletion(2);
+    first.complete();
+    await pumpEventQueue();
+
+    verify(() => repository.toggleWeeklyTaskCompletion(2)).called(1);
   });
 }

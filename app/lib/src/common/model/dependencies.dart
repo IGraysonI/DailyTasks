@@ -1,4 +1,5 @@
 import 'package:daily_tasks/src/common/model/app_metadata.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/controller/custom_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/service/daily_tasks_reset_service.dart';
@@ -10,7 +11,6 @@ import 'package:daily_tasks/src/feature/weekly_tasks/controller/weekly_tasks_con
 import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
 import 'package:database/database.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// {@template dependencies}
@@ -55,14 +55,14 @@ class Dependencies {
   /// Weekly Tasks Controller
   late final WeeklyTasksController weeklyTasksController;
 
+  /// Custom tasks controller
+  late final CustomTasksController customTasksController;
+
   /// Weekly Task Rewards Controller
   late final WeeklyTaskRewardsController weeklyTaskRewardsController;
 
   /// Weekly Tasks Reset Service
   late final WeeklyTasksResetService weeklyTasksResetService;
-
-  /// Local Notification Plugin
-  late final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
 
   /// Notification Settings Controller
   late final NotificationSettingsController notificationSettingsController;

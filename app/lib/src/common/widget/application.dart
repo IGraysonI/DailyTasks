@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:daily_tasks/src/common/router/router_state_mixin.dart';
 import 'package:daily_tasks/src/common/widget/window_scope.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/widget/custom_tasks_scope.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/widget/daily_task_rewards_scope.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/widget/daily_tasks_scope.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
@@ -35,7 +36,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
     final darkTheme = theme?.buildThemeData(Brightness.dark);
     final themeMode = theme?.themeMode;
     return MaterialApp.router(
-      title: 'NovaForge Starter',
+      onGenerateTitle: (context) => Localization.of(context).title,
       // debugShowCheckedModeBanner: !Config.environment.isProduction,
       debugShowCheckedModeBanner: false,
 
@@ -51,9 +52,9 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
         flutter_localizations.GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
-        Sheet1Localization.delegate,
+        Localization.delegate,
       ],
-      supportedLocales: Sheet1Localization.supportedLocales,
+      supportedLocales: Localization.supportedLocales,
       // locale: SettingsScope.localOf(context),
       locale: locale,
 
@@ -67,7 +68,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
         key: builderKey,
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
         child: WindowScope(
-          title: Sheet1Localization.of(context).title,
+          title: Localization.of(context).title,
           child: OctopusTools(
             octopus: router,
             child: NotificationsScope(
@@ -75,7 +76,7 @@ class _ApplicationState extends State<Application> with RouterStateMixin {
                 child: DailyTaskRewardsScope(
                   child: WeeklyTasksScope(
                     child: WeeklyTaskRewardsScope(
-                      child: child ?? const SizedBox.shrink(),
+                      child: CustomTasksScope(child: child ?? const SizedBox.shrink()),
                     ),
                   ),
                 ),

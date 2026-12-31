@@ -1,10 +1,11 @@
-import 'dart:io';
-
-import 'package:control/control.dart';
-import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
-import 'package:daily_tasks/src/feature/notification/widget/notification_request_dialog.dart';
+import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/feature/notification/enum/scheduled_notification.dart';
+import 'package:daily_tasks/src/feature/notification/enum/task_cycle.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_settings.dart';
+import 'package:daily_tasks/src/feature/notification/model/notification_time.dart';
 import 'package:daily_tasks/src/feature/notification/widget/notifications_scope.dart';
 import 'package:daily_tasks/src/feature/settings/widget/application_settings_scope.dart';
+import 'package:daily_tasks/src/feature/settings/widget/reminder_times_tile.dart';
 import 'package:localization/localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ui/ui.dart';
@@ -56,44 +57,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
     body: CustomScrollView(
       slivers: [
         // --- App bar --- //
-        const SliverAppBar(
-          // TODO: Add localization
-          // title: Text(Localization.of(context).settings),
-          title: Text('Settings'),
+        SliverAppBar(
+          title: Text(Localization.of(context).settingsTitle),
           pinned: true,
           floating: true,
           snap: true,
         ),
 
         // --- Theme --- //
-        const GroupSeparator(title: 'Theme'),
+        GroupSeparator(title: Localization.of(context).settingsThemeGroup),
         const _ThemeModeSelector(),
 
         // --- Locale --- //
-        const GroupSeparator(title: 'Locale'),
+        GroupSeparator(title: Localization.of(context).settingsLanguageGroup),
         const _LocaleSelector(),
-        SliverPadding(
-          padding: ScaffoldPadding.of(context),
-          sliver: SliverToBoxAdapter(
-            child: ListTile(
-              title: Text('Locale test: ${Sheet1Localization.of(context).yes}'),
-            ),
-          ),
-        ),
 
         // --- Notifications --- //
-        const GroupSeparator(title: 'Notifications'),
-        const _NotificationTest(),
-        if (Platform.isAndroid) const _AndroidNotificationStatusAndPermissions(),
-        const _NotificationRequestDialog(),
-        const _DailyNotificationSettings(),
-        const _WeeklyNotificationSettings(),
+        GroupSeparator(title: Localization.of(context).settingsNotificationsGroup),
+        const _NotificationSettings(),
 
         // --- Tasks reset --- //
-        const GroupSeparator(title: 'Tasks reset'),
+        GroupSeparator(title: Localization.of(context).settingsResetGroup),
         const _DailyTasksResetToggle(),
         const _WeeklyTasksResetToggle(),
+
+        // --- About --- //
+        GroupSeparator(title: Localization.of(context).settingsAboutGroup),
+        const _LicensesTile(),
       ],
+    ),
+  );
+}
+
+/// Opens the licenses of the bundled libraries and fonts.
+class _LicensesTile extends StatelessWidget {
+  const _LicensesTile();
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: ScaffoldPadding.of(context),
+    sliver: SliverToBoxAdapter(
+      child: ListTile(
+        title: Text(Localization.of(context).settingsLicenses),
+        subtitle: Text(Localization.of(context).settingsLicensesDescription),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: Localization.of(context).title,
+          applicationVersion: Pubspec.version.representation,
+        ),
+      ),
     ),
   );
 }
@@ -109,12 +122,12 @@ class _ThemeModeSelector extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Theme mode'),
+          title: Text(Localization.of(context).settingsThemeMode),
           subtitle: Text(
-            // MaterialLocalizations.of(context).licensesPageTitle,
-            'Selected theme mode: ${Theme.of(context).brightness.name}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            Localization.of(context).settingsThemeModeCurrent(switch (Theme.of(context).brightness) {
+              Brightness.light => Localization.of(context).settingsThemeModeLight,
+              Brightness.dark => Localization.of(context).settingsThemeModeDark,
+            }),
           ),
           trailing: DropdownButtonHideUnderline(
             child: DropdownButton<ThemeMode>(
@@ -124,14 +137,16 @@ class _ThemeModeSelector extends StatelessWidget {
                   .map(
                     (value) => DropdownMenuItem<ThemeMode>(
                       value: value,
-                      child: Text(value.name),
+                      child: Text(switch (value) {
+                        ThemeMode.system => Localization.of(context).settingsThemeModeSystem,
+                        ThemeMode.light => Localization.of(context).settingsThemeModeLight,
+                        ThemeMode.dark => Localization.of(context).settingsThemeModeDark,
+                      }),
                     ),
                   )
                   .toList(),
               onChanged: (value) => applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(
-                  applicationTheme: applicationSettings.applicationTheme!.copyWith(themeMode: value),
-                ),
+                applicationTheme: applicationSettings.applicationTheme!.copyWith(themeMode: value),
               ),
             ),
           ),
@@ -141,193 +156,146 @@ class _ThemeModeSelector extends StatelessWidget {
   }
 }
 
-class _LocaleSelector extends StatefulWidget {
+/// Language choice: the device language (no stored locale) or one of the supported languages, each named in itself.
+class _LocaleSelector extends StatelessWidget {
   const _LocaleSelector();
 
   @override
-  State<_LocaleSelector> createState() => _LocaleSelectorState();
-}
-
-class _LocaleSelectorState extends State<_LocaleSelector> {
-  @override
   Widget build(BuildContext context) {
-    final applicationSettings = ApplicationSettingsScope.settingsOf(context);
     final applicationSettingsController = ApplicationSettingsScope.controllerOf(context);
+    // Entries are language codes; `null` is the device language, also for a stored language without a translation.
+    final storedLanguage = ApplicationSettingsScope.settingsOf(context).locale?.languageCode;
+    final chosenLanguage = Localization.supportedLocales.any((locale) => locale.languageCode == storedLanguage)
+        ? storedLanguage
+        : null;
     return SliverPadding(
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Language'),
-          subtitle: const Text(
-            'Choose your preferred language for the application.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: Text(Localization.of(context).settingsLanguage),
+          subtitle: Text(
+            Localization.of(context).settingsLanguageDescription,
           ),
           trailing: DropdownButtonHideUnderline(
-            child: DropdownButton(
-              value: Sheet1Localization.of(context).localeName,
+            child: DropdownButton<String?>(
+              value: chosenLanguage,
               focusColor: Theme.of(context).colorScheme.surface,
-              items: Sheet1Localization.supportedLocales
-                  .map(
-                    (locale) => DropdownMenuItem(
-                      value: locale.languageCode,
-                      onTap: () => applicationSettingsController.updateApplicationSettings(
-                        applicationSettings.copyWith(locale: locale),
-                      ),
-                      child: Text(locale.toLanguageTag()),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() {}),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DailyNotificationSettings extends StatelessWidget {
-  const _DailyNotificationSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Daily Notifications'),
-          subtitle: const Text(
-            'Receive notifications for daily tasks (e.g., reminders, tasks reset).',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Switch(
-            value: notificationSettings.enableDailyTasksNotifications ?? true,
-            onChanged: (value) => notificationSettingsController.updateNotificationSettings(
-              notificationSettings.copyWith(enableDailyTasksNotifications: value),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeeklyNotificationSettings extends StatelessWidget {
-  const _WeeklyNotificationSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationSettings = NotificationsScope.settingsOf(context);
-    final notificationSettingsController = NotificationsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: const Text('Weekly Notifications'),
-          subtitle: const Text(
-            'Receive notifications for weekly tasks (e.g., reminders, tasks reset).',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Switch(
-            value: notificationSettings.enableWeeklyTasksNotifications ?? true,
-            onChanged: (value) => notificationSettingsController.updateNotificationSettings(
-              notificationSettings.copyWith(enableWeeklyTasksNotifications: value),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationTest extends StatelessWidget {
-  const _NotificationTest();
-
-  @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: ScaffoldPadding.of(context),
-    sliver: SliverToBoxAdapter(
-      child: ListTile(
-        title: const Text('Test Notification'),
-        subtitle: const Text(
-          'Send a test notification to verify the notification system is working correctly.',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: ElevatedButton(
-          onPressed: () => NotificationsScope.controllerOf(context, listen: false).showNotification(
-            title: 'Test Notification',
-            body: 'This is a test notification from the Daily Tasks app.',
-          ),
-          child: const Text('Send Test'),
-        ),
-      ),
-    ),
-  );
-}
-
-class _AndroidNotificationStatusAndPermissions extends StatefulWidget {
-  const _AndroidNotificationStatusAndPermissions();
-
-  @override
-  State<_AndroidNotificationStatusAndPermissions> createState() => _AndroidNotificationStatusAndPermissionsState();
-}
-
-class _AndroidNotificationStatusAndPermissionsState extends State<_AndroidNotificationStatusAndPermissions> {
-  @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: ScaffoldPadding.of(context),
-    sliver: SliverToBoxAdapter(
-      child: StateConsumer<NotificationSettingsController, NotificationSettingsState>(
-        controller: NotificationsScope.controllerOf(context),
-        builder: (context, state, child) {
-          // final isPermissionGranted = state.isAndroidPermissionGranted;
-          final isPermissionGranted = state.notificationSettings.isAndroidPermissionGranted ?? false;
-          return ListTile(
-            title: const Text('Android Notification Current Status'),
-            trailing: Text(
-              isPermissionGranted ? 'Granted' : 'Denied',
-              style:
-                  Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(
-                    color: isPermissionGranted
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
+              items: [
+                DropdownMenuItem(child: Text(Localization.of(context).settingsLanguageSystem)),
+                for (final locale in Localization.supportedLocales)
+                  DropdownMenuItem(
+                    value: locale.languageCode,
+                    child: Text(lookupLocalization(locale).languageName),
                   ),
+              ],
+              onChanged: (languageCode) => languageCode == null
+                  ? applicationSettingsController.followDeviceLanguage()
+                  : applicationSettingsController.updateApplicationSettings(locale: Locale(languageCode)),
             ),
-          );
-        },
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _NotificationRequestDialog extends StatelessWidget {
-  const _NotificationRequestDialog();
+class _NotificationSettings extends StatelessWidget {
+  const _NotificationSettings();
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: ScaffoldPadding.of(context),
-    sliver: SliverToBoxAdapter(
-      child: ListTile(
-        title: const Text('Request Notification Permission Dialog'),
-        subtitle: const Text(
-          'Show a dialog to request notification permissions from the user.',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: ElevatedButton(
-          onPressed: () async => await NotificationRequestDialog.show(context),
-          child: const Text('Show Dialog'),
-        ),
+  Widget build(BuildContext context) {
+    final settings = NotificationsScope.settingsOf(context);
+    final controller = NotificationsScope.controllerOf(context);
+    return SliverPadding(
+      padding: ScaffoldPadding.of(context),
+      sliver: SliverList.list(
+        children: [
+          _NotificationSettingTile(
+            title: Localization.of(context).settingsDayStart,
+            description: Localization.of(context).settingsDayStartDescription,
+            time: settings.dayStartTime ?? NotificationSettings.defaultDayStartTime,
+            isEnabled: settings.enableDailyTasksNotifications ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyTasksNotifications: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(dayStartTime: time),
+          ),
+          _NotificationSettingTile(
+            title: Localization.of(context).settingsWeekStart,
+            description: Localization.of(context).settingsWeekStartDescription,
+            time: settings.weekStartTime ?? NotificationSettings.defaultWeekStartTime,
+            isEnabled: settings.enableWeeklyTasksNotifications ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyTasksNotifications: value),
+            onTimeChanged: (time) => controller.updateNotificationSettings(weekStartTime: time),
+          ),
+          ReminderTimesTile(
+            title: Localization.of(context).settingsDailyReminder,
+            description: Localization.of(context).settingsDailyReminderDescription,
+            times: settings.reminderTimesOf(TaskCycle.daily),
+            maxTimes: ScheduledNotification.remindersOf(TaskCycle.daily).length,
+            isEnabled: settings.enableDailyReminder ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableDailyReminder: value),
+            onTimesChanged: ({add, remove}) =>
+                controller.updateReminderTimes(TaskCycle.daily, remove: remove, add: add),
+          ),
+          ReminderTimesTile(
+            title: Localization.of(context).settingsWeeklyReminder,
+            description: Localization.of(context).settingsWeeklyReminderDescription,
+            times: settings.reminderTimesOf(TaskCycle.weekly),
+            maxTimes: ScheduledNotification.remindersOf(TaskCycle.weekly).length,
+            isEnabled: settings.enableWeeklyReminder ?? true,
+            onEnabledChanged: (value) => controller.updateNotificationSettings(enableWeeklyReminder: value),
+            onTimesChanged: ({add, remove}) =>
+                controller.updateReminderTimes(TaskCycle.weekly, remove: remove, add: add),
+          ),
+          ListTile(
+            title: Text(Localization.of(context).settingsCustomReminders),
+            subtitle: Text(Localization.of(context).settingsCustomRemindersDescription),
+            trailing: Switch(
+              value: settings.enableCustomTaskReminders ?? true,
+              onChanged: (value) => controller.updateNotificationSettings(enableCustomTaskReminders: value),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+/// Switch of one notification; a tap on the tile changes the time while the notification is enabled.
+class _NotificationSettingTile extends StatelessWidget {
+  const _NotificationSettingTile({
+    required this.title,
+    required this.description,
+    required this.time,
+    required this.isEnabled,
+    required this.onEnabledChanged,
+    required this.onTimeChanged,
+  });
+
+  final String title;
+
+  /// Builds the description from the time formatted for the device.
+  final String Function(String time) description;
+  final NotificationTime time;
+  final bool isEnabled;
+  final ValueChanged<bool> onEnabledChanged;
+  final ValueChanged<NotificationTime> onTimeChanged;
+
+  Future<void> _pickTime(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: time.hour, minute: time.minute),
+    );
+    if (picked != null) onTimeChanged(NotificationTime(picked.hour, picked.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(title),
+    subtitle: Text(
+      description(TimeOfDay(hour: time.hour, minute: time.minute).format(context)),
     ),
+    onTap: isEnabled ? () => _pickTime(context).ignore() : null,
+    trailing: Switch(value: isEnabled, onChanged: onEnabledChanged),
   );
 }
 
@@ -342,18 +310,14 @@ class _DailyTasksResetToggle extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Reset Daily Tasks'),
-          subtitle: const Text(
-            'Reset daily tasks when a new day starts.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: Text(Localization.of(context).settingsResetDaily),
+          subtitle: Text(
+            Localization.of(context).settingsResetDailyDescription,
           ),
           trailing: Switch(
             value: applicationSettings.resetDailyTasksOnNewDayStart ?? true,
             onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(resetDailyTasksOnNewDayStart: value),
-              );
+              applicationSettingsController.updateApplicationSettings(resetDailyTasksOnNewDayStart: value);
             },
           ),
         ),
@@ -373,18 +337,14 @@ class _WeeklyTasksResetToggle extends StatelessWidget {
       padding: ScaffoldPadding.of(context),
       sliver: SliverToBoxAdapter(
         child: ListTile(
-          title: const Text('Reset Weekly Tasks'),
-          subtitle: const Text(
-            'Reset weekly tasks when a new week starts.',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          title: Text(Localization.of(context).settingsResetWeekly),
+          subtitle: Text(
+            Localization.of(context).settingsResetWeeklyDescription,
           ),
           trailing: Switch(
             value: applicationSettings.resetWeeklyTasksOnNewWeekStart ?? true,
             onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(
-                applicationSettings.copyWith(resetWeeklyTasksOnNewWeekStart: value),
-              );
+              applicationSettingsController.updateApplicationSettings(resetWeeklyTasksOnNewWeekStart: value);
             },
           ),
         ),

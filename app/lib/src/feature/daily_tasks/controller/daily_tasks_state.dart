@@ -16,7 +16,7 @@ sealed class DailyTasksState extends _$DailyTaskStateBase {
   const factory DailyTasksState.idle({
     required List<DailyTaskModel> dailyTasks,
     String message,
-    String? error,
+    ChangeKind? error,
   }) = DailyTasksState$Idle;
 
   /// Processing
@@ -39,7 +39,7 @@ final class DailyTasksState$Idle extends DailyTasksState {
   });
 
   @override
-  final String? error;
+  final ChangeKind? error;
 }
 
 /// {@template DailyTasksState$Processing}
@@ -53,7 +53,7 @@ final class DailyTasksState$Processing extends DailyTasksState {
   });
 
   @override
-  String? get error => null;
+  ChangeKind? get error => null;
 }
 
 @immutable
@@ -114,13 +114,14 @@ abstract base class _$DailyTaskStateBase extends StateBase<DailyTasksState> {
   DailyTasksState copyWith({
     List<DailyTaskModel>? dailyTasks,
     String? message,
-    String? error,
+    ChangeKind? error,
   }) => map(
-    idle: (s) => s.copyWith(
+    idle: (s) => DailyTasksState$Idle(
       dailyTasks: dailyTasks ?? s.dailyTasks,
       message: message ?? s.message,
+      error: error ?? s.error,
     ),
-    processing: (s) => s.copyWith(
+    processing: (s) => DailyTasksState$Processing(
       dailyTasks: dailyTasks ?? s.dailyTasks,
       message: message ?? s.message,
     ),

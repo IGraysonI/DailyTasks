@@ -106,11 +106,12 @@ abstract base class _$ApplicationSettingStateBase extends StateBase<ApplicationS
     String? message,
     String? error,
   }) => map(
-    idle: (s) => s.copyWith(
+    idle: (s) => ApplicationSettingState$Idle(
       applicationSettings: applicationSettings ?? s.applicationSettings,
       message: message ?? s.message,
+      error: error ?? s.error,
     ),
-    processing: (s) => s.copyWith(
+    processing: (s) => ApplicationSettingState$Processing(
       applicationSettings: applicationSettings ?? s.applicationSettings,
       message: message ?? s.message,
     ),

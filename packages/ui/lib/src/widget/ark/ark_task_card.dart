@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/src/const/ark_font.dart';
 import 'package:ui/src/widget/ark/ark_action_button.dart';
 
 /// {@template ark_task_card}
@@ -49,66 +50,75 @@ class ArkTaskCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 520;
-        return Container(
+        return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 96),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLow,
-            border: Border.all(color: colors.outlineVariant),
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 4, color: isCompleted ? colors.surfaceContainerHighest : colors.primary),
-                Expanded(
-                  child: Opacity(
-                    opacity: isCompleted ? .55 : 1,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(isNarrow ? 12 : 20, 10, 8, 10),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Tag(tag),
-                          const SizedBox(height: 4),
-                          Text(
-                            title,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: isNarrow ? 16 : 20,
-                              fontWeight: FontWeight.w500,
-                            ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 4,
+                      child: ColoredBox(color: isCompleted ? colors.surfaceContainerHighest : colors.primary),
+                    ),
+                    Expanded(
+                      child: Opacity(
+                        opacity: isCompleted ? .55 : 1,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(isNarrow ? 12 : 20, 10, 8, 10),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Tag(tag),
+                              const SizedBox(height: 4),
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  color: colors.onSurface,
+                                  fontFamily: arkFontFamily,
+                                  fontSize: isNarrow ? 16 : 20,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              if (description != null && description.isNotEmpty)
+                                Text(
+                                  description,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+                                ),
+                            ],
                           ),
-                          if (description != null && description.isNotEmpty)
-                            Text(
-                              description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Center(
-                  child: _CompleteButton(
-                    label: isCompleted ? completedLabel : completeLabel,
-                    isCompleted: isCompleted,
-                    width: isNarrow ? 112 : 220,
-                    height: isNarrow ? 52 : 76,
-                    onPressed: onToggle,
-                  ),
-                ),
-                if (menu != null)
-                  Center(
-                    child: IconTheme(
-                      data: IconThemeData(color: colors.onSurface),
-                      child: menu!,
+                    Center(
+                      child: _CompleteButton(
+                        label: isCompleted ? completedLabel : completeLabel,
+                        isCompleted: isCompleted,
+                        width: isNarrow ? 112 : 220,
+                        height: isNarrow ? 52 : 76,
+                        onPressed: onToggle,
+                      ),
                     ),
-                  ),
-                if (menu == null) const SizedBox(width: 8),
-              ],
+                    if (menu != null)
+                      Center(
+                        child: IconTheme(
+                          data: IconThemeData(color: colors.onSurface),
+                          child: menu!,
+                        ),
+                      ),
+                    if (menu == null) const SizedBox(width: 8),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -129,7 +139,10 @@ class _Tag extends StatelessWidget {
       decoration: BoxDecoration(color: colors.secondary, borderRadius: BorderRadius.circular(4)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        child: Text(text, style: TextStyle(color: colors.onSecondary, fontSize: 11, letterSpacing: .5)),
+        child: Text(
+          text,
+          style: TextStyle(fontFamily: arkFontFamily, color: colors.onSecondary, fontSize: 11, letterSpacing: .5),
+        ),
       ),
     );
   }
@@ -171,6 +184,7 @@ class _CompleteButton extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: isCompleted ? colors.onSurfaceVariant : colors.onPrimary,
+                    fontFamily: arkFontFamily,
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
                   ),

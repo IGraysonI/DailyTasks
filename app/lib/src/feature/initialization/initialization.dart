@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/error_util.dart';
+import 'package:daily_tasks/src/constants/windows_app_id.dart';
 import 'package:daily_tasks/src/feature/initialization/initialize_dependencies.dart';
 import 'package:database/database.dart';
 import 'package:flutter/widgets.dart';
@@ -11,11 +12,13 @@ Future<Dependencies>? _$initializeApp;
 
 /// Initializes the app and prepares it for use.
 /// [openDatabase] opens the application database; integration tests pass an in-memory one.
+/// [windowsAppId] is the notification app id on Windows; integration tests pass their own.
 Future<Dependencies> $initializeApp({
   void Function(int progress, String message)? onProgress,
   Future<void> Function(Dependencies dependencies)? onSuccess,
   void Function(Object error, StackTrace stackTrace)? onError,
   SqlDatabase Function() openDatabase = SqlDatabase.defaults,
+  String windowsAppId = defaultWindowsAppId,
 }) => _$initializeApp ??= Future<Dependencies>(() async {
   late final WidgetsBinding binding;
   final stopwatch = Stopwatch()..start();
@@ -25,6 +28,7 @@ Future<Dependencies> $initializeApp({
     final dependencies = await $initializeDependencies(
       onProgress: onProgress,
       openDatabase: openDatabase,
+      windowsAppId: windowsAppId,
     ).timeout(const Duration(minutes: 7));
     await onSuccess?.call(dependencies);
     return dependencies;

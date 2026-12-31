@@ -1,8 +1,12 @@
 import 'dart:io' as io;
 import 'dart:ui' as ui;
 
+import 'package:daily_tasks/src/feature/initialization/platform/notification_launch.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:l/l.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ui/ui.dart' show Config;
 import 'package:window_manager/window_manager.dart';
 
 /// Initializes the platform-specific settings.
@@ -18,6 +22,14 @@ Future<void> _mobileInitialization() async {
 }
 
 Future<void> _desktopInitialization() async {
+  // A debug build would register its own path and break the installed application.
+  if (io.Platform.isWindows && kReleaseMode) {
+    try {
+      registerNotificationLaunch(Config.windowsGuid);
+    } on Object catch (error, stackTrace) {
+      l.w('Notifications cannot open the closed application: $error', stackTrace);
+    }
+  }
   final platform = ui.PlatformDispatcher.instance;
   // Must add this line.
   await windowManager.ensureInitialized();
@@ -34,7 +46,7 @@ Future<void> _desktopInitialization() async {
     titleBarStyle: TitleBarStyle.hidden,
     alwaysOnTop: false,
     fullScreen: false,
-    title: 'Application',
+    title: 'Daily Tasks',
   );
   await windowManager.waitUntilReadyToShow(windowOptions, () async {
     if (io.Platform.isMacOS) await windowManager.setMovable(true);

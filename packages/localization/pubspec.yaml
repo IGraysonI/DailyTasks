@@ -14,8 +14,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-    
-  sheety_localization: ^0.4.2
   intl: ^0.20.2
 
 dev_dependencies:

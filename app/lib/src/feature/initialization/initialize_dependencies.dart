@@ -6,6 +6,10 @@ import 'package:daily_tasks/src/common/model/app_metadata.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/common/util/screen_util.dart';
 import 'package:daily_tasks/src/constants/pubspec.yaml.g.dart';
+import 'package:daily_tasks/src/constants/windows_app_id.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/controller/custom_tasks_controller.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/data/custom_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/custom_tasks/data/custom_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_datasource.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_repository.dart';
@@ -17,12 +21,12 @@ import 'package:daily_tasks/src/feature/developer/controller/logs_controller.dar
 import 'package:daily_tasks/src/feature/developer/data/logs_datasource.dart';
 import 'package:daily_tasks/src/feature/developer/data/logs_repository.dart';
 import 'package:daily_tasks/src/feature/developer/service/logs_collector.dart';
+import 'package:daily_tasks/src/feature/initialization/connect_reminders.dart';
 import 'package:daily_tasks/src/feature/initialization/platform/platform_initialization.dart';
 import 'package:daily_tasks/src/feature/notification/controller/notification_settings_controller.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_platform_datasource.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_repository.dart';
 import 'package:daily_tasks/src/feature/notification/data/notification_settings_datasource.dart';
-import 'package:daily_tasks/src/feature/notification/enum/notification_channel.dart';
 import 'package:daily_tasks/src/feature/settings/controller/application_settings_controller.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_datasource.dart';
 import 'package:daily_tasks/src/feature/settings/data/application_settings_repository.dart';
@@ -35,21 +39,27 @@ import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_datasourc
 import 'package:daily_tasks/src/feature/weekly_tasks/data/weekly_tasks_repository.dart';
 import 'package:daily_tasks/src/feature/weekly_tasks/service/weekly_tasks_reset_service.dart';
 import 'package:database/database.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:l/l.dart';
 import 'package:platform_info/platform_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:ui/ui.dart';
 
 typedef _InitializationStep = FutureOr<void> Function(Dependencies dependencies);
 
 /// Initializes the app and returns a [Dependencies] object
 /// [openDatabase] opens the application database; tests pass an in-memory one.
+/// [windowsAppId] is the notification app id on Windows; tests pass their own.
 Future<Dependencies> $initializeDependencies({
   void Function(int progress, String message)? onProgress,
   SqlDatabase Function() openDatabase = SqlDatabase.defaults,
+  String windowsAppId = defaultWindowsAppId,
 }) async {
-  final initializationSteps = _initializationSteps(openDatabase);
+  final initializationSteps = _initializationSteps(openDatabase, windowsAppId);
   final dependencies = Dependencies();
   final totalSteps = initializationSteps.length;
   var currentStep = 0;
@@ -68,9 +78,10 @@ Future<Dependencies> $initializeDependencies({
   return dependencies;
 }
 
-Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase) =>
+Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() openDatabase, String windowsAppId) =>
     <String, _InitializationStep>{
       'Platform pre-initialization': (_) => $platformInitialization(),
+      'Register font license': (_) => registerArkFontLicense(),
       'Creating app metadata': (dependencies) => dependencies.appMetadata = AppMetadata(
         isWeb: platform.js,
         isRelease: platform.buildMode.release,
@@ -105,16 +116,20 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
       // 'Migrate app from previous version': (dependencies) => AppMigrator.migrate(dependencies.database),
       'Initialize daily tasks reset service': (dependencies) async =>
           dependencies.dailyTasksResetService = DailyTasksResetService(
-            dailyTasksDatasource: DailyTasksDatasourceImpl(
-              SqlDatabaseSource(dependencies.database),
-              dependencies.sharedPreferences,
+            dailyTasksRepository: DailyTasksRepositoryImpl(
+              DailyTasksDatasourceImpl(
+                SqlDatabaseSource(dependencies.database),
+                dependencies.sharedPreferences,
+              ),
             ),
           ),
       'Prepare weekly tasks reset service': (dependencies) async =>
           dependencies.weeklyTasksResetService = WeeklyTasksResetService(
-            weeklyTasksDatasource: WeeklyTasksDatasourceImpl(
-              SqlDatabaseSource(dependencies.database),
-              dependencies.sharedPreferences,
+            weeklyTasksRepository: WeeklyTasksRepositoryImpl(
+              WeeklyTasksDatasourceImpl(
+                SqlDatabaseSource(dependencies.database),
+                dependencies.sharedPreferences,
+              ),
             ),
           ),
       'Prepare application settings controller': (dependencies) async {
@@ -134,8 +149,15 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           initialState: initialState,
           dailyTasksResetService: dependencies.dailyTasksResetService,
           weeklyTasksResetService: dependencies.weeklyTasksResetService,
-        )..fetchServiceStatuses(applicationSettings);
+        );
+        // Tasks are loaded by the later steps and must not be read before the resets have finished.
+        await dependencies.applicationSettingsController.fetchServiceStatuses(applicationSettings);
       },
+      'Prepare custom tasks controller': (dependencies) => dependencies.customTasksController = CustomTasksController(
+        customTasksRepository: CustomTasksRepositoryImpl(
+          CustomTasksDatasourceImpl(SqlDatabaseSource(dependencies.database)),
+        ),
+      ),
       'Prepare daily tasks controller': (dependencies) => dependencies.dailyTasksController = DailyTasksController(
         dailyTasksRepository: DailyTasksRepositoryImpl(
           DailyTasksDatasourceImpl(
@@ -168,36 +190,67 @@ Map<String, _InitializationStep> _initializationSteps(SqlDatabase Function() ope
           ),
         );
       },
-      'Prepare local notifications service': (dependencies) async {
-        dependencies.flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-        const initializationSettingsAndroid = AndroidInitializationSettings('app_icon');
-        const initializationSettingsWindows = WindowsInitializationSettings(
-          appName: 'Daily Tasks',
-          appUserModelId: 'Com.DailyTasks.App',
-          guid: Config.windowsGuid,
-        );
-        const initializationSettings = InitializationSettings(
-          android: initializationSettingsAndroid,
-          windows: initializationSettingsWindows,
-        );
-        await dependencies.flutterLocalNotificationsPlugin.initialize(
-          settings: initializationSettings,
-          // TODO: Handle notification taps (route by payload) when task reminders are implemented
-          // onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
-          // onDidReceiveBackgroundNotificationResponse: onDidReceiveBackgroundNotificationResponse,
-        );
-        final androidImplementation = dependencies.flutterLocalNotificationsPlugin
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-        if (androidImplementation != null)
-          for (final channel in NotificationChannel.values)
-            await androidImplementation.createNotificationChannel(channel.androidChannel);
-      },
-      'Prepare notification settings controller': (dependencies) async =>
-          dependencies.notificationSettingsController = NotificationSettingsController(
-            notificationRepository: NotificationRepositoryImpl(
-              NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
-              NotificationPlatformDatasourceImpl(dependencies.flutterLocalNotificationsPlugin),
+      'Prepare notifications': (dependencies) async {
+        // Scheduled notifications are set in local wall clock time.
+        tz_data.initializeTimeZones();
+        try {
+          final timezone = await FlutterTimezone.getLocalTimezone();
+          tz.setLocalLocation(tz.getLocation(timezone.identifier));
+        } on Object catch (error, stackTrace) {
+          // An unknown zone (e.g. "Etc/Unknown" on Windows) keeps UTC: scheduled notifications arrive shifted.
+          l.w('Local time zone is not available, scheduled notifications use UTC: $error', stackTrace);
+        }
+        final platformDatasource = NotificationPlatformDatasourceImpl(
+          FlutterLocalNotificationsPlugin(),
+          initializationSettings: InitializationSettings(
+            android: const AndroidInitializationSettings('ic_notification'),
+            windows: WindowsInitializationSettings(
+              appName: 'Daily Tasks',
+              appUserModelId: windowsAppId,
+              guid: Config.windowsGuid,
             ),
           ),
+        );
+        // A tap that launched the application is read later from the launch details, see `listenToTaps`.
+        try {
+          await platformDatasource.initialize();
+        } on Object catch (error, stackTrace) {
+          // Tasks and rewards do not depend on notifications: the application starts without them.
+          l.e('Notifications are not available: $error', stackTrace);
+        }
+        dependencies.notificationSettingsController = NotificationSettingsController(
+          notificationRepository: NotificationRepositoryImpl(
+            NotificationSettingsDatasourceImpl(dependencies.sharedPreferences),
+            platformDatasource,
+          ),
+        );
+      },
+      'Connect task lists to resets and reminders': (dependencies) {
+        final dailyTasksController = dependencies.dailyTasksController;
+        final weeklyTasksController = dependencies.weeklyTasksController;
+        final customTasksController = dependencies.customTasksController;
+        connectReminders(
+          notifications: dependencies.notificationSettingsController,
+          dailyTasks: dailyTasksController,
+          weeklyTasks: weeklyTasksController,
+          customTasks: customTasksController,
+        );
+        // A screen loads its tasks only when its tab is opened; the reminders need all of them from the start.
+        dailyTasksController.fetchDailyTasks();
+        weeklyTasksController.fetchWeeklyTasks();
+        customTasksController.fetch();
+        // A reset changes the tasks in storage; the lists are loaded again, which also reports the new progress.
+        final dailyTasksResetService = dependencies.dailyTasksResetService;
+        final weeklyTasksResetService = dependencies.weeklyTasksResetService;
+        dailyTasksResetService.resets.listen((_) => dailyTasksController.fetchDailyTasks());
+        weeklyTasksResetService.resets.listen((_) => weeklyTasksController.fetchWeeklyTasks());
+        // A reset timer may be late after the device slept; a due reset happens when the application returns.
+        AppLifecycleListener(
+          onResume: () {
+            dailyTasksResetService.resume().ignore();
+            weeklyTasksResetService.resume().ignore();
+          },
+        );
+      },
       'Log app initialized': (_) {},
     };

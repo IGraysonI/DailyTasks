@@ -19,9 +19,9 @@ class ApplicationSettings with Diagnosticable {
   });
 
   /// The default application settings.
+  /// No locale: the application follows the device language, and Russian for languages it does not support.
   static const defaultSettings = ApplicationSettings(
     applicationTheme: ApplicationTheme.defaultTheme,
-    locale: Locale('en', 'US'),
     textScale: 1,
     resetDailyTasksOnNewDayStart: true,
     resetWeeklyTasksOnNewWeekStart: true,
@@ -30,7 +30,7 @@ class ApplicationSettings with Diagnosticable {
   /// The theme of the app,
   final ApplicationTheme? applicationTheme;
 
-  /// The locale of the app.
+  /// The language chosen by the user; `null` follows the device language.
   final Locale? locale;
 
   /// The text scale of the app.
@@ -55,6 +55,14 @@ class ApplicationSettings with Diagnosticable {
     textScale: textScale ?? this.textScale,
     resetDailyTasksOnNewDayStart: resetDailyTasksOnNewDayStart ?? this.resetDailyTasksOnNewDayStart,
     resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart ?? this.resetWeeklyTasksOnNewWeekStart,
+  );
+
+  /// The same settings without a chosen language, so the application follows the device language.
+  ApplicationSettings withoutLocale() => ApplicationSettings(
+    applicationTheme: applicationTheme,
+    textScale: textScale,
+    resetDailyTasksOnNewDayStart: resetDailyTasksOnNewDayStart,
+    resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart,
   );
 
   @override
@@ -83,8 +91,8 @@ class ApplicationSettings with Diagnosticable {
       ..add(DiagnosticsProperty<ApplicationTheme>('appTheme', applicationTheme))
       ..add(DiagnosticsProperty<Locale>('locale', locale))
       ..add(DoubleProperty('textScale', textScale))
-      ..add(FlagProperty('resetDailyTasksOnNewDayStart', value: resetDailyTasksOnNewDayStart))
-      ..add(FlagProperty('resetWeeklyTasksOnNewWeekStart', value: resetWeeklyTasksOnNewWeekStart));
+      ..add(DiagnosticsProperty<bool>('resetDailyTasksOnNewDayStart', resetDailyTasksOnNewDayStart))
+      ..add(DiagnosticsProperty<bool>('resetWeeklyTasksOnNewWeekStart', resetWeeklyTasksOnNewWeekStart));
     super.debugFillProperties(properties);
   }
 }

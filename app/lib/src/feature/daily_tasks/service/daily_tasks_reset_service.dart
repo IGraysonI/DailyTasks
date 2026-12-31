@@ -1,19 +1,24 @@
 import 'dart:async';
 
-import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_datasource.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:meta/meta.dart';
 
 /// Service responsible for resetting daily tasks at the start of a new day (00:00).
+/// It reports every reset in [resets], because the tasks change without the task controller.
 final class DailyTasksResetService {
   DailyTasksResetService({
-    required DailyTasksDatasource dailyTasksDatasource,
+    required DailyTasksRepository dailyTasksRepository,
     DateTime Function() now = DateTime.now,
-  }) : _dailyTasksDatasource = dailyTasksDatasource,
+  }) : _dailyTasksRepository = dailyTasksRepository,
        _now = now;
 
-  final DailyTasksDatasource _dailyTasksDatasource;
+  final DailyTasksRepository _dailyTasksRepository;
   final DateTime Function() _now;
+  final StreamController<void> _resets = StreamController<void>.broadcast();
   Timer? _dailyResetTimer;
+
+  /// Emits after every reset performed by this service.
+  Stream<void> get resets => _resets.stream;
 
   /// Handles the daily tasks reset service based on settings
   Future<void> handleService({required bool shouldReset}) async {
@@ -27,20 +32,23 @@ final class DailyTasksResetService {
 
   /// Reset tasks if the last reset happened before the start of the current day.
   Future<void> resetTasksIfNewDay() async {
-    final lastResetDateTimestamp = await _dailyTasksDatasource.getLastResetDate();
+    final lastResetDateTimestamp = await _dailyTasksRepository.getLastResetDate();
     final today = _now();
 
     if (lastResetDateTimestamp == null ||
         _dayStart(DateTime.fromMillisecondsSinceEpoch(lastResetDateTimestamp)) != _dayStart(today)) {
-      await _dailyTasksDatasource.resetDailyTasks();
-      await _dailyTasksDatasource.setLastResetDate(today.millisecondsSinceEpoch);
+      await _dailyTasksRepository.resetDailyTasks();
+      await _dailyTasksRepository.setLastResetDate(today.millisecondsSinceEpoch);
+      if (!_resets.isClosed) _resets.add(null);
     }
   }
 
-  /// Force reset all tasks (for manual reset)
-  Future<void> forceResetTasks() async {
-    await _dailyTasksDatasource.resetDailyTasks();
-    await _dailyTasksDatasource.setLastResetDate(_now().millisecondsSinceEpoch);
+  /// Catch up after the application returns to the foreground: the timer may be late when the device
+  /// slept. Does nothing while resets are turned off.
+  Future<void> resume() async {
+    if (_dailyResetTimer == null) return;
+    await resetTasksIfNewDay();
+    startDailyResetTimer();
   }
 
   /// Time left until the next 00:00.
@@ -67,7 +75,10 @@ final class DailyTasksResetService {
   }
 
   /// Dispose of resources
-  void dispose() => stopDailyResetTimer();
+  void dispose() {
+    stopDailyResetTimer();
+    _resets.close().ignore();
+  }
 
   /// 00:00 of the day that contains [date].
   static DateTime _dayStart(DateTime date) => DateTime(date.year, date.month, date.day);

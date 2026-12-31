@@ -49,18 +49,18 @@ class DailyTaskRewardModel {
     'updatedAt': updatedAt.millisecondsSinceEpoch ~/ 1000,
   };
 
-  /// Copy with method
+  /// Copy with method; [description] is a function, so it can also be cleared with `() => null`.
   DailyTaskRewardModel copyWith({
     int? id,
     String? title,
-    String? description,
+    String? Function()? description,
     int? goalWeight,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => DailyTaskRewardModel(
     id: id ?? this.id,
     title: title ?? this.title,
-    description: description ?? this.description,
+    description: description == null ? this.description : description(),
     goalWeight: goalWeight ?? this.goalWeight,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,

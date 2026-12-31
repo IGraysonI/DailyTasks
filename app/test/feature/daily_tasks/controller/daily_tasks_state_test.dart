@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/common/enum/reward_status.dart';
 import 'package:daily_tasks/src/feature/daily_tasks/controller/daily_tasks_controller.dart';
 import 'package:database/database.dart';
@@ -64,6 +65,27 @@ void main() {
       final allDone = _state([_task(weight: 2, isCompleted: true), _task(weight: 3, isCompleted: true)]);
 
       expect(allDone.rewardStatus(5), RewardStatus.completed);
+    });
+  });
+
+  group('DailyTasksState.copyWith', () {
+    test('keeps an idle state idle and keeps its error', () {
+      const state = DailyTasksState.idle(dailyTasks: [], error: ChangeKind.save);
+
+      final copy = state.copyWith(message: 'copied');
+
+      expect(copy.isIdle, isTrue);
+      expect(copy.message, 'copied');
+      expect(copy.error, ChangeKind.save);
+    });
+
+    test('keeps a processing state processing', () {
+      const state = DailyTasksState.processing(dailyTasks: []);
+
+      final copy = state.copyWith(message: 'copied');
+
+      expect(copy.isProcessing, isTrue);
+      expect(copy.message, 'copied');
     });
   });
 }

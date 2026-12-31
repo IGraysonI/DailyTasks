@@ -1,5 +1,6 @@
 import 'package:daily_tasks/src/common/router/enum/routes.dart';
 import 'package:daily_tasks/src/common/router/home_guard.dart';
+import 'package:daily_tasks/src/common/router/page_builder.dart';
 import 'package:flutter/widgets.dart' show DefaultTransitionDelegate, State, StatefulWidget, ValueNotifier;
 import 'package:octopus/octopus.dart';
 
@@ -19,6 +20,7 @@ mixin RouterStateMixin<T extends StatefulWidget> on State<T> {
     errorsObserver = ValueNotifier<List<({Object error, StackTrace stackTrace})>>(
       <({Object error, StackTrace stackTrace})>[],
     );
+    OctopusRoute.defaultPageBuilder = buildRouterPage;
     // Create router.
     router = Octopus(
       routes: Routes.values,

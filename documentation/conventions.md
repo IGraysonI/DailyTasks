@@ -23,13 +23,15 @@ Each feature in `app/lib/src/feature/{feature_name}` has the following structure
 
 ```
 {feature_name}/
-├── data/
-│   ├── repository  # Repository implementation
-│   ├── source      # DataSource (local DB, API)
-├── control/        # Control (business logic, state management)
-├── enum/           # Enums owned by the feature
-└── widget/         # UI components and pages
+├── controller/   # StateController and its state (business logic)
+├── data/         # Repository and DataSource, interface and implementation in one file
+├── enum/         # Enums owned by the feature
+├── model/        # Models owned by the feature
+├── service/      # Work without a screen: timers, log collection
+└── widget/       # Screens, dialogs, panels and the InheritedWidget scope
 ```
+
+A feature has only the folders it needs. The bounded contexts and their dependencies are described in `documentation/architecture/domain_structure.md`.
 
 ### Enums
 
@@ -83,12 +85,12 @@ sealed class TasksState {
 
   final List<TaskModel> tasks;
   final String message;
-  final String? error;
+  final ChangeKind? error;
 
   const factory TasksState.idle({
     required List<TaskModel> tasks,
     required String message,
-    String? error,
+    ChangeKind? error,
   }) = _Idle;
 
   const factory TasksState.processing({
@@ -101,8 +103,7 @@ sealed class TasksState {
 **Controller implementation:**
 
 ```dart
-final class TasksController extends StateController<TasksState> 
-    with DroppableControllerHandler {
+final class TasksController extends ReloadingController<TasksState> {
   TasksController({
     required TasksRepository tasksRepository,
     super.initialState = const TasksState.idle(
@@ -114,35 +115,39 @@ final class TasksController extends StateController<TasksState>
   final TasksRepository _tasksRepository;
 
   /// Fetch the list of tasks
-  void fetchTasks() => handle(
-    () async {
-      setState(TasksState.processing(
-        tasks: state.tasks,
-        message: 'Fetching tasks',
-      ));
-      final tasks = await _tasksRepository.getTasks();
-      setState(TasksState.idle(
-        tasks: tasks,
-        message: 'Tasks retrieved',
-      ));
-    },
-    error: (error, _) async => setState(
-      TasksState.idle(
-        tasks: state.tasks,
-        error: 'Error fetching tasks',
-        message: 'Failed to get tasks',
-      ),
-    ),
-  );
+  void fetchTasks() => change('load tasks', () async {}, kind: ChangeKind.load);
+
+  /// Delete a task
+  void deleteTask(int id) =>
+      change('delete task', () => _tasksRepository.deleteTask(id), kind: ChangeKind.delete);
+
+  @override
+  @protected
+  TasksState processing(String message) => TasksState.processing(tasks: state.tasks, message: message);
+
+  @override
+  @protected
+  TasksState idle(String message, {ChangeKind? error}) =>
+      TasksState.idle(tasks: state.tasks, message: message, error: error);
+
+  @override
+  @protected
+  Future<TasksState> load(String message) async =>
+      TasksState.idle(tasks: await _tasksRepository.getTasks(), message: message);
 }
 ```
 
 **Key points:**
-- `StateController<T>` manages state via `setState()`
-- `handle()` wraps asynchronous operations with automatic error and processing-state handling
-- `DroppableControllerHandler` cancels previous operations when new requests arrive (FIFO)
+- `ReloadingController` (`common/controller/`) is the base of controllers that change data in their repository and then load it again. `change(name, action)` shows the processing state, runs the action and loads the result; after a failure it keeps the current data and reports the error
+- `kind` (`ChangeKind`: `load`, `save`, `delete`; `save` by default) is what the state holds as its `error`; the exception itself goes only to the log. Controllers contain no texts for the user
+- A missing entity is an error: the action throws a `StateError`, and `change` reports it
+- A controller that does not follow "change, then reload" (settings, notifications) extends `StateController` with `SequentialControllerHandler` and uses `handle()` and `setState()` directly
+- `SequentialControllerHandler` queues operations and runs them one after another; `DroppableControllerHandler` is not used, because it silently drops an operation that arrives while another is running
+- An update method takes only the changed values and merges them into the state current when the operation runs, so queued updates do not overwrite each other
 - Methods work with the repository and update the state on success or error
 - The state has two main types: `idle` (ready) and `processing` (in progress)
+
+A service that works without a controller (for example `DailyTasksResetService` with its timer) also reaches the data only through the repository of its feature; no class outside the data layer uses a DataSource. When it changes data, it reports the change (a stream such as `resets`), and initialization connects the report to the controller that has to reload.
 
 ### Widget
 
@@ -161,28 +166,17 @@ class TasksPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              context.read<TasksController>().fetchTasks();
+              TasksScope.controller(context, listen: false).fetchTasks();
             },
           ),
         ],
       ),
       body: StateConsumer<TasksController, TasksState>(
-        controller: Dependencies.of(context).tasksController,
+        controller: TasksScope.controller(context, listen: false),
+        listener: StateListenerUtil.defaultStateListener,
         builder: (context, state, child) {
           return Column(
             children: [
-              if (state.error != null)
-                Container(
-                  color: Colors.red.shade100,
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline, color: Colors.red),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(state.error!)),
-                    ],
-                  ),
-                ),
               if (state.tasks.isEmpty)
                 const Center(
                   child: Text('No tasks yet'),
@@ -215,17 +209,27 @@ class TasksPage extends StatelessWidget {
 ```
 
 **Interacting with the controller:**
-- Obtaining: `Dependencies.of(context).tasksController`
+- Obtaining: `TasksScope.controller(context)`, the InheritedWidget scope of the feature; with `listen: false` in callbacks
 - Listening to state: `StateConsumer<TasksController, TasksState>`
 - Calling methods: `controller.fetchTasks()`, `controller.toggleTaskCompletion(id)`
+- Showing errors: `StateListenerUtil.defaultStateListener` shows the translated message for the failed `ChangeKind`
+
+**No `Container`:** `Container` and `AnimatedContainer` are not used; take the widget that does exactly what is needed:
+- `SizedBox` for a size, `ConstrainedBox` for limits
+- `Padding` for inner and outer spacing
+- `ColoredBox` for a plain color, `DecoratedBox` for a border, shape, gradient or shadow
+- `Center` or `Align` for the position
+- `TweenAnimationBuilder` or a specific animated widget (`AnimatedPadding`, `AnimatedOpacity`) for animations
+
+Unlike `Container`, `DecoratedBox` does not keep its child off the border: add the border width to the `Padding` inside it.
 
 ## Naming
 
-- **Classes:** PascalCase (`Task`, `TaskControl`, `TaskRepository`)
+- **Classes:** PascalCase (`Task`, `TasksController`, `TaskRepository`)
 - **Variables, methods:** camelCase (`getTasks`, `taskList`, `isCompleted`)
-- **Constants:** camelCase (`maxDailyWeight`, `defaultTaskTimeout`)
+- **Constants:** camelCase (`maxTaskNotifications`, `defaultTaskTimeout`)
 - **Private members:** `_privateMember`
-- **Files:** snake_case (`task_control.dart`, `task_repository.dart`)
+- **Files:** snake_case (`tasks_controller.dart`, `task_repository.dart`)
 
 ## Comments
 
@@ -235,30 +239,24 @@ Keep comments to a minimum. Code should be self-documenting. Comments only for:
 - TODO, FIXME, NOTE
 
 ```dart
-// Weight is recalculated taking into account the tasks completed today
-int calculateRemainingWeight() {
-  return maxDailyWeight - completedWeight;
-}
+// After a failed load the list is empty, which must not cancel the reminders
+if (!state.isIdle || state.hasError) return;
 ```
 
 ## Imports
 
-Import order:
+Only `package:` imports are used, also for files of the same package; relative imports are an analyzer error (`always_use_package_imports`). Order (`directives_ordering`):
 
-1. `dart:` (standard library)
-2. `package:flutter` (Flutter)
-3. Other `package:` imports (alphabetically)
-4. Relative imports (`../`, `./`)
+1. `dart:` imports, followed by an empty line
+2. All `package:` imports in one alphabetical list, without empty lines between them
 
 ```dart
 import 'dart:async';
 
+import 'package:control/control.dart';
+import 'package:daily_tasks/src/common/util/error_util.dart';
+import 'package:daily_tasks/src/feature/daily_tasks/data/daily_tasks_repository.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:tasks/src/common/util/error_util.dart';
-import 'package:tasks/src/feature/tasks/model/task.dart';
-
-import '../data/repository/task_repository.dart';
 ```
 
 ## Null Safety

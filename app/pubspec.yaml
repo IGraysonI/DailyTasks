@@ -1,7 +1,7 @@
 name: daily_tasks
 description: "My project description"
 publish_to: 'none'
-version: 0.0.1
+version: 0.1.0+2
 
 resolution: workspace
 
@@ -75,6 +75,7 @@ dependencies:
   stack_trace: ^1.12.2
 
   # Desktop
+  ffi: ^2.2.0
   win32: ^6.4.0
   window_manager: ^0.5.2
 
@@ -83,6 +84,8 @@ dependencies:
 
   # Notification
   flutter_local_notifications: ^22.3.3
+  flutter_timezone: ^5.1.1
+  timezone: ^0.11.2
 
   # Utils
   clock: ^1.1.3

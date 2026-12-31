@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:daily_tasks/src/common/controller/enum/change_kind.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/controller/daily_task_rewards_controller.dart';
 import 'package:daily_tasks/src/feature/daily_task_rewards/data/daily_task_rewards_repository.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -56,6 +59,20 @@ void main() {
       expect(controller.state.dailyTaskRewards, [created]);
     });
 
+    test('updateDailyTaskReward without a description clears the stored one', () async {
+      final existing = _reward(id: 1).copyWith(description: () => 'Old');
+      when(() => repository.getDailyTaskRewardById(1)).thenAnswer((_) async => existing);
+      when(() => repository.updateDailyTaskReward(any())).thenAnswer((_) async {});
+      when(() => repository.getDailyTaskRewards()).thenAnswer((_) async => [existing]);
+
+      controller.updateDailyTaskReward(id: 1, title: 'Coffee', description: null, goalWeight: 1);
+      await pumpEventQueue();
+
+      final model =
+          verify(() => repository.updateDailyTaskReward(captureAny())).captured.single as DailyTaskRewardModel;
+      expect(model.description, isNull);
+    });
+
     test('updateDailyTaskReward updates the existing reward and keeps its id', () async {
       final existing = _reward(id: 1);
       when(() => repository.getDailyTaskRewardById(1)).thenAnswer((_) async => existing);
@@ -80,7 +97,7 @@ void main() {
 
       verifyNever(() => repository.updateDailyTaskReward(any()));
       expect(controller.state.dailyTaskRewards, isEmpty);
-      expect(controller.state.error, contains('not found'));
+      expect(controller.state.error, ChangeKind.save);
     });
 
     test('deleteDailyTaskReward deletes the reward and reloads the list', () async {
@@ -101,6 +118,7 @@ void main() {
       await pumpEventQueue();
 
       when(() => repository.deleteAllDailyTaskRewards()).thenAnswer((_) async {});
+      when(() => repository.getDailyTaskRewards()).thenAnswer((_) async => []);
       controller.deleteAllDailyTaskRewards();
       await pumpEventQueue();
 
@@ -120,7 +138,23 @@ void main() {
 
       expect(controller.state, isA<DailyTaskRewardsState$Idle>());
       expect(controller.state.dailyTaskRewards, rewards);
-      expect(controller.state.error, isNotNull);
+      expect(controller.state.error, ChangeKind.delete);
     });
+  });
+
+  test('runs an operation requested while another one is running', () async {
+    // The first operation is slow, so the second one arrives while it is still running.
+    final first = Completer<void>();
+    var calls = 0;
+    when(() => repository.getDailyTaskRewards()).thenAnswer((_) async => []);
+    when(() => repository.deleteDailyTaskReward(any())).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
+
+    controller
+      ..deleteDailyTaskReward(1)
+      ..deleteDailyTaskReward(2);
+    first.complete();
+    await pumpEventQueue();
+
+    verify(() => repository.deleteDailyTaskReward(2)).called(1);
   });
 }

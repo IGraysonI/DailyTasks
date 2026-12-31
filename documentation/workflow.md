@@ -141,27 +141,22 @@ docs: update workflow documentation
 - `PATCH` — bug fixes
 
 **Release process:**
-1. Update the version in `app/pubspec.yaml`
-2. Update `CHANGELOG.md` in the repository root with new features and fixes
-3. Create a git tag: `v1.2.3`
-4. Merge into main
-5. Build artifacts for each platform
+1. Update the version in `app/pubspec.yaml`: `MAJOR.MINOR.PATCH+BUILD`. The build number grows by one with every release, because Android refuses to install a lower one over a higher one. The internal packages keep their version.
+2. In `CHANGELOG.md` move the entries of `[Unreleased]` into a section with the version and the date
+3. Write the release notes for users, in Russian and English, in `documentation/releases/{version}.md`. They are written by hand: the changelog is for developers
+4. Merge into main through a pull request, so CI checks the release
+5. Create the git tag on main: `v1.2.3`
+6. Build the files from the tag (`HOWTO.md`, "Prepare the release files")
 
 ## Localization
 
-When adding new UI strings:
-1. Add the key to `packages/localization/lib/src/l10n/ru.json`
-2. Run the localization generator:
-   ```bash
-   dart pub global run sheety_localization:generate --credentials=credentials.json \
-     --sheet=1rAo4H65psLdapV0D8TSAI6aepMgj8oAA2Cvz2HHdZRU \
-     --lib=lib \
-     --arb=src/l10n \
-     --gen=src/generated \
-     --prefix=app \
-     --format
-   ```
-3. Commit the generated files
+UI strings live in the ARB files of `packages/localization/lib/src/l10n` (ADR `2026-12-22-localization-gen-l10n`). When adding or changing a UI string:
+1. Add the key with a `@key` description to `app_ru.arb`, the template; keys start with the feature (`dailyTasksTitle`, `rewardDialogGoalHint`)
+2. Add the translation to every other ARB file in the same change
+3. Run `flutter gen-l10n` in `packages/localization`; `untranslated.json` must stay `{}`
+4. Commit the ARB files and the generated files; CI fails when they are out of date
+
+The developer screen is not localized.
 
 ## Code Analysis
 

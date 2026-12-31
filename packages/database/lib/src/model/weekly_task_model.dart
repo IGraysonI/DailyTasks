@@ -53,11 +53,11 @@ class WeeklyTaskModel {
     'updatedAt': updatedAt.millisecondsSinceEpoch ~/ 1000,
   };
 
-  /// Copy with method
+  /// Copy with method; [description] is a function, so it can also be cleared with `() => null`.
   WeeklyTaskModel copyWith({
     int? id,
     String? title,
-    String? description,
+    String? Function()? description,
     int? weight,
     bool? isCompleted,
     DateTime? createdAt,
@@ -65,7 +65,7 @@ class WeeklyTaskModel {
   }) => WeeklyTaskModel(
     id: id ?? this.id,
     title: title ?? this.title,
-    description: description ?? this.description,
+    description: description == null ? this.description : description(),
     weight: weight ?? this.weight,
     isCompleted: isCompleted ?? this.isCompleted,
     createdAt: createdAt ?? this.createdAt,

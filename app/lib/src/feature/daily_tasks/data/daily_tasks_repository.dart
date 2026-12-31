@@ -6,10 +6,10 @@ import 'package:database/database.dart';
 /// {@endtemplate}
 abstract interface class DailyTasksRepository {
   /// Get the [DailyTaskModel] as list from the source of truth.
-  Future<List<DailyTaskModel>> getDailyTasks();
+  Future<List<DailyTaskModel>> getDailyTasks({required DateTime day});
 
   /// Get the [DailyTaskModel] as by [dailyTaskId] from the source of truth.
-  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId);
+  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId, {required DateTime day});
 
   /// Create the [DailyTaskModel].
   Future<void> createDailyTask(DailyTaskModel dailyTask);
@@ -21,19 +21,13 @@ abstract interface class DailyTasksRepository {
   Future<void> deleteDailyTask(int dailyTaskId);
 
   /// Toggle the completion status of a [DailyTaskModel] by [dailyTaskId].
-  Future<void> toggleTaskCompletetion(int dailyTaskId);
+  Future<void> toggleTaskCompletion(int dailyTaskId, {required DateTime day});
 
   /// Delete all [DailyTask] from the source of truth.
   Future<void> deleteAllDailyTasks();
 
-  /// Set the all daily tasks as not completed on new day.
+  /// Take back the completion of every daily task.
   Future<void> resetDailyTasks();
-
-  /// Get the time of the last reset as milliseconds since epoch.
-  Future<int?> getLastResetDate();
-
-  /// Store the time of the last reset as milliseconds since epoch.
-  Future<void> setLastResetDate(int timestamp);
 }
 
 /// {@macro daily_tasks_repository}
@@ -45,11 +39,12 @@ final class DailyTasksRepositoryImpl implements DailyTasksRepository {
   final DailyTasksDatasource dailyTasksDatasource;
 
   @override
-  Future<List<DailyTaskModel>> getDailyTasks() async => dailyTasksDatasource.getDailyTasks();
+  Future<List<DailyTaskModel>> getDailyTasks({required DateTime day}) async =>
+      dailyTasksDatasource.getDailyTasks(day: day);
 
   @override
-  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId) async =>
-      await dailyTasksDatasource.getDailyTaskById(dailyTaskId);
+  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId, {required DateTime day}) async =>
+      await dailyTasksDatasource.getDailyTaskById(dailyTaskId, day: day);
 
   @override
   Future<void> createDailyTask(DailyTaskModel dailyTask) => dailyTasksDatasource.createDailyTask(dailyTask);
@@ -61,17 +56,12 @@ final class DailyTasksRepositoryImpl implements DailyTasksRepository {
   Future<void> deleteDailyTask(int dailyTaskId) => dailyTasksDatasource.deleteDailyTask(dailyTaskId);
 
   @override
-  Future<void> toggleTaskCompletetion(int dailyTaskId) => dailyTasksDatasource.toggleTaskCompletetion(dailyTaskId);
+  Future<void> toggleTaskCompletion(int dailyTaskId, {required DateTime day}) =>
+      dailyTasksDatasource.toggleTaskCompletion(dailyTaskId, day: day);
 
   @override
   Future<void> deleteAllDailyTasks() => dailyTasksDatasource.deleteAllDailyTasks();
 
   @override
   Future<void> resetDailyTasks() => dailyTasksDatasource.resetDailyTasks();
-
-  @override
-  Future<int?> getLastResetDate() => dailyTasksDatasource.getLastResetDate();
-
-  @override
-  Future<void> setLastResetDate(int timestamp) => dailyTasksDatasource.setLastResetDate(timestamp);
 }

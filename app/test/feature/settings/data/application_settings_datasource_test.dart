@@ -29,8 +29,6 @@ void main() {
         applicationTheme: ApplicationTheme(themeMode: ThemeMode.dark),
         locale: Locale('ru', 'RU'),
         textScale: 1.2,
-        resetDailyTasksOnNewDayStart: false,
-        resetWeeklyTasksOnNewWeekStart: true,
       );
 
       await datasource.setApplicationSettings(settings);
@@ -39,14 +37,12 @@ void main() {
     });
 
     test('reads partially stored settings and leaves the rest null', () async {
-      await datasource.setApplicationSettings(const ApplicationSettings(resetDailyTasksOnNewDayStart: false));
+      await datasource.setApplicationSettings(const ApplicationSettings(textScale: 1.2));
 
       final settings = await datasource.getApplicationSettings();
-      expect(settings?.resetDailyTasksOnNewDayStart, isFalse);
+      expect(settings?.textScale, 1.2);
       expect(settings?.applicationTheme, isNull);
       expect(settings?.locale, isNull);
-      expect(settings?.textScale, isNull);
-      expect(settings?.resetWeeklyTasksOnNewWeekStart, isNull);
     });
 
     test('removeLocale forgets the language and keeps the other settings', () async {

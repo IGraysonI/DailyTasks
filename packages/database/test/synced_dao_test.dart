@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _longAgo = DateTime(2020);
+final _day = DateTime(2026, 12, 31);
 
 void main() {
   late SqlDatabase database;
@@ -35,7 +36,7 @@ void main() {
     final id = await insertTask('Read');
     final before = await stored(id);
 
-    await dao.updateTask((await dao.getTaskById(id))!.copyWith(title: 'Write'));
+    await dao.updateTask((await dao.getTaskById(id, day: _day))!.copyWith(title: 'Write'));
 
     final after = await stored(id);
     expect((after.title, after.syncId, after.createdAt), ('Write', before.syncId, _longAgo));
@@ -52,8 +53,8 @@ void main() {
     final row = await stored(deleted);
     expect((row.title, row.isDeleted), ('Read', true));
     expect(row.updatedAt.isAfter(_longAgo), isTrue);
-    expect(await dao.getTaskById(deleted), isNull);
-    expect((await dao.getAllTasks()).single.id, kept);
+    expect(await dao.getTaskById(deleted, day: _day), isNull);
+    expect((await dao.getAllTasks(day: _day)).single.id, kept);
     expect((await dao.getAll(ids: [deleted, kept])).single.id, kept);
     expect(await dao.updateById(deleted, const DailyTasksCompanion(title: Value('Changed'))), 0);
     expect((await stored(kept)).updatedAt, _longAgo);
@@ -65,7 +66,7 @@ void main() {
 
     await dao.deleteAllTasks();
 
-    expect(await dao.getAllTasks(), isEmpty);
+    expect(await dao.getAllTasks(day: _day), isEmpty);
     expect((await database.select(database.dailyTasks).get()).map((row) => row.isDeleted), [true, true]);
   });
 
@@ -73,7 +74,7 @@ void main() {
     final id = await insertTask('Read');
     await database.customStatement('UPDATE "DailyTasks" SET is_deleted = NULL');
 
-    expect((await dao.getAllTasks()).single.id, id);
+    expect((await dao.getAllTasks(day: _day)).single.id, id);
   });
 
   test('operations that would lose the sync id or erase a row are refused', () async {
@@ -81,5 +82,30 @@ void main() {
 
     expect(() => dao.replaceRow(row), throwsUnsupportedError);
     expect(() => dao.deleteRow(row), throwsUnsupportedError);
+  });
+
+  test('a completion counts only on its day, and completing again on another day moves it', () async {
+    final id = await insertTask('Read');
+    final nextDay = DateTime(2027);
+    Future<bool?> isCompletedOn(DateTime day) async => (await dao.getTaskById(id, day: day))?.isCompleted;
+
+    await dao.toggleTaskCompletion(id, day: DateTime(2026, 12, 31, 23, 59));
+    expect((await isCompletedOn(_day), await isCompletedOn(nextDay)), (true, false));
+
+    // The old completion does not make this one take it back.
+    await dao.toggleTaskCompletion(id, day: nextDay);
+    expect((await isCompletedOn(_day), await isCompletedOn(nextDay)), (false, true));
+
+    await dao.toggleTaskCompletion(id, day: nextDay);
+    expect(await isCompletedOn(nextDay), isFalse);
+  });
+
+  test('an edit keeps the completion', () async {
+    final id = await insertTask('Read');
+    await dao.toggleTaskCompletion(id, day: _day);
+
+    await dao.updateTask((await dao.getTaskById(id, day: _day))!.copyWith(title: 'Write'));
+
+    expect((await dao.getTaskById(id, day: _day))?.isCompleted, isTrue);
   });
 }

@@ -6,10 +6,10 @@ import 'package:database/database.dart';
 /// {@endtemplate}
 abstract interface class WeeklyTasksRepository {
   /// Get the [WeeklyTaskModel] as list from the source of truth.
-  Future<List<WeeklyTaskModel>> getWeeklyTasks();
+  Future<List<WeeklyTaskModel>> getWeeklyTasks({required DateTime week});
 
   /// Get the [WeeklyTaskModel] as by [weeklyTaskId] from the source of truth.
-  Future<WeeklyTaskModel?> getWeeklyTaskById(int weeklyTaskId);
+  Future<WeeklyTaskModel?> getWeeklyTaskById(int weeklyTaskId, {required DateTime week});
 
   /// Create the [WeeklyTaskModel].
   Future<void> createWeeklyTask(WeeklyTaskModel weeklyTask);
@@ -21,19 +21,13 @@ abstract interface class WeeklyTasksRepository {
   Future<void> deleteWeeklyTask(int weeklyTaskId);
 
   /// Toggle the completion status of a [WeeklyTaskModel] by [weeklyTaskId].
-  Future<void> toggleWeeklyTaskCompletion(int weeklyTaskId);
+  Future<void> toggleWeeklyTaskCompletion(int weeklyTaskId, {required DateTime week});
 
   /// Delete all [WeeklyTask] from the source of truth.
   Future<void> deleteAllWeeklyTasks();
 
-  /// Set the all weekly tasks as not completed on new week.
+  /// Take back the completion of every weekly task.
   Future<void> resetWeeklyTasks();
-
-  /// Get the time of the last reset as milliseconds since epoch.
-  Future<int?> getLastResetDate();
-
-  /// Store the time of the last reset as milliseconds since epoch.
-  Future<void> setLastResetDate(int timestamp);
 }
 
 /// {@macro weekly_tasks_repository}
@@ -45,11 +39,12 @@ final class WeeklyTasksRepositoryImpl implements WeeklyTasksRepository {
   final WeeklyTasksDatasource weeklyTasksDatasource;
 
   @override
-  Future<List<WeeklyTaskModel>> getWeeklyTasks() async => weeklyTasksDatasource.getWeeklyTasks();
+  Future<List<WeeklyTaskModel>> getWeeklyTasks({required DateTime week}) async =>
+      weeklyTasksDatasource.getWeeklyTasks(week: week);
 
   @override
-  Future<WeeklyTaskModel?> getWeeklyTaskById(int weeklyTaskId) async =>
-      await weeklyTasksDatasource.getWeeklyTaskById(weeklyTaskId);
+  Future<WeeklyTaskModel?> getWeeklyTaskById(int weeklyTaskId, {required DateTime week}) async =>
+      await weeklyTasksDatasource.getWeeklyTaskById(weeklyTaskId, week: week);
 
   @override
   Future<void> createWeeklyTask(WeeklyTaskModel weeklyTask) => weeklyTasksDatasource.createWeeklyTask(weeklyTask);
@@ -61,17 +56,12 @@ final class WeeklyTasksRepositoryImpl implements WeeklyTasksRepository {
   Future<void> deleteWeeklyTask(int weeklyTaskId) => weeklyTasksDatasource.deleteWeeklyTask(weeklyTaskId);
 
   @override
-  Future<void> toggleWeeklyTaskCompletion(int weeklyTaskId) => weeklyTasksDatasource.toggleTaskCompletion(weeklyTaskId);
+  Future<void> toggleWeeklyTaskCompletion(int weeklyTaskId, {required DateTime week}) =>
+      weeklyTasksDatasource.toggleTaskCompletion(weeklyTaskId, week: week);
 
   @override
   Future<void> deleteAllWeeklyTasks() => weeklyTasksDatasource.deleteAllWeeklyTasks();
 
   @override
   Future<void> resetWeeklyTasks() => weeklyTasksDatasource.resetWeeklyTasks();
-
-  @override
-  Future<int?> getLastResetDate() => weeklyTasksDatasource.getLastResetDate();
-
-  @override
-  Future<void> setLastResetDate(int timestamp) => weeklyTasksDatasource.setLastResetDate(timestamp);
 }

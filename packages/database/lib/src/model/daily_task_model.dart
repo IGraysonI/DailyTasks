@@ -1,3 +1,4 @@
+import 'package:database/src/service/stored_day.dart';
 import 'package:database/src/sql_database.dart';
 
 /// Type definition for a daily task id.
@@ -24,20 +25,20 @@ class DailyTaskModel {
     required this.title,
     required this.description,
     required this.weight,
-    this.isCompleted = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : id = 0,
+       isCompleted = false,
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
-  /// Creates a [DailyTaskModel] from a a [DailyTask] table instance.
-  factory DailyTaskModel.fromTable(DailyTask data) => DailyTaskModel(
+  /// Creates a [DailyTaskModel] from a row, as it is on [day].
+  factory DailyTaskModel.fromTable(DailyTask data, {required DateTime day}) => DailyTaskModel(
     id: data.id,
     title: data.title,
     description: data.description,
     weight: data.weight,
-    isCompleted: data.isCompleted,
+    isCompleted: data.completedOn?.isAtSameMomentAs(storedDay(day)) ?? false,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   );
@@ -84,7 +85,7 @@ class DailyTaskModel {
   /// The weight of the task.
   final int weight;
 
-  /// Whether the task is completed.
+  /// Whether the task is completed in the day it was read for. Changed only by toggling, not by updating the task.
   final bool isCompleted;
 
   /// The date and time the task was created.

@@ -43,7 +43,7 @@ A task that repeats every day or can be completed within a single day.
 
 **Cycle:** day (24 hours)
 
-**Reset:** at 00:00 (midnight) — all tasks return to the "not completed" status
+**Reset:** at 00:00 (midnight) — a completion of the day before no longer counts
 
 **Examples:**
 - Morning workout
@@ -58,7 +58,7 @@ A task that is done or can be done within a single week.
 
 **Cycle:** week (7 days)
 
-**Reset:** at the start of the week (usually Monday, 00:00)
+**Reset:** on Monday at 00:00 — a completion of the week before no longer counts
 
 **Examples:**
 - Finish the weekly report
@@ -124,9 +124,9 @@ A task's completion status — whether it is finished or not.
 - **Completed / Done** — the task is completed
 - **Incomplete / Pending** — the task is not completed
 
-**Additional fields:**
-- `completedAt` — completion timestamp
-- `isCompleted` — boolean flag
+**Fields:**
+- `completedOn` — stored for daily and weekly tasks: the day, or the Monday of the week, of the last completion
+- `isCompleted` — whether the task is completed in the current cycle; follows from `completedOn`. Custom tasks have no cycle and store it directly
 
 ---
 
@@ -143,17 +143,18 @@ A visual display of task completion progress for the current cycle.
 
 ### Reset
 
-The operation of clearing the status of all tasks in a cycle. Tasks return to the "not completed" status.
+The return of all tasks of a cycle to the "not completed" status.
 
 **Types:**
 - **Daily Reset** — at midnight (automatic)
 - **Weekly Reset** — at the start of the week (automatic)
-- **Manual Reset** — initiated by the user (optional)
+- **Manual Reset** — "Reset all", initiated by the user
 
 **Behavior:**
-- All tasks in the cycle return to `isCompleted = false`
-- The history of completed tasks is kept in the database (for statistics)
-- CompletedWeight is reset to zero
+- The automatic reset changes no data: a completion counts only in its own cycle
+- The manual reset removes the completion of every task of the cycle
+- Only the last completion of a task is stored; there is no history
+- The completed weight starts again at zero
 
 ---
 
@@ -233,7 +234,7 @@ DailyTaskModel(
   weight: 3,
   isCompleted: false,
   createdAt: DateTime.now(),
-  completedAt: null,
+  updatedAt: DateTime.now(),
 )
 ```
 

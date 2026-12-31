@@ -25,7 +25,7 @@ A context has only the folders it needs. Models of stored tasks, rewards and log
 Two separate contexts with the same structure and different cycles: a day, and a week starting on Monday.
 
 - Create, edit, delete and complete tasks (`DailyTasksController`, `WeeklyTasksController`).
-- Reset completion at the start of a new cycle (`DailyTasksResetService`, `WeeklyTasksResetService`). The services check on start, when the application resumes and with a timer, and report a reset through their `resets` stream.
+- Decide which day or week is the current one. A completion is stored with its day or week and counts only in it, so a new cycle changes no data. `NewDayService` (`common/service/`) reports a new day: at midnight and when the application resumes.
 - Calculate the total and completed weight and the status of a reward from them (`rewardStatus` of the state).
 
 **Models:** `DailyTaskModel`, `WeeklyTaskModel` — id, title, description, weight, isCompleted, createdAt, updatedAt.
@@ -66,7 +66,7 @@ The context does not know tasks: initialization reports the completion state of 
 
 **Path:** `settings`
 
-- Theme mode, language and the automatic reset of tasks.
+- Theme mode and language.
 - The settings screen, which also shows the notification settings.
 
 `ApplicationSettingsScope` provides the settings to the widget tree. Without a chosen language the application follows the device language.
@@ -92,7 +92,6 @@ The screen is in English only; its button is shown only in debug builds.
 |---|---|---|
 | Daily Task Rewards | Daily Tasks | weights and reward status, through `DailyTasksScope` |
 | Weekly Task Rewards | Weekly Tasks | weights and reward status, through `WeeklyTasksScope` |
-| Settings | Daily Tasks, Weekly Tasks | turning the reset services on and off |
 | Settings | Notification | the notification rows of the settings screen |
 | Developer | Notification | the test notification and the permission status |
 
@@ -100,7 +99,7 @@ Rules:
 
 1. Dependencies have one direction: tasks know neither rewards nor notifications nor settings.
 2. A context reads another one through its controller, scope or service, never through its DataSource or DAO.
-3. When a context has to react to another one without depending on it, initialization connects them: resets reload the tasks, and task progress moves the reminders.
+3. When a context has to react to another one without depending on it, initialization connects them: a new day reloads the tasks, and task progress moves the reminders.
 4. Circular dependencies are forbidden.
 
 ## UI Layer

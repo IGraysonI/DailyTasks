@@ -1,3 +1,4 @@
+import 'package:daily_tasks/src/common/extensions/cycle_start_extension.dart';
 import 'package:daily_tasks/src/common/model/dependencies.dart';
 import 'package:daily_tasks/src/feature/initialization/initialize_dependencies.dart';
 import 'package:database/database.dart' hide isNotNull, isNull;
@@ -13,15 +14,6 @@ const _display = {
   'visiblePosition': {'dx': 0.0, 'dy': 0.0},
 };
 
-/// Delays updates, so tasks read without waiting for a reset are read before it.
-class _SlowUpdates extends QueryInterceptor {
-  @override
-  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) async {
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    return super.runUpdate(executor, statement, args);
-  }
-}
-
 /// Matches no platform implementation, so the plugin does nothing.
 class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform {}
 
@@ -35,13 +27,17 @@ class _FailingAndroidNotifications extends AndroidFlutterLocalNotificationsPlugi
   }) => throw PlatformException(code: 'invalid_icon');
 }
 
+/// A Thursday.
+final _now = DateTime(2026, 12, 31, 10);
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
   late SqlDatabase database;
+  late DateTime now;
 
   setUp(() {
-    database = SqlDatabase.forTesting(NativeDatabase.memory().interceptWith(_SlowUpdates()));
+    database = SqlDatabase.forTesting(NativeDatabase.memory());
     // The desktop window is set up before the dependencies; unit tests have neither a window nor a display.
     binding.defaultBinaryMessenger
       ..setMockMethodCallHandler(
@@ -67,38 +63,35 @@ void main() {
 
   tearDown(() => database.close());
 
-  /// Start the application with one completed task per cycle, last reset at [lastReset].
-  Future<Dependencies> start({required DateTime lastReset}) async {
-    SharedPreferences.setMockInitialValues({
-      'daily_tasks.last_reset_date': lastReset.millisecondsSinceEpoch,
-      'weekly_tasks.last_reset_date': lastReset.millisecondsSinceEpoch,
-    });
+  /// Start the application at [_now] with one task per cycle, both completed at [completed].
+  Future<Dependencies> start({required DateTime completed}) async {
+    now = _now;
+    SharedPreferences.setMockInitialValues({});
     final source = SqlDatabaseSource.forTesting(database);
     await source.dao<DailyTasksDao>().insertTask(
-      DailyTaskModel.create(title: 'Daily', description: null, weight: 1, isCompleted: true),
+      DailyTaskModel.create(title: 'Daily', description: null, weight: 1),
     );
     await source.dao<WeeklyTasksDao>().insertTask(
-      WeeklyTaskModel.create(title: 'Weekly', description: null, weight: 1, isCompleted: true),
+      WeeklyTaskModel.create(title: 'Weekly', description: null, weight: 1),
     );
-    final dependencies = await $initializeDependencies(openDatabase: () => database);
-    addTearDown(() {
-      dependencies.dailyTasksResetService.dispose();
-      dependencies.weeklyTasksResetService.dispose();
-    });
+    await source.dao<DailyTasksDao>().toggleTaskCompletion(1, day: completed);
+    await source.dao<WeeklyTasksDao>().toggleTaskCompletion(1, week: completed.startOfWeek);
+    final dependencies = await $initializeDependencies(openDatabase: () => database, now: () => now);
+    addTearDown(dependencies.newDayService.dispose);
     await pumpEventQueue();
     return dependencies;
   }
 
   group(r'$initializeDependencies', () {
     test('loads the tasks of both cycles without any screen', () async {
-      final dependencies = await start(lastReset: DateTime.now());
+      final dependencies = await start(completed: _now);
 
       expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isTrue);
       expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isTrue);
     });
 
-    test('loads the tasks after the reset of a new cycle', () async {
-      final dependencies = await start(lastReset: DateTime.now().subtract(const Duration(days: 8)));
+    test('shows tasks completed in an earlier cycle as not completed', () async {
+      final dependencies = await start(completed: DateTime(2026, 12, 23));
 
       expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);
       expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isFalse);
@@ -107,7 +100,7 @@ void main() {
     test('starts without notifications when the notification plugin fails', () async {
       FlutterLocalNotificationsPlatform.instance = _FailingAndroidNotifications();
 
-      final dependencies = await start(lastReset: DateTime.now());
+      final dependencies = await start(completed: _now);
 
       expect(dependencies.notificationSettingsController.isProcessing, isFalse);
       expect(dependencies.dailyTasksController.state.dailyTasks, hasLength(1));
@@ -115,23 +108,24 @@ void main() {
     });
 
     test('stores no language on a fresh install, so the application follows the device language', () async {
-      final dependencies = await start(lastReset: DateTime.now());
+      final dependencies = await start(completed: _now);
 
       expect(dependencies.applicationSettingsController.state.applicationSettings?.locale, isNull);
       final preferences = await SharedPreferences.getInstance();
       expect(preferences.getKeys().where((key) => key.contains('locale')), isEmpty);
     });
 
-    test('loads the tasks again after a reset while the application runs', () async {
-      final dependencies = await start(lastReset: DateTime.now());
-      // A new cycle started while the application was in the background.
-      final weekAgo = DateTime.now().subtract(const Duration(days: 8)).millisecondsSinceEpoch;
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setInt('daily_tasks.last_reset_date', weekAgo);
-      await preferences.setInt('weekly_tasks.last_reset_date', weekAgo);
+    test('a new day and a new week show the tasks as not completed while the application runs', () async {
+      final dependencies = await start(completed: _now);
+      // Saturday: a new day in the same week.
+      now = DateTime(2027, 1, 2);
+      dependencies.newDayService.check();
+      await pumpEventQueue();
+      expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);
+      expect(dependencies.weeklyTasksController.state.weeklyTasks.single.isCompleted, isTrue);
 
-      await dependencies.dailyTasksResetService.resume();
-      await dependencies.weeklyTasksResetService.resume();
+      now = DateTime(2027, 1, 4);
+      dependencies.newDayService.check();
       await pumpEventQueue();
 
       expect(dependencies.dailyTasksController.state.dailyTasks.single.isCompleted, isFalse);

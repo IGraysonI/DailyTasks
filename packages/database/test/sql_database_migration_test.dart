@@ -9,6 +9,7 @@ const _task =
     '$_base, "title" TEXT NOT NULL, "description" TEXT NULL, "weight" INTEGER NOT NULL, '
     '"is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1))';
 const _reward = '$_base, "title" TEXT NOT NULL, "description" TEXT NULL, "goal_weight" INTEGER NOT NULL';
+const _syncId = '"sync_id" TEXT NOT NULL UNIQUE';
 
 // ignore_for_file: no_adjacent_strings_in_list
 
@@ -46,6 +47,30 @@ const _version16 = [
   'INSERT INTO "CustomTasks" (created_at, updated_at, title, due_at, is_deleted) VALUES (2, 3, \'Report\', 4, 0)',
 ];
 
+/// Schema version 17: every synchronized table has a sync id. The rows cover the completion of tasks at the end of a day
+/// and of a week. Never changed either.
+final _version17 = [
+  'CREATE TABLE "DailyTaskRewards" ($_reward, $_syncId)',
+  'CREATE TABLE "DailyTasks" ($_task, $_syncId)',
+  'CREATE TABLE "WeeklyTaskRewards" ($_reward, $_syncId)',
+  'CREATE TABLE "WeeklyTasks" ($_task, $_syncId)',
+  'CREATE TABLE "Logs" ($_base, "timestamp" INTEGER NOT NULL, "level" INTEGER NOT NULL, "message" TEXT NOT NULL, '
+      '"stack_trace" TEXT NULL)',
+  'CREATE TABLE "CustomTaskCategories" ($_base, "title" TEXT NOT NULL, "end_date" INTEGER NULL, '
+      '"is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1)), $_syncId)',
+  'CREATE TABLE "CustomTasks" ($_base, "title" TEXT NOT NULL, "description" TEXT NULL, '
+      '"is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1)), "due_at" INTEGER NULL, '
+      '"category_id" INTEGER NULL REFERENCES "CustomTaskCategories" (id), $_syncId)',
+  for (final table in ['DailyTasks', 'WeeklyTasks'])
+    for (final (index, (updatedAt, isCompleted)) in [
+      (DateTime(2026, 12, 27, 23, 59), 1),
+      (DateTime(2026, 12, 28, 0, 1), 1),
+      (DateTime(2026, 12, 28, 12), 0),
+    ].indexed)
+      'INSERT INTO "$table" (created_at, updated_at, title, description, weight, is_completed, is_deleted, sync_id) '
+          "VALUES (1, ${updatedAt.millisecondsSinceEpoch ~/ 1000}, 'Task $index', 'Text', 5, $isCompleted, 0, '$table-$index')",
+];
+
 final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
 
 /// Sync ids of all rows in the tables that are synchronized.
@@ -77,8 +102,12 @@ void main() {
     addTearDown(database.close);
 
     final dailyTask = (await database.select(database.dailyTasks).get()).single;
-    expect((dailyTask.title, dailyTask.weight, dailyTask.isCompleted), ('Daily task', 3, true));
-    expect((await database.select(database.weeklyTasks).get()).single.title, 'Weekly task');
+    expect((dailyTask.title, dailyTask.weight), ('Daily task', 3));
+    // Completed when it was last changed, at second 1 of 1970.
+    final changedOn = DateTime.fromMillisecondsSinceEpoch(1000);
+    expect(dailyTask.completedOn?.toUtc(), DateTime.utc(changedOn.year, changedOn.month, changedOn.day));
+    final weeklyTask = (await database.select(database.weeklyTasks).get()).single;
+    expect((weeklyTask.title, weeklyTask.completedOn), ('Weekly task', null));
     expect((await database.select(database.dailyTaskRewards).get()).single.title, 'Daily reward');
     expect((await database.select(database.weeklyTaskRewards).get()).single.title, 'Weekly reward');
     expect((await database.select(database.logs).get()).single.message, 'Message');
@@ -141,8 +170,42 @@ void main() {
       [2, 3, 4],
     );
     expect((await database.select(database.customTaskCategories).get()).single.title, 'Shopping');
-    expect((await database.select(database.dailyTasks).get()).single.isCompleted, isTrue);
+    expect((await database.select(database.dailyTasks).get()).single.completedOn, isNotNull);
     expect((await database.select(database.logs).get()).single.message, 'Message');
     _expectUniqueSyncIds(await _syncIds(database), count: 7);
+  });
+
+  test('an upgrade from version 17 turns the completion into the day or the Monday of the week', () async {
+    final database = SqlDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (raw) {
+          _version17.forEach(raw.execute);
+          raw.userVersion = 17;
+        },
+      ),
+    );
+    addTearDown(database.close);
+
+    // Sunday evening, the Monday after it, and a task that is not completed.
+    final daily = await database.select(database.dailyTasks).get();
+    expect(daily.map((task) => task.completedOn?.toUtc()), [
+      DateTime.utc(2026, 12, 27),
+      DateTime.utc(2026, 12, 28),
+      null,
+    ]);
+    final weekly = await database.select(database.weeklyTasks).get();
+    expect(weekly.map((task) => task.completedOn?.toUtc()), [
+      DateTime.utc(2026, 12, 21),
+      DateTime.utc(2026, 12, 28),
+      null,
+    ]);
+
+    // Everything else stays, also the sync ids.
+    expect(daily.map((task) => task.syncId), ['DailyTasks-0', 'DailyTasks-1', 'DailyTasks-2']);
+    expect(weekly.map((task) => task.syncId), ['WeeklyTasks-0', 'WeeklyTasks-1', 'WeeklyTasks-2']);
+    for (final (index, task) in daily.indexed) {
+      expect((task.id, task.title, task.description, task.weight), (index + 1, 'Task $index', 'Text', 5));
+    }
+    expect(daily.first.updatedAt, DateTime(2026, 12, 27, 23, 59));
   });
 }

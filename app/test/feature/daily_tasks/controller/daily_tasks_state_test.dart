@@ -5,7 +5,7 @@ import 'package:database/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DailyTaskModel _task({required int weight, bool isCompleted = false}) =>
-    DailyTaskModel.create(title: 'Task', description: null, weight: weight, isCompleted: isCompleted);
+    DailyTaskModel.create(title: 'Task', description: null, weight: weight).copyWith(isCompleted: isCompleted);
 
 DailyTasksState _state(List<DailyTaskModel> tasks) => DailyTasksState.idle(dailyTasks: tasks);
 

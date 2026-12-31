@@ -1,16 +1,14 @@
-import 'package:daily_tasks/src/common/util/persisted_entry.dart';
 import 'package:database/database.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// {@template daily_tasks_datasource}
 /// [DailyTasksDatasource] is responsible for managing daily tasks data.
 /// {@endtemplate}
 abstract interface class DailyTasksDatasource {
   /// Gel all [DailyTaskModel] from the local database.
-  Future<List<DailyTaskModel>> getDailyTasks();
+  Future<List<DailyTaskModel>> getDailyTasks({required DateTime day});
 
   /// Get the [DailyTaskModel] by [dailyTaskId] from the local database.
-  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId);
+  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId, {required DateTime day});
 
   /// Create [DailyTaskModel] to the local database.
   Future<void> createDailyTask(DailyTaskModel dailyTask);
@@ -25,39 +23,27 @@ abstract interface class DailyTasksDatasource {
   Future<void> deleteAllDailyTasks();
 
   /// Mark [DailyTaskModel] as done in the local database.
-  Future<void> toggleTaskCompletetion(int dailyTaskId);
+  Future<void> toggleTaskCompletion(int dailyTaskId, {required DateTime day});
 
-  /// Set the all daily tasks as not completed on new day.
+  /// Take back the completion of every daily task.
   Future<void> resetDailyTasks();
-
-  /// Get the last reset date timestamp
-  Future<int?> getLastResetDate();
-
-  /// Set the last reset date timestamp
-  Future<void> setLastResetDate(int timestamp);
 }
 
 /// {@macro daily_tasks_datasource}
 final class DailyTasksDatasourceImpl implements DailyTasksDatasource {
   /// {@macro daily_tasks_datasource}
-  DailyTasksDatasourceImpl(
-    this.dataSource,
-    this.sharedPreferences,
-  );
+  const DailyTasksDatasourceImpl(this.dataSource);
 
   /// [SqlDatabase] for working with [DailyTaskModel] data from local storage.
   final SqlDatabaseSource dataSource;
 
-  /// [SharedPreferences] for storing reset date
-  final SharedPreferences sharedPreferences;
-
-  late final _lastResetDate = DailyTaskResetDateEntry(sharedPreferences: sharedPreferences);
+  @override
+  Future<List<DailyTaskModel>> getDailyTasks({required DateTime day}) =>
+      dataSource.dao<DailyTasksDao>().getAllTasks(day: day);
 
   @override
-  Future<List<DailyTaskModel>> getDailyTasks() => dataSource.dao<DailyTasksDao>().getAllTasks();
-
-  @override
-  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId) => dataSource.dao<DailyTasksDao>().getTaskById(dailyTaskId);
+  Future<DailyTaskModel?> getDailyTaskById(int dailyTaskId, {required DateTime day}) =>
+      dataSource.dao<DailyTasksDao>().getTaskById(dailyTaskId, day: day);
 
   @override
   Future<void> createDailyTask(DailyTaskModel dailyTask) => dataSource.dao<DailyTasksDao>().insertTask(dailyTask);
@@ -72,36 +58,9 @@ final class DailyTasksDatasourceImpl implements DailyTasksDatasource {
   Future<void> deleteAllDailyTasks() => dataSource.dao<DailyTasksDao>().deleteAllTasks();
 
   @override
-  Future<void> toggleTaskCompletetion(int dailyTaskId) =>
-      dataSource.dao<DailyTasksDao>().toggleTaskCompletion(dailyTaskId);
+  Future<void> toggleTaskCompletion(int dailyTaskId, {required DateTime day}) =>
+      dataSource.dao<DailyTasksDao>().toggleTaskCompletion(dailyTaskId, day: day);
 
   @override
   Future<void> resetDailyTasks() => dataSource.dao<DailyTasksDao>().resetTasksCompletions();
-
-  @override
-  Future<int?> getLastResetDate() => _lastResetDate.read();
-
-  @override
-  Future<void> setLastResetDate(int timestamp) => _lastResetDate.set(timestamp);
-}
-
-/// Persistent entry for last reset date timestamp
-class DailyTaskResetDateEntry extends SharedPreferencesEntry<int> {
-  DailyTaskResetDateEntry({
-    required super.sharedPreferences,
-  }) : super(key: 'daily_tasks.last_reset_date');
-
-  late final _resetDate = IntPreferencesEntry(
-    sharedPreferences: sharedPreferences,
-    key: key,
-  );
-
-  @override
-  Future<int?> read() async => _resetDate.read();
-
-  @override
-  Future<void> remove() async => _resetDate.remove();
-
-  @override
-  Future<void> set(int value) async => _resetDate.set(value);
 }

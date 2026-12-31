@@ -566,36 +566,6 @@ abstract class Localization {
   /// **'Удалить время'**
   String get settingsRemoveReminderTime;
 
-  /// Settings group heading of the task resets
-  ///
-  /// In ru, this message translates to:
-  /// **'Сброс задач'**
-  String get settingsResetGroup;
-
-  /// Title of the daily reset setting
-  ///
-  /// In ru, this message translates to:
-  /// **'Сбрасывать ежедневные задачи'**
-  String get settingsResetDaily;
-
-  /// Subtitle of the daily reset setting
-  ///
-  /// In ru, this message translates to:
-  /// **'Отмечать ежедневные задачи невыполненными в начале нового дня.'**
-  String get settingsResetDailyDescription;
-
-  /// Title of the weekly reset setting
-  ///
-  /// In ru, this message translates to:
-  /// **'Сбрасывать еженедельные задачи'**
-  String get settingsResetWeekly;
-
-  /// Subtitle of the weekly reset setting
-  ///
-  /// In ru, this message translates to:
-  /// **'Отмечать еженедельные задачи невыполненными в начале новой недели.'**
-  String get settingsResetWeeklyDescription;
-
   /// Settings group heading of the information about the application
   ///
   /// In ru, this message translates to:

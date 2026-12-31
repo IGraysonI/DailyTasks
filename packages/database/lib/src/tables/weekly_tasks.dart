@@ -11,5 +11,7 @@ class WeeklyTasks extends SyncedSchema {
 
   IntColumn get weight => integer()();
 
-  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  /// Monday of the week in which the task was last completed, as midnight UTC; `null` if never. The task counts as
+  /// completed only while this is the current week, so a new week needs no change of the data.
+  DateTimeColumn get completedOn => dateTime().nullable()();
 }

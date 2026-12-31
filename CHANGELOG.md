@@ -7,6 +7,10 @@ Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/wor
 ## [Unreleased]
 ### Changed
 - Tasks, rewards and categories are ready for synchronization (ADR `2026-12-31-synchronization-groundwork`, schema version 17): every record has a `syncId`, a deleted record is only marked (`SyncedDao`), and every change sets `updatedAt`, which editing a daily or weekly task or a reward did not do.
+- The completion of a daily or weekly task is stored with its day or week (`completedOn` instead of `isCompleted`, schema version 18) and counts only in it. The reset at midnight and on Monday no longer changes data; `NewDayService` replaces `DailyTasksResetService` and `WeeklyTasksResetService` and reloads the lists when a new day begins.
+
+### Removed
+- The settings that turned the automatic reset of daily and weekly tasks off. A task that never resets is a custom task.
 
 ## [0.1.0] - 2026-12-30
 ### Added

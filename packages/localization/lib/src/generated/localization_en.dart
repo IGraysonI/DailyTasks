@@ -267,21 +267,6 @@ class LocalizationEn extends Localization {
   String get settingsRemoveReminderTime => 'Remove time';
 
   @override
-  String get settingsResetGroup => 'Task reset';
-
-  @override
-  String get settingsResetDaily => 'Reset daily tasks';
-
-  @override
-  String get settingsResetDailyDescription => 'Mark daily tasks as not completed when a new day starts.';
-
-  @override
-  String get settingsResetWeekly => 'Reset weekly tasks';
-
-  @override
-  String get settingsResetWeeklyDescription => 'Mark weekly tasks as not completed when a new week starts.';
-
-  @override
   String get settingsAboutGroup => 'About';
 
   @override

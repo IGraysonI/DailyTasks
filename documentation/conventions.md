@@ -147,7 +147,7 @@ final class TasksController extends ReloadingController<TasksState> {
 - Methods work with the repository and update the state on success or error
 - The state has two main types: `idle` (ready) and `processing` (in progress)
 
-A service that works without a controller (for example `DailyTasksResetService` with its timer) also reaches the data only through the repository of its feature; no class outside the data layer uses a DataSource. When it changes data, it reports the change (a stream such as `resets`), and initialization connects the report to the controller that has to reload.
+A service that works without a controller (for example `LogsCollector`) also reaches the data only through the repository of its feature; no class outside the data layer uses a DataSource. When a service has something to report (for example `NewDayService` a new day through its stream `newDays`), initialization connects the report to the controllers that have to reload.
 
 ### Widget
 

@@ -76,11 +76,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         GroupSeparator(title: Localization.of(context).settingsNotificationsGroup),
         const _NotificationSettings(),
 
-        // --- Tasks reset --- //
-        GroupSeparator(title: Localization.of(context).settingsResetGroup),
-        const _DailyTasksResetToggle(),
-        const _WeeklyTasksResetToggle(),
-
         // --- About --- //
         GroupSeparator(title: Localization.of(context).settingsAboutGroup),
         const _LicensesTile(),
@@ -297,58 +292,4 @@ class _NotificationSettingTile extends StatelessWidget {
     onTap: isEnabled ? () => _pickTime(context).ignore() : null,
     trailing: Switch(value: isEnabled, onChanged: onEnabledChanged),
   );
-}
-
-class _DailyTasksResetToggle extends StatelessWidget {
-  const _DailyTasksResetToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    final applicationSettings = ApplicationSettingsScope.settingsOf(context);
-    final applicationSettingsController = ApplicationSettingsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: Text(Localization.of(context).settingsResetDaily),
-          subtitle: Text(
-            Localization.of(context).settingsResetDailyDescription,
-          ),
-          trailing: Switch(
-            value: applicationSettings.resetDailyTasksOnNewDayStart ?? true,
-            onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(resetDailyTasksOnNewDayStart: value);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WeeklyTasksResetToggle extends StatelessWidget {
-  const _WeeklyTasksResetToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    final applicationSettings = ApplicationSettingsScope.settingsOf(context);
-    final applicationSettingsController = ApplicationSettingsScope.controllerOf(context);
-    return SliverPadding(
-      padding: ScaffoldPadding.of(context),
-      sliver: SliverToBoxAdapter(
-        child: ListTile(
-          title: Text(Localization.of(context).settingsResetWeekly),
-          subtitle: Text(
-            Localization.of(context).settingsResetWeeklyDescription,
-          ),
-          trailing: Switch(
-            value: applicationSettings.resetWeeklyTasksOnNewWeekStart ?? true,
-            onChanged: (value) {
-              applicationSettingsController.updateApplicationSettings(resetWeeklyTasksOnNewWeekStart: value);
-            },
-          ),
-        ),
-      ),
-    );
-  }
 }

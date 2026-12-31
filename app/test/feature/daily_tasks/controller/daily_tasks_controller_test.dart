@@ -19,6 +19,9 @@ DailyTaskModel _task({required int id, int weight = 1, bool isCompleted = false}
   updatedAt: DateTime(2026),
 );
 
+final _now = DateTime(2026, 12, 31, 22, 30);
+final _day = DateTime(2026, 12, 31);
+
 void main() {
   late _MockDailyTasksRepository repository;
   late DailyTasksController controller;
@@ -27,7 +30,7 @@ void main() {
 
   setUp(() {
     repository = _MockDailyTasksRepository();
-    controller = DailyTasksController(dailyTasksRepository: repository);
+    controller = DailyTasksController(dailyTasksRepository: repository, now: () => _now);
   });
 
   tearDown(() => controller.dispose());
@@ -35,7 +38,7 @@ void main() {
   group('DailyTasksController', () {
     test('fetchDailyTasks loads tasks from the repository', () async {
       final tasks = [_task(id: 1), _task(id: 2)];
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => tasks);
 
       controller.fetchDailyTasks();
       await pumpEventQueue();
@@ -47,7 +50,7 @@ void main() {
     test('createDailyTask creates a task with the given fields and reloads the list', () async {
       final created = _task(id: 1, weight: 3);
       when(() => repository.createDailyTask(any())).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [created]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [created]);
 
       controller.createDailyTask(title: 'Task 1', description: 'Description', weight: 3);
       await pumpEventQueue();
@@ -62,9 +65,9 @@ void main() {
 
     test('updateDailyTask updates the existing task and keeps its other fields', () async {
       final existing = _task(id: 1, isCompleted: true);
-      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.getDailyTaskById(1, day: _day)).thenAnswer((_) async => existing);
       when(() => repository.updateDailyTask(any())).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [existing]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [existing]);
 
       controller.updateDailyTask(dailyTaskId: 1, title: 'Renamed', description: null, weight: 2);
       await pumpEventQueue();
@@ -78,9 +81,9 @@ void main() {
 
     test('updateDailyTask without a description clears the stored one', () async {
       final existing = _task(id: 1).copyWith(description: () => 'Old');
-      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => existing);
+      when(() => repository.getDailyTaskById(1, day: _day)).thenAnswer((_) async => existing);
       when(() => repository.updateDailyTask(any())).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [existing]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [existing]);
 
       controller.updateDailyTask(dailyTaskId: 1, title: 'Read', description: null, weight: 1);
       await pumpEventQueue();
@@ -90,7 +93,7 @@ void main() {
     });
 
     test('updateDailyTask does not update a missing task and reports an error', () async {
-      when(() => repository.getDailyTaskById(1)).thenAnswer((_) async => null);
+      when(() => repository.getDailyTaskById(1, day: _day)).thenAnswer((_) async => null);
 
       controller.updateDailyTask(dailyTaskId: 1, title: 'Renamed', description: null, weight: 2);
       await pumpEventQueue();
@@ -102,20 +105,20 @@ void main() {
 
     test('toggleTaskCompletion toggles the task and reloads the list', () async {
       final toggled = _task(id: 1, isCompleted: true);
-      when(() => repository.toggleTaskCompletetion(1)).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [toggled]);
+      when(() => repository.toggleTaskCompletion(1, day: _day)).thenAnswer((_) async {});
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [toggled]);
 
       controller.toggleTaskCompletion(1);
       await pumpEventQueue();
 
-      verify(() => repository.toggleTaskCompletetion(1)).called(1);
+      verify(() => repository.toggleTaskCompletion(1, day: _day)).called(1);
       expect(controller.state.dailyTasks, [toggled]);
     });
 
     test('deleteDailyTask deletes the task and reloads the list', () async {
       final remaining = _task(id: 2);
       when(() => repository.deleteDailyTask(1)).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [remaining]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [remaining]);
 
       controller.deleteDailyTask(1);
       await pumpEventQueue();
@@ -125,12 +128,12 @@ void main() {
     });
 
     test('deleteAllDailyTasks deletes all tasks and empties the list', () async {
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [_task(id: 1)]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [_task(id: 1)]);
       controller.fetchDailyTasks();
       await pumpEventQueue();
 
       when(() => repository.deleteAllDailyTasks()).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => []);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => []);
       controller.deleteAllDailyTasks();
       await pumpEventQueue();
 
@@ -141,7 +144,7 @@ void main() {
     test('resetDailyTasks resets the tasks and reloads the list', () async {
       final reset = _task(id: 1);
       when(() => repository.resetDailyTasks()).thenAnswer((_) async {});
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => [reset]);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => [reset]);
 
       controller.resetDailyTasks();
       await pumpEventQueue();
@@ -152,11 +155,11 @@ void main() {
 
     test('keeps the previous tasks and reports an error when the repository fails', () async {
       final tasks = [_task(id: 1)];
-      when(() => repository.getDailyTasks()).thenAnswer((_) async => tasks);
+      when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => tasks);
       controller.fetchDailyTasks();
       await pumpEventQueue();
 
-      when(() => repository.toggleTaskCompletetion(1)).thenThrow(Exception('database is closed'));
+      when(() => repository.toggleTaskCompletion(1, day: _day)).thenThrow(Exception('database is closed'));
       controller.toggleTaskCompletion(1);
       await pumpEventQueue();
 
@@ -170,9 +173,9 @@ void main() {
     // The first operation is slow, so the second one arrives while it is still running.
     final first = Completer<void>();
     var calls = 0;
-    when(() => repository.getDailyTasks()).thenAnswer((_) async => []);
+    when(() => repository.getDailyTasks(day: _day)).thenAnswer((_) async => []);
     when(
-      () => repository.toggleTaskCompletetion(any()),
+      () => repository.toggleTaskCompletion(any(), day: _day),
     ).thenAnswer((_) => ++calls == 1 ? first.future : Future.value());
 
     controller
@@ -181,6 +184,6 @@ void main() {
     first.complete();
     await pumpEventQueue();
 
-    verify(() => repository.toggleTaskCompletetion(2)).called(1);
+    verify(() => repository.toggleTaskCompletion(2, day: _day)).called(1);
   });
 }

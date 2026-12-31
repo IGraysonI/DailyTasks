@@ -24,6 +24,8 @@ class _MockWeeklyTasksRepository extends Mock implements WeeklyTasksRepository {
 class _MockCustomTasksRepository extends Mock implements CustomTasksRepository {}
 
 void main() {
+  setUpAll(() => registerFallbackValue(DateTime(2026)));
+
   late _MockNotificationRepository notifications;
   late _MockDailyTasksRepository daily;
   late _MockWeeklyTasksRepository weekly;
@@ -89,8 +91,8 @@ void main() {
 
   test('a failed load of any list does not touch the reminders', () async {
     final custom = _MockCustomTasksRepository();
-    when(() => daily.getDailyTasks()).thenThrow(Exception('database is closed'));
-    when(() => weekly.getWeeklyTasks()).thenThrow(Exception('database is closed'));
+    when(() => daily.getDailyTasks(day: any(named: 'day'))).thenThrow(Exception('database is closed'));
+    when(() => weekly.getWeeklyTasks(week: any(named: 'week'))).thenThrow(Exception('database is closed'));
     when(custom.getTasks).thenThrow(Exception('database is closed'));
     final (dailyTasks, weeklyTasks, customTasks) = await connect(custom);
 

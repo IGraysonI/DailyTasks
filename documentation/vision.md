@@ -79,4 +79,4 @@ Global error handling via `AppZone` and `ErrorUtil`. Errors are logged and shown
 
 ## Application State
 
-Feature state lives in the controllers. User settings (theme, language, task resets, notifications) are stored in the shared preferences; tasks, rewards and logs in the local database. `ApplicationSettingsScope` provides the application settings to the widget tree.
+Feature state lives in the controllers. User settings (theme, language, notifications) are stored in the shared preferences; tasks, rewards and logs in the local database. `ApplicationSettingsScope` provides the application settings to the widget tree.

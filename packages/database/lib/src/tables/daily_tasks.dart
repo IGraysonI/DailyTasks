@@ -11,5 +11,7 @@ class DailyTasks extends SyncedSchema {
 
   IntColumn get weight => integer()();
 
-  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  /// Day on which the task was last completed, as midnight UTC; `null` if never. The task counts as completed only while this
+  /// is the current day, so a new day needs no change of the data.
+  DateTimeColumn get completedOn => dateTime().nullable()();
 }

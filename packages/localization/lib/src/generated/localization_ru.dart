@@ -267,21 +267,6 @@ class LocalizationRu extends Localization {
   String get settingsRemoveReminderTime => 'Удалить время';
 
   @override
-  String get settingsResetGroup => 'Сброс задач';
-
-  @override
-  String get settingsResetDaily => 'Сбрасывать ежедневные задачи';
-
-  @override
-  String get settingsResetDailyDescription => 'Отмечать ежедневные задачи невыполненными в начале нового дня.';
-
-  @override
-  String get settingsResetWeekly => 'Сбрасывать еженедельные задачи';
-
-  @override
-  String get settingsResetWeeklyDescription => 'Отмечать еженедельные задачи невыполненными в начале новой недели.';
-
-  @override
   String get settingsAboutGroup => 'О приложении';
 
   @override

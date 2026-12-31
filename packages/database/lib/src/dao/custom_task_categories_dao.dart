@@ -1,4 +1,5 @@
 import 'package:database/database.dart';
+import 'package:database/src/service/stored_day.dart';
 import 'package:database/src/service/synced_dao.dart';
 
 final class CustomTaskCategoriesDao extends SyncedDao<CustomTaskCategories, CustomTaskCategory, SqlDatabase> {
@@ -40,5 +41,5 @@ final class CustomTaskCategoriesDao extends SyncedDao<CustomTaskCategories, Cust
     ),
   );
 
-  static DateTime? _storedDate(DateTime? date) => date == null ? null : DateTime.utc(date.year, date.month, date.day);
+  static DateTime? _storedDate(DateTime? date) => date == null ? null : storedDay(date);
 }

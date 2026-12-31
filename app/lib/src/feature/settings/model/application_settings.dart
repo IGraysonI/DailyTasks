@@ -14,8 +14,6 @@ class ApplicationSettings with Diagnosticable {
     this.applicationTheme,
     this.locale,
     this.textScale,
-    this.resetDailyTasksOnNewDayStart,
-    this.resetWeeklyTasksOnNewWeekStart,
   });
 
   /// The default application settings.
@@ -23,8 +21,6 @@ class ApplicationSettings with Diagnosticable {
   static const defaultSettings = ApplicationSettings(
     applicationTheme: ApplicationTheme.defaultTheme,
     textScale: 1,
-    resetDailyTasksOnNewDayStart: true,
-    resetWeeklyTasksOnNewWeekStart: true,
   );
 
   /// The theme of the app,
@@ -36,33 +32,21 @@ class ApplicationSettings with Diagnosticable {
   /// The text scale of the app.
   final double? textScale;
 
-  /// Reset daily tasks on new day start.
-  final bool? resetDailyTasksOnNewDayStart;
-
-  /// Reset weekly tasks on new day start.
-  final bool? resetWeeklyTasksOnNewWeekStart;
-
   /// Copy the [ApplicationSettings] with new values.
   ApplicationSettings copyWith({
     ApplicationTheme? applicationTheme,
     Locale? locale,
     double? textScale,
-    bool? resetDailyTasksOnNewDayStart,
-    bool? resetWeeklyTasksOnNewWeekStart,
   }) => ApplicationSettings(
     applicationTheme: applicationTheme ?? this.applicationTheme,
     locale: locale ?? this.locale,
     textScale: textScale ?? this.textScale,
-    resetDailyTasksOnNewDayStart: resetDailyTasksOnNewDayStart ?? this.resetDailyTasksOnNewDayStart,
-    resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart ?? this.resetWeeklyTasksOnNewWeekStart,
   );
 
   /// The same settings without a chosen language, so the application follows the device language.
   ApplicationSettings withoutLocale() => ApplicationSettings(
     applicationTheme: applicationTheme,
     textScale: textScale,
-    resetDailyTasksOnNewDayStart: resetDailyTasksOnNewDayStart,
-    resetWeeklyTasksOnNewWeekStart: resetWeeklyTasksOnNewWeekStart,
   );
 
   @override
@@ -71,9 +55,7 @@ class ApplicationSettings with Diagnosticable {
     return other is ApplicationSettings &&
         other.applicationTheme == applicationTheme &&
         other.locale == locale &&
-        other.textScale == textScale &&
-        other.resetDailyTasksOnNewDayStart == resetDailyTasksOnNewDayStart &&
-        other.resetWeeklyTasksOnNewWeekStart == resetWeeklyTasksOnNewWeekStart;
+        other.textScale == textScale;
   }
 
   @override
@@ -81,8 +63,6 @@ class ApplicationSettings with Diagnosticable {
     applicationTheme,
     locale,
     textScale,
-    resetDailyTasksOnNewDayStart,
-    resetWeeklyTasksOnNewWeekStart,
   );
 
   @override
@@ -90,9 +70,7 @@ class ApplicationSettings with Diagnosticable {
     properties
       ..add(DiagnosticsProperty<ApplicationTheme>('appTheme', applicationTheme))
       ..add(DiagnosticsProperty<Locale>('locale', locale))
-      ..add(DoubleProperty('textScale', textScale))
-      ..add(DiagnosticsProperty<bool>('resetDailyTasksOnNewDayStart', resetDailyTasksOnNewDayStart))
-      ..add(DiagnosticsProperty<bool>('resetWeeklyTasksOnNewWeekStart', resetWeeklyTasksOnNewWeekStart));
+      ..add(DoubleProperty('textScale', textScale));
     super.debugFillProperties(properties);
   }
 }

@@ -43,7 +43,7 @@ class SqlDatabase extends _$SqlDatabase {
   /// Version of the database schema. Raising it needs a step in [migration] that keeps the data of the user, and a
   /// test in `sql_database_migration_test.dart`.
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,26 +62,64 @@ class SqlDatabase extends _$SqlDatabase {
         await m.addColumn(customTasks, customTasks.dueAt);
       }
       if (from < 17) await _addSyncIds(m, withCustomTasks: from >= 15);
+      if (from < 18) await _addCompletionDays(m, withSyncIds: from >= 17);
     },
   );
 
-  /// Rebuilds the synchronized tables with a different random UUID (version 4) in every row. Tables that did not exist
-  /// before were created with the column.
-  Future<void> _addSyncIds(Migrator m, {required bool withCustomTasks}) async {
-    const uuid = CustomExpression<String>(
-      "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || "
-      "substr('89AB', 1 + (abs(random()) % 4), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))",
-    );
-    Future<void> rebuild(TableInfo<Table, Object?> table, GeneratedColumn<String> syncId) =>
-        m.alterTable(TableMigration(table, newColumns: [syncId], columnTransformer: {syncId: uuid}));
+  /// A different random UUID (version 4) for every row.
+  static const _newSyncId = CustomExpression<String>(
+    "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || "
+    "substr('89AB', 1 + (abs(random()) % 4), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))",
+  );
 
-    await rebuild(dailyTasks, dailyTasks.syncId);
+  /// Version 17: rebuilds the rewards and custom tasks with a sync id. Tables that did not exist before were created with
+  /// the column; the daily and weekly tasks get theirs in [_addCompletionDays], because a table is rebuilt only once,
+  /// with its current columns.
+  Future<void> _addSyncIds(Migrator m, {required bool withCustomTasks}) async {
+    Future<void> rebuild(TableInfo<Table, Object?> table, GeneratedColumn<String> syncId) =>
+        m.alterTable(TableMigration(table, newColumns: [syncId], columnTransformer: {syncId: _newSyncId}));
+
     await rebuild(dailyTaskRewards, dailyTaskRewards.syncId);
-    await rebuild(weeklyTasks, weeklyTasks.syncId);
     await rebuild(weeklyTaskRewards, weeklyTaskRewards.syncId);
     if (!withCustomTasks) return;
     await rebuild(customTaskCategories, customTaskCategories.syncId);
     await rebuild(customTasks, customTasks.syncId);
+  }
+
+  /// Version 18: rebuilds the daily and weekly tasks with the day of completion instead of the mark `is_completed`.
+  /// The day follows from the last change of a completed task.
+  Future<void> _addCompletionDays(Migrator m, {required bool withSyncIds}) async {
+    Future<void> rebuild(
+      TableInfo<Table, Object?> table, {
+      required GeneratedColumn<String> syncId,
+      required GeneratedColumn<DateTime> completedOn,
+      required String cycleStart,
+    }) => m.alterTable(
+      TableMigration(
+        table,
+        newColumns: [completedOn, if (!withSyncIds) syncId],
+        columnTransformer: {
+          completedOn: CustomExpression<DateTime>(
+            "CASE WHEN is_completed THEN CAST(strftime('%s', updated_at, 'unixepoch', 'localtime', $cycleStart) AS INTEGER) END",
+          ),
+          if (!withSyncIds) syncId: _newSyncId,
+        },
+      ),
+    );
+
+    await rebuild(
+      dailyTasks,
+      syncId: dailyTasks.syncId,
+      completedOn: dailyTasks.completedOn,
+      cycleStart: "'start of day'",
+    );
+    await rebuild(
+      weeklyTasks,
+      syncId: weeklyTasks.syncId,
+      completedOn: weeklyTasks.completedOn,
+      // The Sunday on or after the day, then back to its Monday.
+      cycleStart: "'start of day', 'weekday 0', '-6 days'",
+    );
   }
 
   /// Drop all database objects and recreate them

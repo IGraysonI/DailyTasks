@@ -1,7 +1,7 @@
 import 'package:database/database.dart';
-import 'package:database/src/service/basic_dao.dart';
+import 'package:database/src/service/synced_dao.dart';
 
-final class CustomTaskCategoriesDao extends BasicDao<CustomTaskCategories, CustomTaskCategory, SqlDatabase> {
+final class CustomTaskCategoriesDao extends SyncedDao<CustomTaskCategories, CustomTaskCategory, SqlDatabase> {
   CustomTaskCategoriesDao(super.db, {required super.companionType});
 
   @override
@@ -9,7 +9,7 @@ final class CustomTaskCategoriesDao extends BasicDao<CustomTaskCategories, Custo
 
   /// Get all categories in the order of creation.
   Future<List<CustomTaskCategoryModel>> getAllCategories() async {
-    final categories = await (select(table)..orderBy([(tbl) => OrderingTerm.asc(tbl.id)])).get();
+    final categories = await (selectExisting()..orderBy([(tbl) => OrderingTerm.asc(tbl.id)])).get();
     return categories.map(CustomTaskCategoryModel.fromTable).toList();
   }
 
@@ -37,7 +37,6 @@ final class CustomTaskCategoriesDao extends BasicDao<CustomTaskCategories, Custo
       title: Value(category.title),
       endDate: Value(_storedDate(category.endDate)),
       isCompleted: Value(category.isCompleted),
-      updatedAt: Value(category.updatedAt),
     ),
   );
 

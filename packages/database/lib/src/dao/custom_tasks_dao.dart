@@ -1,7 +1,7 @@
 import 'package:database/database.dart';
-import 'package:database/src/service/basic_dao.dart';
+import 'package:database/src/service/synced_dao.dart';
 
-final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase> {
+final class CustomTasksDao extends SyncedDao<CustomTasks, CustomTask, SqlDatabase> {
   CustomTasksDao(super.db, {required super.companionType});
 
   @override
@@ -9,7 +9,7 @@ final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase
 
   /// Get all tasks in the order of creation.
   Future<List<CustomTaskModel>> getAllTasks() async {
-    final tasks = await (select(table)..orderBy([(tbl) => OrderingTerm.asc(tbl.id)])).get();
+    final tasks = await (selectExisting()..orderBy([(tbl) => OrderingTerm.asc(tbl.id)])).get();
     return tasks.map(CustomTaskModel.fromTable).toList();
   }
 
@@ -41,23 +41,21 @@ final class CustomTasksDao extends BasicDao<CustomTasks, CustomTask, SqlDatabase
       isCompleted: Value(task.isCompleted),
       dueAt: Value(_storedTime(task.dueAt)),
       categoryId: Value(task.categoryId),
-      updatedAt: Value(task.updatedAt),
     ),
   );
 
   /// Delete the tasks with [taskIds].
-  Future<void> deleteTasks(Iterable<CustomTaskId> taskIds) async =>
-      await (delete(table)..where((tbl) => tbl.id.isIn(taskIds))).go();
+  Future<void> deleteTasks(Iterable<CustomTaskId> taskIds) async => await deleteWhere((tbl) => tbl.id.isIn(taskIds));
 
   /// Delete the tasks of a category.
   Future<void> deleteTasksOfCategory(CustomTaskCategoryId categoryId) async =>
-      await (delete(table)..where((tbl) => tbl.categoryId.equals(categoryId))).go();
+      await deleteWhere((tbl) => tbl.categoryId.equals(categoryId));
 
   /// Leave the tasks of a category without one.
-  Future<void> removeCategoryFromTasks(CustomTaskCategoryId categoryId) async =>
-      await (update(table)..where((tbl) => tbl.categoryId.equals(categoryId))).write(
-        const CustomTasksCompanion(categoryId: Value(null)),
-      );
+  Future<void> removeCategoryFromTasks(CustomTaskCategoryId categoryId) async => await updateWhere(
+    (tbl) => tbl.categoryId.equals(categoryId),
+    const CustomTasksCompanion(categoryId: Value(null)),
+  );
 
   static DateTime? _storedTime(DateTime? time) =>
       time == null ? null : DateTime.utc(time.year, time.month, time.day, time.hour, time.minute);

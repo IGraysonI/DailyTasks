@@ -39,6 +39,31 @@ const _version15 = [
   'INSERT INTO "CustomTasks" (created_at, updated_at, title, category_id, is_completed) VALUES (1, 1, \'Milk\', 1, 1)',
 ];
 
+/// Column that version 16 added to [_version15]. Never changed either.
+const _version16 = [
+  ..._version15,
+  'ALTER TABLE "CustomTasks" ADD COLUMN "due_at" INTEGER NULL',
+  'INSERT INTO "CustomTasks" (created_at, updated_at, title, due_at, is_deleted) VALUES (2, 3, \'Report\', 4, 0)',
+];
+
+final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
+
+/// Sync ids of all rows in the tables that are synchronized.
+Future<List<String>> _syncIds(SqlDatabase database) async => [
+  for (final row in await database.select(database.dailyTasks).get()) row.syncId,
+  for (final row in await database.select(database.dailyTaskRewards).get()) row.syncId,
+  for (final row in await database.select(database.weeklyTasks).get()) row.syncId,
+  for (final row in await database.select(database.weeklyTaskRewards).get()) row.syncId,
+  for (final row in await database.select(database.customTasks).get()) row.syncId,
+  for (final row in await database.select(database.customTaskCategories).get()) row.syncId,
+];
+
+void _expectUniqueSyncIds(List<String> ids, {required int count}) {
+  expect(ids, hasLength(count));
+  expect(ids.toSet(), hasLength(count));
+  expect(ids, everyElement(matches(_uuid)));
+}
+
 void main() {
   test('an upgrade from version 14 keeps every row', () async {
     final database = SqlDatabase.forTesting(
@@ -57,6 +82,7 @@ void main() {
     expect((await database.select(database.dailyTaskRewards).get()).single.title, 'Daily reward');
     expect((await database.select(database.weeklyTaskRewards).get()).single.title, 'Weekly reward');
     expect((await database.select(database.logs).get()).single.message, 'Message');
+    _expectUniqueSyncIds(await _syncIds(database), count: 4);
 
     // The tables added since then work.
     final categoryId = await database
@@ -93,5 +119,30 @@ void main() {
     expect((task.title, task.categoryId, task.isCompleted, task.dueAt), ('Milk', 1, true, null));
     expect((await database.select(database.customTaskCategories).get()).single.title, 'Shopping');
     expect((await database.select(database.dailyTasks).get()).single.title, 'Daily task');
+    _expectUniqueSyncIds(await _syncIds(database), count: 6);
+  });
+
+  test('an upgrade from version 16 keeps every value and gives every row its own sync id', () async {
+    final database = SqlDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (raw) {
+          _version16.forEach(raw.execute);
+          raw.userVersion = 16;
+        },
+      ),
+    );
+    addTearDown(database.close);
+
+    final [milk, report] = await database.select(database.customTasks).get();
+    expect((milk.id, milk.title, milk.categoryId, milk.isCompleted), (1, 'Milk', 1, true));
+    expect((report.id, report.title, report.categoryId, report.isDeleted), (2, 'Report', null, false));
+    expect(
+      [report.createdAt, report.updatedAt, report.dueAt].map((time) => time!.millisecondsSinceEpoch ~/ 1000),
+      [2, 3, 4],
+    );
+    expect((await database.select(database.customTaskCategories).get()).single.title, 'Shopping');
+    expect((await database.select(database.dailyTasks).get()).single.isCompleted, isTrue);
+    expect((await database.select(database.logs).get()).single.message, 'Message');
+    _expectUniqueSyncIds(await _syncIds(database), count: 7);
   });
 }

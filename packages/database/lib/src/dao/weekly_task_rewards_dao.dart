@@ -1,7 +1,7 @@
 import 'package:database/database.dart';
-import 'package:database/src/service/basic_dao.dart';
+import 'package:database/src/service/synced_dao.dart';
 
-final class WeeklyTaskRewardsDao extends BasicDao<WeeklyTaskRewards, WeeklyTaskReward, SqlDatabase> {
+final class WeeklyTaskRewardsDao extends SyncedDao<WeeklyTaskRewards, WeeklyTaskReward, SqlDatabase> {
   WeeklyTaskRewardsDao(super.db, {required super.companionType});
 
   @override
@@ -9,13 +9,13 @@ final class WeeklyTaskRewardsDao extends BasicDao<WeeklyTaskRewards, WeeklyTaskR
 
   /// Get all tasks and return as a list of [WeeklyTaskRewardModel]
   Future<List<WeeklyTaskRewardModel>> getAllWeeklyRewards() async {
-    final rewards = await select(table).get();
+    final rewards = await getAll();
     return rewards.map(WeeklyTaskRewardModel.fromTable).toList();
   }
 
   /// Get a task by [taskId] and return as a [WeeklyTaskRewardModel]
   Future<WeeklyTaskRewardModel?> getWeeklyRewardById(int taskId) async {
-    final task = await (select(table)..where((tbl) => tbl.id.equals(taskId))).getSingleOrNull();
+    final task = await getById(taskId);
     return task != null ? WeeklyTaskRewardModel.fromTable(task) : null;
   }
 
@@ -31,21 +31,18 @@ final class WeeklyTaskRewardsDao extends BasicDao<WeeklyTaskRewards, WeeklyTaskR
   );
 
   /// Update a task in the database
-  Future<void> updateWeeklyReward(WeeklyTaskRewardModel task) async => await update(table).replace(
+  Future<void> updateWeeklyReward(WeeklyTaskRewardModel task) async => await updateById(
+    task.id,
     WeeklyTaskRewardsCompanion(
-      id: Value(task.id),
       title: Value(task.title),
       description: Value(task.description),
       goalWeight: Value(task.goalWeight),
-      createdAt: Value(task.createdAt),
-      updatedAt: Value(task.updatedAt),
     ),
   );
 
   /// Delete a task from the database
-  Future<void> deleteWeeklyReward(int taskId) async =>
-      await (delete(table)..where((tbl) => tbl.id.equals(taskId))).go();
+  Future<void> deleteWeeklyReward(int taskId) async => await deleteById(taskId);
 
   /// Delete all tasks from the database
-  Future<void> deleteAllWeeklyRewards() async => await delete(table).go();
+  Future<void> deleteAllWeeklyRewards() async => await deleteAll();
 }

@@ -5,6 +5,8 @@ DailyTasks changelog. It follows a format inspired by [Keep a Changelog](https:/
 Version format: `MAJOR.MINOR.PATCH` (semantic versioning, see `documentation/workflow.md`).
 
 ## [Unreleased]
+### Changed
+- Tasks, rewards and categories are ready for synchronization (ADR `2026-12-31-synchronization-groundwork`, schema version 17): every record has a `syncId`, a deleted record is only marked (`SyncedDao`), and every change sets `updatedAt`, which editing a daily or weekly task or a reward did not do.
 
 ## [0.1.0] - 2026-12-30
 ### Added

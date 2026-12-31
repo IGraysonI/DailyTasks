@@ -1,8 +1,8 @@
-import 'package:database/src/schema/base_schema.dart';
+import 'package:database/src/schema/synced_schema.dart';
 import 'package:database/src/tables/custom_task_categories.dart';
 
 @DataClassName('CustomTask', extending: BaseDataClass)
-class CustomTasks extends BaseSchema {
+class CustomTasks extends SyncedSchema {
   @override
   String get tableName => 'CustomTasks';
 

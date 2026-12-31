@@ -7,6 +7,7 @@
    * Improved task visualization (e.g., progress bars, color coding)
    * Customizable themes and layouts
    * Responsive design for mobile and desktop
+   * Add section about current version and other information to the settings page
 
 * Publishing
    * Include the Visual C++ runtime files in the Windows build, so the ZIP also starts on PCs without the runtime

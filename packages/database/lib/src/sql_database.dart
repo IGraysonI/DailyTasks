@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:database/src/schema/base_schema.dart';
+import 'package:database/src/schema/synced_schema.dart';
 import 'package:database/src/tables/tables.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:l/l.dart';
@@ -43,7 +43,7 @@ class SqlDatabase extends _$SqlDatabase {
   /// Version of the database schema. Raising it needs a step in [migration] that keeps the data of the user, and a
   /// test in `sql_database_migration_test.dart`.
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -61,8 +61,28 @@ class SqlDatabase extends _$SqlDatabase {
       } else if (from < 16) {
         await m.addColumn(customTasks, customTasks.dueAt);
       }
+      if (from < 17) await _addSyncIds(m, withCustomTasks: from >= 15);
     },
   );
+
+  /// Rebuilds the synchronized tables with a different random UUID (version 4) in every row. Tables that did not exist
+  /// before were created with the column.
+  Future<void> _addSyncIds(Migrator m, {required bool withCustomTasks}) async {
+    const uuid = CustomExpression<String>(
+      "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || "
+      "substr('89AB', 1 + (abs(random()) % 4), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))",
+    );
+    Future<void> rebuild(TableInfo<Table, Object?> table, GeneratedColumn<String> syncId) =>
+        m.alterTable(TableMigration(table, newColumns: [syncId], columnTransformer: {syncId: uuid}));
+
+    await rebuild(dailyTasks, dailyTasks.syncId);
+    await rebuild(dailyTaskRewards, dailyTaskRewards.syncId);
+    await rebuild(weeklyTasks, weeklyTasks.syncId);
+    await rebuild(weeklyTaskRewards, weeklyTaskRewards.syncId);
+    if (!withCustomTasks) return;
+    await rebuild(customTaskCategories, customTaskCategories.syncId);
+    await rebuild(customTasks, customTasks.syncId);
+  }
 
   /// Drop all database objects and recreate them
   Future<bool> dropDatabaseAndRecreate() async {

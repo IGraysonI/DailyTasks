@@ -1,7 +1,7 @@
 import 'package:database/database.dart';
-import 'package:database/src/service/basic_dao.dart';
+import 'package:database/src/service/synced_dao.dart';
 
-final class DailyTasksDao extends BasicDao<DailyTasks, DailyTask, SqlDatabase> {
+final class DailyTasksDao extends SyncedDao<DailyTasks, DailyTask, SqlDatabase> {
   DailyTasksDao(super.db, {required super.companionType});
 
   @override
@@ -9,13 +9,13 @@ final class DailyTasksDao extends BasicDao<DailyTasks, DailyTask, SqlDatabase> {
 
   /// Get all tasks and return as a list of [DailyTaskModel]
   Future<List<DailyTaskModel>> getAllTasks() async {
-    final tasks = await select(table).get();
+    final tasks = await getAll();
     return tasks.map(DailyTaskModel.fromTable).toList();
   }
 
   /// Get a task by [taskId] and return as a [DailyTaskModel]
   Future<DailyTaskModel?> getTaskById(int taskId) async {
-    final task = await (select(table)..where((tbl) => tbl.id.equals(taskId))).getSingleOrNull();
+    final task = await getById(taskId);
     return task != null ? DailyTaskModel.fromTable(task) : null;
   }
 
@@ -32,39 +32,34 @@ final class DailyTasksDao extends BasicDao<DailyTasks, DailyTask, SqlDatabase> {
   );
 
   /// Update a task in the database
-  Future<void> updateTask(DailyTaskModel task) async => await update(table).replace(
+  Future<void> updateTask(DailyTaskModel task) async => await updateById(
+    task.id,
     DailyTasksCompanion(
-      id: Value(task.id),
       title: Value(task.title),
       description: Value(task.description),
       weight: Value(task.weight),
       isCompleted: Value(task.isCompleted),
-      createdAt: Value(task.createdAt),
-      updatedAt: Value(task.updatedAt),
     ),
   );
 
   /// Delete a task from the database
-  Future<void> deleteTask(int taskId) async => await (delete(table)..where((tbl) => tbl.id.equals(taskId))).go();
+  Future<void> deleteTask(int taskId) async => await deleteById(taskId);
 
   /// Delete all tasks from the database
-  Future<void> deleteAllTasks() async => await delete(table).go();
+  Future<void> deleteAllTasks() async => await deleteAll();
 
   /// Toggle task completion status
   Future<void> toggleTaskCompletion(int taskId) async {
     final task = await getTaskById(taskId);
     if (task == null) return;
     await updateTask(
-      task.copyWith(
-        isCompleted: !task.isCompleted,
-        updatedAt: DateTime.now(),
-      ),
+      task.copyWith(isCompleted: !task.isCompleted),
     );
   }
 
   /// Set all tasks as not completed on new day
-  Future<void> resetTasksCompletions() async =>
-      await (update(table)..where((tbl) => tbl.isCompleted.equals(true))).write(
-        const DailyTasksCompanion(isCompleted: Value(false)),
-      );
+  Future<void> resetTasksCompletions() async => await updateWhere(
+    (tbl) => tbl.isCompleted.equals(true),
+    const DailyTasksCompanion(isCompleted: Value(false)),
+  );
 }

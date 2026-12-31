@@ -1,7 +1,7 @@
-import 'package:database/src/schema/base_schema.dart';
+import 'package:database/src/schema/synced_schema.dart';
 
 @DataClassName('DailyTask', extending: BaseDataClass)
-class DailyTasks extends BaseSchema {
+class DailyTasks extends SyncedSchema {
   @override
   String get tableName => 'DailyTasks';
 

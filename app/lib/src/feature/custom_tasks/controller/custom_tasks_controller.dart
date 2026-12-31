@@ -59,7 +59,6 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
         description: () => description,
         categoryId: () => categoryId,
         dueAt: () => dueAt,
-        updatedAt: DateTime.now(),
       ),
       newCategory: newCategory,
     );
@@ -68,7 +67,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
   /// Complete a task, or make a completed one unfinished again.
   void toggleTask(CustomTaskId taskId) => change('toggle custom task', () async {
     final task = await _requireTask(taskId);
-    await _repository.updateTask(task.copyWith(isCompleted: !task.isCompleted, updatedAt: DateTime.now()));
+    await _repository.updateTask(task.copyWith(isCompleted: !task.isCompleted));
   });
 
   /// Delete the tasks with [taskIds].
@@ -88,7 +87,6 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
       (await _requireCategory(categoryId)).copyWith(
         title: title,
         endDate: () => endDate,
-        updatedAt: DateTime.now(),
       ),
     ),
   );
@@ -97,7 +95,7 @@ final class CustomTasksController extends ReloadingController<CustomTasksState> 
   void setCategoryCompleted(CustomTaskCategoryId categoryId, {required bool isCompleted}) => change(
     'complete category',
     () async => _repository.updateCategory(
-      (await _requireCategory(categoryId)).copyWith(isCompleted: isCompleted, updatedAt: DateTime.now()),
+      (await _requireCategory(categoryId)).copyWith(isCompleted: isCompleted),
     ),
   );
 
